@@ -1,0 +1,136 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f3ec, #131210);
+  --sheet: light-dark(#fffdf8, #1d1b18);
+  --ink: light-dark(#1b1916, #ece8df);
+  --mute: light-dark(#69645a, #a19b8e);
+  --line: light-dark(#d9d4c7, #34312b);
+  --acc: light-dark(#2c4d96, #9db4f0);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px / 1.5 "Instrument Sans",
+    system-ui,
+    sans-serif;
+}
+main {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 24px 24px 80px;
+}
+.name {
+  margin: 0 0 12vh;
+  font-weight: 600;
+}
+h1 {
+  margin: 0 0 24px;
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+form {
+  display: flex;
+  gap: 8px;
+}
+input,
+button {
+  min-height: 48px;
+  border-radius: 6px;
+  font: inherit;
+}
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 14px;
+  border: 1px solid var(--mute);
+  background: var(--sheet);
+  color: var(--ink);
+}
+input::placeholder {
+  color: var(--mute);
+}
+button {
+  padding: 0 22px;
+  border: 0;
+  background: var(--acc);
+  color: var(--bg);
+  font-weight: 600;
+  cursor: pointer;
+}
+button:disabled {
+  background: var(--line);
+  color: var(--ink);
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.status {
+  max-width: 62ch;
+  margin: 20px 0 0;
+}
+.json {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--acc);
+}
+table {
+  width: 100%;
+  margin-top: 24px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font:
+    13px / 1.4 "JetBrains Mono",
+    ui-monospace,
+    monospace;
+}
+th {
+  color: var(--mute);
+  font-weight: 400;
+  text-align: left;
+}
+th,
+td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+th:nth-child(2) {
+  width: 24%;
+}
+th:nth-child(n + 3) {
+  width: 12%;
+}
+th:nth-child(n + 3),
+td:nth-child(n + 3) {
+  text-align: right;
+}
+[data-open="true"] {
+  color: var(--mute);
+}
+@media (max-width: 600px) {
+  .name {
+    margin-bottom: 6vh;
+  }
+  th:nth-child(2) {
+    width: 30%;
+  }
+  th:nth-child(3),
+  td:nth-child(3) {
+    display: none;
+  }
+  th:nth-child(4) {
+    width: 22%;
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@himay/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "start": "node server.ts"
+  },
+  "dependencies": {
+    "@himay/address": "workspace:*",
+    "@himay/schema": "workspace:*",
+    "@himay/store": "workspace:*",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tldts": "7.6.10"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "19.3.4",
+    "typescript": "7.1.2"
+  }
+}

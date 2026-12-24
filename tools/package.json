@@ -1,0 +1,8 @@
+{
+  "name": "@himay/tools",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@himay/schema": "workspace:*"
+  }
+}
