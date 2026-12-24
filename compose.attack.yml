@@ -1,0 +1,22 @@
+# For `pnpm attack` only. Adds a machine on a private network that writes down everyone who knocks.
+services:
+  # Lets the test speak for many visitors, so the limit per visitor does not slow it down.
+  web:
+    environment: { TRUST_PROXY: "1" }
+
+  egress:
+    networks: { lan: {} }
+    volumes: ["./attack:/himay/attack:ro"]
+    command: ["sh", "-c", "${ATTACK_EGRESS:-docker/egress.sh}"]
+
+  canary:
+    build: { context: ., dockerfile: docker/Dockerfile, target: demo }
+    command: ["node", "/attack/canary.ts"]
+    volumes: ["./attack/src:/attack:ro"]
+    networks: { lan: { ipv4_address: 10.77.0.9 } }
+    init: true
+
+networks:
+  lan:
+    internal: true
+    ipam: { config: [{ subnet: 10.77.0.0/24 }] }
