@@ -81,13 +81,22 @@ function ends(g: CanvasRenderingContext2D, scene: Scene, look: Look, c: Colours)
     const hot = look.hot?.has(mark.id);
     const colour = mark.leak ? c.leak : hot ? c.acc : c.ink;
     const [x, y] = scene.strands.end(scene.slotOf(at));
-    g.globalAlpha = mark.leak || !look.hot || hot ? 1 : 0.16;
+    g.globalAlpha = !look.hot || hot ? 1 : mark.leak ? 0.35 : 0.16;
     g.beginPath();
     g.arc(x, y, radius[at] as number, 0, Math.PI * 2);
     const arrived = mark.end !== null && mark.end <= look.time;
     g.fillStyle = arrived ? colour : c.bg;
     g.fill();
-    if (arrived) return;
+    if (arrived) {
+      // Small requests drawn together are a ring, so they do not pass for one heavy file.
+      if (mark.members.length === 1) return;
+      g.beginPath();
+      g.arc(x, y, (radius[at] as number) * 0.62, 0, Math.PI * 2);
+      g.strokeStyle = c.bg;
+      g.lineWidth = Math.max(1.5, (radius[at] as number) * 0.16);
+      g.stroke();
+      return;
+    }
     g.strokeStyle = colour;
     g.lineWidth = 1.2;
     g.stroke();
@@ -139,6 +148,7 @@ function owners(scene: Scene, look: Look, c: Colours, labels: Labels): void {
     .filter(({ seen }) => seen.length)
     .sort((a, b) => Number(b.bad) - Number(a.bad) || b.count - a.count);
   const most = placed.core.unit < 0.72 ? 6 : 24;
+  for (const { bundle } of told) labels.avoid(bundle.edges);
   for (const { bundle, seen, bytes, count, bad } of told.slice(0, most)) {
     const { x, y, align } = bundle.label;
     const faded = look.hot && !seen.some((mark) => look.hot?.has(mark.id));

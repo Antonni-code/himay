@@ -16,7 +16,7 @@ export function layout({ marks, box, from }: LayoutInput): Placed {
   const small = Math.min(width, height);
   const unit = Math.max(0.5, Math.min(1.25, small / 620));
   // A page with few requests gets bigger marks, so it is as easy to read and to touch as a busy one.
-  const grain = Math.max(1.7, Math.min(4.5, 1.7 * Math.sqrt(200 / Math.max(1, marks.length))));
+  const grain = Math.max(1.7, Math.min(7, 1.7 * Math.sqrt(200 / Math.max(1, marks.length))));
   const radius = (bytes: number) => Math.min(34, grain + 13 * Math.sqrt(Math.max(0, bytes) / 4e5)) * unit;
 
   const bundles = around(marks, { cx, cy, width, height, small });
@@ -58,7 +58,7 @@ export function layout({ marks, box, from }: LayoutInput): Placed {
   let inner = 0;
   for (const node of nodes)
     if (node.self) inner = Math.max(inner, Math.hypot(node.x - cx, node.y - cy) + node.r);
-  const core = Math.max(inner + 7 * unit, small * 0.07);
+  const core = Math.max(inner + 9 * unit, small * 0.09);
   label(bundles, { x, y, r }, cx, cy, width);
   return {
     ids: marks.map(({ id }) => id),
@@ -104,6 +104,7 @@ function around(marks: Mark[], { cx, cy, width, height, small }: Room): Bundle[]
       y: cy + Math.sin(at) * reachY * 0.8,
       label: { x: 0, y: 0, align: 'center' as const },
       marks: list,
+      edges: [0, 0, 0, 0],
     };
   });
 }
@@ -119,6 +120,7 @@ function label(
     const edge = (sign: 1 | -1, axis: Float32Array) =>
       sign * Math.max(...bundle.marks.map((at) => sign * (axis[at] as number) + (r[at] as number)));
     const [left, right, top, bottom] = [edge(-1, x), edge(1, x), edge(-1, y), edge(1, y)];
+    bundle.edges = [left, top, right, bottom];
     const middle = (left + right) / 2;
     const beside = width >= 520 && Math.abs(middle - cx) > width * 0.16;
     const onRight = middle > cx;

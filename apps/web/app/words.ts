@@ -7,6 +7,7 @@ export const PROBLEMS: Record<string, string> = {
   private: 'That address is on a private network. Himay opens public pages only.',
   'too-many': 'That was five scans in a minute. Wait a minute and try again.',
   'one-at-a-time': 'Your last scan is still running. One at a time, please.',
+  gone: 'That scan is not here. It may have been deleted, or it belongs to someone else.',
   offline: 'Himay could not be reached. Check your connection and try again.',
 };
 
@@ -28,12 +29,30 @@ export const LIMITS: Record<string, string> = {
   'browser-lost': 'the page used up the browser’s memory',
 };
 
-export const size = (bytes: number): string =>
-  bytes < 1000
-    ? `${bytes} B`
-    : bytes < 1e6
-      ? `${Math.round(bytes / 1000)} KB`
-      : `${(bytes / 1e6).toFixed(1)} MB`;
+/** What a value looked like, for someone who has never seen a query string. */
+export const VALUES: Record<string, string> = {
+  empty: 'nothing',
+  number: 'a number',
+  word: 'a word',
+  text: 'text',
+  url: 'a web address',
+  email: 'an email address',
+  phone: 'a phone number',
+  id: 'an identifier',
+  token: 'a secret token',
+  hash: 'a scrambled value',
+  json: 'packed data',
+};
+export const PLACES: Record<string, string> = {
+  query: 'in the address',
+  path: 'in the address',
+  body: 'in the message',
+};
+export const KNOWN: Record<string, string> = {
+  'dns-alias': 'its DNS record points there',
+  'third-party-web': 'public list of services',
+  unknown: 'owner not known',
+};
 
-export const time = (ms: number): string =>
-  ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
+export const count = (many: number, one: string, more = `${one}s`): string =>
+  `${many.toLocaleString('en')} ${many === 1 ? one : more}`;

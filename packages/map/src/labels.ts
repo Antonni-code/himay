@@ -26,6 +26,10 @@ export function createLabels(
     clear() {
       taken = [];
     },
+    /** Marks a name must not cover. */
+    avoid(edges: [number, number, number, number]) {
+      taken.push(edges);
+    },
     forget: () => widths.clear(),
     write(name: string, value: string, x: number, y: number, align: Align, colour: string, alpha: number) {
       const { sans, mono, bg } = colours();
@@ -37,7 +41,7 @@ export function createLabels(
       let top = Math.max(16, Math.min(h - 22, y));
       const hits = () =>
         taken.some(([l, t, r, b]) => left < r && left + wide > l && top - 13 < b && top + 21 > t);
-      for (let tries = 0; tries < 10 && hits(); tries++) top += y < h / 2 ? -12 : 12;
+      for (let tries = 0; tries < 3 && hits(); tries++) top += y < h / 2 ? -12 : 12;
       if (hits() || top < 14 || top > h - 18) return;
       taken.push([left, top - 13, left + wide, top + 21]);
       const at = left - shift;

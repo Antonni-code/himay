@@ -1,0 +1,137 @@
+/* One request in detail and the list view. */
+.sheet {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 64px;
+  width: 380px;
+  padding: 8px 24px 28px;
+  overflow: auto;
+  border-left: 1px solid var(--line);
+  background: var(--sheet);
+  scrollbar-width: thin;
+}
+.sheet:focus {
+  outline: none;
+}
+.sheet .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-right: -14px;
+  color: var(--mute);
+  font-size: 14px;
+}
+.sheet h2 {
+  overflow-wrap: anywhere;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.sheet h3 {
+  margin: 20px 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sheet .path {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  color: var(--mute);
+  font: 13px / 1.5 var(--mono);
+}
+.sheet dl div {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 12px;
+  align-items: baseline;
+  padding: 2px 0;
+  font-size: 15px;
+}
+.sheet dt,
+.sheet .lab {
+  color: var(--mute);
+}
+.sheet dd {
+  overflow-wrap: anywhere;
+  font: 13px / 1.5 var(--mono);
+}
+.sheet .sent li {
+  padding: 3px 0;
+  font-size: 15px;
+}
+.sheet code {
+  font: 13px var(--mono);
+}
+.links button {
+  padding: 0;
+  overflow-wrap: anywhere;
+  color: var(--acc);
+  font-size: 15px;
+  text-align: left;
+}
+.sheet .lab {
+  margin-top: 20px;
+  font-size: 14px;
+}
+.list {
+  position: absolute;
+  inset: 0 0 64px;
+  padding: 8px 20px 40px;
+  overflow: auto;
+  background: var(--bg);
+}
+[data-open="true"] .list {
+  right: 380px;
+}
+[data-list="true"] :is(.lens, .panel) {
+  display: none;
+}
+.list table {
+  width: 100%;
+  max-width: 1080px;
+  margin: 18px auto 0;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.list caption {
+  padding-bottom: 4px;
+  text-align: left;
+}
+.list caption span:first-child {
+  margin-right: 14px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.list :is(th, td) {
+  padding: 0 8px 0 0;
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+}
+.list th {
+  border: 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+.list :is(th, td):nth-child(2) {
+  width: 140px;
+}
+.list :is(th, td):nth-child(n + 3) {
+  width: 92px;
+  text-align: right;
+  white-space: nowrap;
+}
+.list td:nth-child(n + 3) {
+  font: 13px var(--mono);
+}
+.list td button {
+  width: 100%;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+  font: 13px / 1.35 var(--mono);
+  text-align: left;
+}
+.list [aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
