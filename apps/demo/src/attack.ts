@@ -41,7 +41,7 @@ p.createDataChannel('x');p.createOffer().then(o=>p.setLocalDescription(o))</scri
   '/attack/spin': html('<p>Never answers</p><script>addEventListener("load",()=>{for(;;){}})</script>'),
   '/attack/flood': html('<script>for(let i=0;i<9000;i++)fetch("/b?i="+i).catch(()=>{})</script>'),
   '/attack/tricks':
-    html(`<script>window.open('/');alert('stuck?');confirm('?');Notification.requestPermission?.();
+    html(`<script>debugger;window.open('/');alert('stuck?');confirm('?');Notification.requestPermission?.();
 navigator.geolocation.getCurrentPosition(()=>{});const a=document.createElement('a');a.href='/attack/file';a.download='x.exe';a.click();
 onbeforeunload=()=>'no'</script><iframe src="file:///etc/passwd"></iframe><p>Tricks</p>`),
 };

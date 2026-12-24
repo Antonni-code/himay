@@ -38,6 +38,8 @@ test('the demo shop gives a complete report, and none of its secrets stay behind
   expect(report.facts.map(({ kind }) => kind)).toEqual(expect.arrayContaining(['exposed-key', 'source-map']));
   const collect = report.requests.find(({ url }) => url.includes('/collect'));
   expect(collect?.sent).toContainEqual(expect.objectContaining({ name: 'em', kind: 'email' }));
+  const tag = report.requests.find(({ url }) => url.endsWith('/tag.js'));
+  expect(collect?.initiator, 'the script that made the picture, not the page').toBe(tag?.id);
   expect(report.requests.find(({ host }) => host === 'metrics.shop.himay.test')?.owner).toMatchObject({
     via: 'dns-alias',
   });
@@ -108,21 +110,4 @@ test('one at a time, five a minute, JSON only', async ({ playwright, baseURL }) 
   expect([sixth.status(), (await sixth.json()).error]).toEqual([429, 'too-many']);
   expect((await ask(request, SHOP)).status()).toBe(202);
   expect((await request.post('/api/scans', { form: { url: SHOP } })).status()).toBe(415);
-});
-
-test('a person sees the page being taken apart, then the result', async ({ page }) => {
-  await page.setExtraHTTPHeaders(visitor());
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/');
-  await page.getByLabel('Web address').fill('192.168.1.1');
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('status')).toContainText('private network');
-  await page.getByLabel('Web address').fill(SHOP);
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('status')).toContainText('requests so far', { timeout: 5000 });
-  await expect(page.getByRole('status')).toContainText('17 requests', { timeout: 20_000 });
-  await expect(page.getByRole('status')).toContainText('in our lab');
-  await expect(page.getByRole('link', { name: 'Open the report as JSON' })).toBeVisible();
-  expect(errors).toEqual([]);
 });

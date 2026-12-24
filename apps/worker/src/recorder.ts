@@ -112,6 +112,8 @@ export function createRecorder(host: string, emit: (event: LiveEvent) => void) {
         }
         const request = begin(key, params.request.url, params.type ?? 'Other', params, from, kind);
         if (request && entry && params.redirectResponse) entry.public.redirectTo = request.id;
+        // A file that holds back a frame does not hold back the page.
+        if (request && mainFrame && params.frameId !== mainFrame) request.renderBlocking = false;
         if (request && params.type === 'Document' && params.frameId) {
           mainFrame ??= params.frameId;
           initiators.document(params.frameId, request.id);

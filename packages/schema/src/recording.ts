@@ -32,6 +32,7 @@ export const Request = z.object({
   initiatorKind: z.string().max(24),
   owner: Owner,
   priority: z.string().max(12).nullable(),
+  /** The page's first paint had to wait for it. */
   renderBlocking: z.boolean(),
   status: z.number().int().nullable(),
   protocol: z.string().max(16).nullable(),
