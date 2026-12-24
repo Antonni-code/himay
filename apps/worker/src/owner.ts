@@ -1,11 +1,9 @@
-import { createRequire } from 'node:module';
 import type { Owner } from '@himay/schema';
+import thirdParty from 'third-party-web/nostats-subset.js';
 import { getDomain } from 'tldts';
 
 type Entity = { name: string; category?: string };
-const { getEntity } = createRequire(import.meta.url)('third-party-web/nostats-subset') as {
-  getEntity: (url: string) => Entity | undefined;
-};
+const { getEntity } = thirdParty as unknown as { getEntity: (url: string) => Entity | undefined };
 
 export const siteOf = (host: string): string => getDomain(host, { allowPrivateDomains: true }) ?? host;
 

@@ -1,5 +1,4 @@
 import type { FailureReason, Limit, LiveEvent, Report } from '@himay/schema';
-import { chromium } from 'playwright-core';
 import type { EgressResult, Gate } from './egress.ts';
 import { maskUrl } from './mask.ts';
 import { measure, readCookies } from './measure.ts';
@@ -7,17 +6,17 @@ import { siteOf } from './owner.ts';
 import { createRecorder, MAX_REQUESTS, type Recorder } from './recorder.ts';
 import { assemble } from './report.ts';
 import { listenEverywhere, type Send } from './sessions.ts';
+import { type Tab, VIEWPORT } from './tab.ts';
 
 export const SOFT_MS = 25_000;
 export const MAX_BYTES = 50_000_000;
 const QUIET_MS = 2000;
-const VIEWPORT = { width: 1366, height: 850 };
 
 export type ScanInput = {
   id: string;
   url: string;
-  /** Where the waiting browser listens. */
-  browser: string;
+  /** Gets a clean tab. The clock runs from here. */
+  open: () => Promise<Tab>;
   emit: (event: LiveEvent) => void;
   /** The browser's way out, which also counts what comes through. */
   gate: Gate;
@@ -26,33 +25,14 @@ export type ScanInput = {
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** Opens one page, watches it until it rests or a limit is hit, and describes what happened. */
-export async function scan({ id, url, browser: endpoint, emit, gate }: ScanInput): Promise<Report> {
+export async function scan({ id, url, open, emit, gate }: ScanInput): Promise<Report> {
   const scannedAt = new Date().toISOString();
   const start = performance.now();
   const recorder = createRecorder(new URL(url).hostname, (event) => emit(recorder.scrub(event)));
   const limits = new Set<Limit>();
-  let lost = false;
-  const browser = await chromium.connectOverCDP(endpoint, { timeout: 8000 });
-  browser.once('disconnected', () => {
-    lost = true;
-  });
-  const version = browser.version();
+  const tab = await open();
   try {
-    const context = await browser.newContext({
-      viewport: VIEWPORT,
-      acceptDownloads: false,
-      serviceWorkers: 'block',
-      // An ordinary browser, plus our name, so a site's owner can see who came by.
-      userAgent: `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version.split('.')[0]}.0.0.0 Safari/537.36 Himay/0.1`,
-    });
-    const page = await context.newPage();
-    context.on('page', (popup) => void popup.close().catch(() => {}));
-    // A page can eat its own memory limit without taking the whole browser with it.
-    page.once('crash', () => {
-      lost = true;
-    });
-    page.on('dialog', (dialog) => void dialog.dismiss().catch(() => {}));
-    const send = await listenEverywhere(await context.newCDPSession(page), (...message) => {
+    const send = await listenEverywhere(tab.session, (...message) => {
       try {
         recorder.hear(...message);
       } catch (error) {
@@ -63,7 +43,7 @@ export async function scan({ id, url, browser: endpoint, emit, gate }: ScanInput
 
     let failure: FailureReason | null = null;
     let navigation: string | null = null;
-    void page.goto(url, { waitUntil: 'commit', timeout: SOFT_MS }).catch((error: Error) => {
+    void tab.open(url, SOFT_MS).catch((error: Error) => {
       navigation = /net::(ERR_\w+)/.exec(error.message)?.[1] ?? 'ERR_FAILED';
     });
 
@@ -71,11 +51,12 @@ export async function scan({ id, url, browser: endpoint, emit, gate }: ScanInput
     const weigh = setInterval(async () => {
       if (await gate.overLimit()) limits.add('bytes');
     }, 1000);
-    while (!lost) {
+    while (!tab.lost()) {
       await pause(100);
       const { state } = recorder;
       if (navigation && !state.main?.status) break;
       const now = performance.now();
+      if (state.bytes > MAX_BYTES) limits.add('bytes');
       if (state.full || recorder.requests.length >= MAX_REQUESTS) limits.add('requests');
       if (now - start > SOFT_MS) limits.add('time');
       if (limits.size) break;
@@ -83,10 +64,11 @@ export async function scan({ id, url, browser: endpoint, emit, gate }: ScanInput
       if (rested && recorder.waiting() === 0) break;
     }
     clearInterval(weigh);
+    const lost = tab.lost();
     if (lost) limits.add('browser-lost');
     const seen = lost
       ? { vitals: null, storage: [], pictures: [], cookies: [] }
-      : await look(send, recorder, context);
+      : await look(send, recorder, tab);
     const egress = await gate.close();
     if (egress?.overLimit) limits.add('bytes');
     failure = whyFailed(recorder, egress, navigation);
@@ -95,7 +77,7 @@ export async function scan({ id, url, browser: endpoint, emit, gate }: ScanInput
       url: maskUrl(url),
       scannedAt,
       durationMs: Math.round(performance.now() - start),
-      browser: `Chromium ${version}`,
+      browser: `Chromium ${tab.version}`,
       viewport: [VIEWPORT.width, VIEWPORT.height],
       recorder,
       egress,
@@ -104,14 +86,14 @@ export async function scan({ id, url, browser: endpoint, emit, gate }: ScanInput
       ...seen,
     });
   } finally {
-    await browser.close().catch(() => {});
+    await tab.close();
   }
 }
 
-async function look(send: Send, recorder: Recorder, context: Parameters<typeof readCookies>[0]) {
+async function look(send: Send, recorder: Recorder, tab: Tab) {
   const [seen, cookies] = await Promise.all([
     measure(send, recorder),
-    readCookies(context, recorder.site()),
+    readCookies(tab, recorder.site()),
     recorder.settle(),
   ]);
   return { ...seen, cookies };

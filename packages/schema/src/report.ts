@@ -64,7 +64,7 @@ export const Report = z.object({
     country: z.string().nullable(),
     /** The scanner never clicks, so nothing here had consent. */
     consent: z.literal('none given'),
-    http3: z.literal(false),
+    http3: z.boolean(),
     serviceWorkers: z.literal('blocked'),
     durationMs: z.number(),
   }),
