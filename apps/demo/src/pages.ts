@@ -58,6 +58,26 @@ export const home = `<!doctype html><html lang="en"><meta charset="utf-8"><title
 <iframe src="http://chat.helper.test/frame" title="Chat" width="300" height="80"></iframe>
 <script src="/late.js"></script></body></html>`;
 
+/** Many small files from a dozen owners, to see the map when it is busy. */
+export const crowd = (requests: number): string => {
+  const hosts = [
+    '',
+    '',
+    '',
+    '',
+    'metrics',
+    'metrics',
+    'helper',
+    'helper',
+    ...Array.from({ length: 9 }, (_, n) => `trap${n + 1}`),
+  ];
+  const images = Array.from({ length: requests - 1 }, (_, n) => {
+    const host = hosts[(n * 7) % hosts.length];
+    return `<img src="${host && `http://${host}.test`}/logo.png?n=${n}" width="20" height="10" alt="">`;
+  });
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Crowd</title><h1>Crowd</h1>${images.join('')}</html>`;
+};
+
 export const app = `document.cookie = 'cart=${PLANTED.cookie}; path=/';
 localStorage.setItem('last-seen', '${PLANTED.token}');
 window.payments = '${PLANTED.key}';

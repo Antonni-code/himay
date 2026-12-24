@@ -42,6 +42,8 @@ export type Bundle = {
   y: number;
   label: { x: number; y: number; align: 'left' | 'right' | 'center' };
   marks: number[];
+  /** Left, top, right and bottom of its marks. */
+  edges: [number, number, number, number];
 };
 
 export type Placed = {

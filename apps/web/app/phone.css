@@ -1,0 +1,65 @@
+/* Below 900 px everything stacks: map, time, lenses, words. The details come up from the bottom. */
+@media (max-width: 899px) {
+  .app[data-live="true"] {
+    display: block;
+    height: auto;
+  }
+  [data-live="true"] main {
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+  }
+  [data-live="true"] :is(.stage, .time, .lens, .panel, .list) {
+    position: relative;
+    inset: auto;
+    width: auto;
+  }
+  [data-live="true"] .stage {
+    order: 1;
+    height: 46svh;
+  }
+  [data-live="true"] .time {
+    order: 2;
+    height: 56px;
+    padding: 0 16px;
+  }
+  [data-live="true"] .lens {
+    order: 3;
+    margin: 8px 16px 0;
+  }
+  .lens button {
+    flex: 1;
+    padding: 0;
+  }
+  [data-live="true"] .panel {
+    order: 4;
+    max-height: none;
+    padding: 12px 16px 40px;
+    overflow: visible;
+  }
+  [data-live="false"]:not([data-phase="empty"]) .panel {
+    right: 16px;
+    left: 16px;
+    width: auto;
+  }
+  .sheet {
+    position: fixed;
+    z-index: 3;
+    inset: auto 0 0;
+    width: auto;
+    max-height: 58svh;
+    padding: 0 16px 24px;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  [data-live="true"] .list {
+    order: 1;
+    padding: 0 16px 24px;
+  }
+  [data-list="true"] :is(.stage, .time) {
+    display: none;
+  }
+  .list :is(th, td):is(:nth-child(2), :nth-child(4)) {
+    display: none;
+  }
+}
