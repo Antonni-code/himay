@@ -1,13 +1,24 @@
 import type { LiveEvent } from '@himay/schema';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createLedger } from '../src/gate.ts';
-import { DAY_S, isName, mayOpen, SCAN_S } from '../src/limits.ts';
+import { DAY_S, isName, LOOK_AT, mayOpen, SCAN_S } from '../src/limits.ts';
 import { lookUp } from '../src/names.ts';
 import { type Book, leave, takeTurn, today } from '../src/turns.ts';
 
 const NOW = Date.parse('2026-12-24T12:00:00Z');
 const visit = (id: string, more = {}) => ({ id, who: `visitor ${id}`, target: `${id}.test`, ...more });
 const fresh = (): Book => today(undefined, NOW, 'salt');
+
+/** Chromium's own matching: a star stands for anything, and a file that is not a whole page is asked about. */
+const stops = (url: string) =>
+  LOOK_AT.filter((look) => !('resourceType' in look)).some(({ urlPattern }) =>
+    new RegExp(
+      `^${urlPattern
+        .split('*')
+        .map((part) => part.replace(/[[\].?]/g, '\\$&'))
+        .join('.*')}$`,
+    ).test(url),
+  );
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -29,8 +40,13 @@ it('opens names and refuses every address in numbers and every private name', ()
     'http://printer.local/',
     'http://metadata.google.internal/',
     'http://metadata.google.internal./',
-  ])
+    'http://x@127.0.0.1/',
+    'https://x:y@localhost/',
+  ]) {
     expect(mayOpen(url), url).toBe(false);
+    expect(stops(new URL(url).href), `${url} is looked at`).toBe(true);
+  }
+  expect(stops('https://shop.example/late.js?v=1')).toBe(false);
   expect(isName('shop.example.')).toBe(true);
 });
 
@@ -100,4 +116,23 @@ it('writes down who was contacted, and marks private ones', async () => {
     ['10.0.0.1', 'names-only', true],
     ['silent.example', null, false],
   ]);
+});
+
+it('lets a whole page open only when its name leads somewhere public', async () => {
+  const asked: string[] = [];
+  const gate = createLedger(async (host, both) => {
+    asked.push(`${host} ${both}`);
+    if (host === 'broken.example') throw new Error('no answer');
+    return host === 'inside.example' ? { refused: 'private' } : { addresses: ['93.184.215.14'], alias: null };
+  });
+  expect(await gate.leadsOut('shop.example', true)).toBe(true);
+  expect(await gate.leadsOut('shop.example', false)).toBe(true);
+  expect(await gate.leadsOut('inside.example', false)).toBe(false);
+  // Nobody can tell: the page itself stays shut, a frame in it does not.
+  expect(await gate.leadsOut('broken.example', true)).toBe(false);
+  expect(await gate.leadsOut('broken.example', false)).toBe(true);
+  expect(asked).toEqual(['shop.example true', 'inside.example true', 'broken.example true']);
+  for (let i = 0; i < 30; i++) await gate.leadsOut(`${i}.example`, false);
+  expect(asked.length).toBeLessThan(22);
+  expect(await gate.leadsOut('late.example', true)).toBe(false);
 });

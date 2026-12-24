@@ -97,7 +97,7 @@ export class Scan extends DurableObject<Env> {
     const target = await lookUp(this.env.NAMES, host, true);
     if ('refused' in target)
       return failed(job, target.refused === 'not-found' ? 'not-found' : 'refused-address');
-    const gate = createLedger((name) => lookUp(this.env.NAMES, name));
+    const gate = createLedger((name, both) => lookUp(this.env.NAMES, name, both));
     let timer: ReturnType<typeof setTimeout> | undefined;
     let tab: Awaited<ReturnType<typeof openCloudTab>> | undefined;
     const late = new Promise<never>((_, fail) => {
@@ -108,7 +108,7 @@ export class Scan extends DurableObject<Env> {
       gate,
       open: async () => {
         using();
-        tab = await openCloudTab(this.env.BROWSER);
+        tab = await openCloudTab(this.env.BROWSER, gate.leadsOut);
         return tab;
       },
       emit: (event) => {
