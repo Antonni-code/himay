@@ -35,6 +35,7 @@ const failed = ({ id, url }: ScanJob, failure: FailureReason): Report => ({
   storage: [],
   consoleErrors: [],
   contacts: [],
+  pictures: [],
   findings: [],
 });
 

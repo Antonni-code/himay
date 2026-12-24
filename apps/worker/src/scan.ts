@@ -84,7 +84,9 @@ export async function scan({ id, url, browser: endpoint, emit, gate }: ScanInput
     }
     clearInterval(weigh);
     if (lost) limits.add('browser-lost');
-    const seen = lost ? { vitals: null, storage: [], cookies: [] } : await look(send, recorder, context);
+    const seen = lost
+      ? { vitals: null, storage: [], pictures: [], cookies: [] }
+      : await look(send, recorder, context);
     const egress = await gate.close();
     if (egress?.overLimit) limits.add('bytes');
     failure = whyFailed(recorder, egress, navigation);

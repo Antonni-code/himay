@@ -1,12 +1,15 @@
 'use client';
 import { isWhole, type Lens, toMarks } from '@himay/map';
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type Choice, hotOf, markOf, NOTHING, ownersOf } from './choice.ts';
+import { type FormEvent, useCallback, useMemo, useRef, useState } from 'react';
+import { hotOf, markOf, ownersOf } from './choice.ts';
 import { Details } from './details.tsx';
 import { List } from './list.tsx';
 import { Panel } from './panel.tsx';
+import { Problem } from './problem.tsx';
+import { Sheet } from './sheet.tsx';
 import { Stage } from './stage.tsx';
 import { Timeline } from './timeline.tsx';
+import { useChoice } from './use-choice.ts';
 import { usePlayer } from './use-player.ts';
 import { useScan } from './use-scan.ts';
 
@@ -21,70 +24,40 @@ export function Scanner() {
   const { run, phase, items: list } = scan;
   const [url, setUrl] = useState('');
   const [asList, setAsList] = useState(false);
-  const [choice, setChoice] = useState<Choice>(NOTHING);
   const field = useRef<HTMLInputElement>(null);
-  const before = useRef<Element | null>(null);
 
   const items = useMemo(() => new Map(list.map((item) => [item.id, item])), [list]);
   const marks = useMemo(() => toMarks(list), [list]);
   const owners = useMemo(() => ownersOf(list), [list]);
   const length = useMemo(() => list.reduce((far, { start: s, end }) => Math.max(far, end ?? s), 0), [list]);
   const { time, playing, seek, toggle } = usePlayer(length, run);
-  const hot = useMemo(() => hotOf(choice, items, marks), [choice, items, marks]);
+  const { choice, open: opened, pick, find, back, owner, lens } = useChoice(run, { time, items, seek });
+  const finding = scan.report?.findings.find(({ fingerprint }) => fingerprint === choice.finding);
+  const hot = useMemo(() => hotOf(choice, items, marks, finding), [choice, items, marks, finding]);
   const live = !isWhole(phase);
-  const open = live && choice.selected !== null;
+  const open = live && opened;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new scan starts with nothing chosen
-  useEffect(() => setChoice(NOTHING), [run]);
-
-  const now = useRef({ time, items });
-  now.current = { time, items };
-  const pick = useCallback(
-    (id: string | null) => {
-      // A request that has not started yet at this moment moves the clock to its start.
-      const start = id ? now.current.items.get(id)?.start : undefined;
-      if (start !== undefined && start > now.current.time) seek(start);
-      if (id && !document.activeElement?.closest('.sheet')) before.current = document.activeElement;
-      setChoice((old) => ({ ...old, selected: id, owner: id ? old.owner : null }));
-    },
-    [seek],
-  );
-  const close = useCallback(() => {
-    setChoice((old) => ({ ...old, selected: null }));
-    if (before.current instanceof HTMLElement) before.current.focus();
-  }, []);
-  const owner = useCallback(
-    (name: string) =>
-      setChoice((old) => ({ lens: null, selected: null, owner: old.owner === name ? null : name })),
-    [],
-  );
-  const lens = useCallback(
-    (next: Lens) =>
-      setChoice((old) => ({ owner: null, selected: null, lens: old.lens === next ? null : next })),
-    [],
-  );
   const again = useCallback(() => {
     clear();
     field.current?.focus();
     field.current?.select();
   }, [clear]);
 
-  useEffect(() => {
-    const leave = ({ key }: KeyboardEvent) => {
-      if (key !== 'Escape') return;
-      if (open) close();
-      else setChoice(NOTHING);
-    };
-    addEventListener('keydown', leave);
-    return () => removeEventListener('keydown', leave);
-  }, [open, close]);
+  /** The address as typed. The report only holds it without private values, which may not be enough to scan it. */
+  const typed = useRef('');
+  const known = scan.report && !/[{…]/.test(scan.report.url) ? scan.report.url : '';
+  const repeat = typed.current || known;
 
+  const go = (to: string) => {
+    typed.current = to;
+    setAsList(false);
+    void start(to);
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!url.trim()) return field.current?.focus();
-    setAsList(false);
     field.current?.blur();
-    void start(url.trim());
+    go(url.trim());
   };
   const chosen = markOf(marks, choice.selected);
 
@@ -120,13 +93,20 @@ export function Scanner() {
       <main>
         <Stage
           {...{ run, phase, items, marks, time, hot, open }}
-          lens={choice.lens}
+          lens={finding?.lens ?? choice.lens}
           selected={chosen?.id ?? null}
           onPick={pick}
           onLens={lens}
           onPlay={toggle}
         />
-        <Panel scan={scan} owners={owners} choice={choice} onOwner={owner} onPick={pick} onAgain={again} />
+        <Panel
+          {...{ scan, owners, choice }}
+          onOwner={owner}
+          onPick={pick}
+          onFind={find}
+          onAgain={again}
+          onRepeat={repeat ? () => go(repeat) : undefined}
+        />
         {live && (
           <>
             <fieldset className="lens" aria-label="Lens">
@@ -152,14 +132,25 @@ export function Scanner() {
           </>
         )}
         {live && asList && <List owners={owners} selected={choice.selected} onPick={pick} />}
-        {open && choice.selected && (
-          <Details
-            id={choice.selected}
-            report={scan.report}
-            onPick={pick}
-            onClose={close}
-            {...{ items, marks }}
-          />
+        {open && (
+          <Sheet
+            key={choice.selected ?? choice.finding}
+            label={choice.selected ? 'Selected request' : 'Finding'}
+            nested={choice.selected !== null && finding !== undefined}
+            onBack={back}
+          >
+            {choice.selected ? (
+              <Details
+                id={choice.selected}
+                report={scan.report}
+                onPick={pick}
+                onFind={find}
+                {...{ items, marks }}
+              />
+            ) : (
+              finding && scan.report && <Problem {...{ finding, items }} report={scan.report} onPick={pick} />
+            )}
+          </Sheet>
         )}
       </main>
     </div>

@@ -105,6 +105,16 @@ it('pulls threads out of the ball, and comes to rest', () => {
   expect(Math.hypot(x - (placed?.x[1] ?? 0), y - (placed?.y[1] ?? 0))).toBeLessThan(1);
 });
 
+it('starts over for another page without drawing the one before', () => {
+  const scene = createScene();
+  const marks = toMarks(many(40));
+  scene.set(marks, layout({ marks, box }));
+  const { core } = scene.placed() ?? {};
+  scene.reset();
+  expect(scene.placed()).toMatchObject({ core, ids: [], bundles: [] });
+  scene.aim(0, 'scanning', null);
+});
+
 it('follows live events, and marks personal data that leaves', () => {
   const items = new Map<string, Item>();
   const request = {

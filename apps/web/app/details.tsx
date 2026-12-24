@@ -1,8 +1,7 @@
-import { type Item, kind, type Mark, size, time } from '@himay/map';
-import type { Report, Request } from '@himay/schema';
-import { useEffect, useRef } from 'react';
+import { count, type Item, kind, type Mark, size, time } from '@himay/map';
+import type { Report } from '@himay/schema';
 import { chainOf } from './choice.ts';
-import { count, KNOWN, PLACES, VALUES } from './words.ts';
+import { KNOWN, PLACES, VALUES } from './words.ts';
 
 type Props = {
   id: string;
@@ -10,32 +9,14 @@ type Props = {
   marks: Mark[];
   report: Report | undefined;
   onPick: (id: string) => void;
-  onClose: () => void;
+  onFind: (fingerprint: string) => void;
 };
 
-export function Details({ id, items, marks, report, onPick, onClose }: Props) {
-  const sheet = useRef<HTMLElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: every newly opened request starts at the top
-  useEffect(() => {
-    sheet.current?.scrollTo(0, 0);
-    sheet.current?.focus({ preventScroll: true });
-  }, [id]);
+export function Details({ id, items, marks, report, onPick, onFind }: Props) {
   const item = items.get(id);
-  const group = item ? undefined : marks.find((mark) => mark.id === id);
-  const request = report?.requests.find((each) => each.id === id);
-  const line = item ? `${kind(item.type)} from ${item.self ? 'this site' : item.owner}` : group?.owner;
-  return (
-    <aside ref={sheet} className="sheet" tabIndex={-1} aria-label="Selected request">
-      <div className="top">
-        <span>{line}</span>
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
-      </div>
-      {item && <One item={item} request={request} report={report} items={items} onPick={onPick} />}
-      {group && <Small group={group} items={items} onPick={onPick} />}
-    </aside>
-  );
+  if (item) return <One {...{ item, items, report, onPick, onFind }} />;
+  const group = marks.find((mark) => mark.id === id);
+  return group ? <Small group={group} items={items} onPick={onPick} /> : null;
 }
 
 function Pairs({ rows }: { rows: [string, string | false | null | undefined][] }) {
@@ -53,9 +34,11 @@ function Pairs({ rows }: { rows: [string, string | false | null | undefined][] }
   );
 }
 
-type OneProps = { item: Item; request: Request | undefined } & Pick<Props, 'report' | 'items' | 'onPick'>;
+type OneProps = { item: Item } & Pick<Props, 'report' | 'items' | 'onPick' | 'onFind'>;
 
-function One({ item, request, report, items, onPick }: OneProps) {
+function One({ item, report, items, onPick, onFind }: OneProps) {
+  const request = report?.requests.find(({ id }) => id === item.id);
+  const about = report?.findings.filter(({ requests }) => requests.includes(item.id)) ?? [];
   const chain = chainOf(items, item.id);
   const { firstByte = null } = request?.timing ?? {};
   const facts = report?.facts.filter((fact) => fact.request === item.id) ?? [];
@@ -63,8 +46,25 @@ function One({ item, request, report, items, onPick }: OneProps) {
   const unpacked = request && request.decodedBytes > request.bytes * 1.2 && size(request.decodedBytes);
   return (
     <>
+      <p className="kind">
+        {kind(item.type)} from {item.self ? 'this site' : item.owner}
+      </p>
       <h2>{item.name}</h2>
       <p className="path">{item.url}</p>
+      {about.length > 0 && (
+        <>
+          <h3>Part of</h3>
+          <ul className="links">
+            {about.map(({ fingerprint, title }) => (
+              <li key={fingerprint}>
+                <button type="button" onClick={() => onFind(fingerprint)}>
+                  {title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <h3>Cost</h3>
       <Pairs
         rows={[
@@ -136,6 +136,7 @@ function Small({ group, items, onPick }: { group: Mark } & Pick<Props, 'items' |
   const members = group.members.flatMap((id) => items.get(id) ?? []);
   return (
     <>
+      <p className="kind">{group.owner}</p>
       <h2>{count(members.length, 'small request')}</h2>
       <p className="path">{size(group.bytes)} together. Shown as one mark to keep the map readable.</p>
       <Links items={members} onPick={onPick} />
@@ -143,7 +144,7 @@ function Small({ group, items, onPick }: { group: Mark } & Pick<Props, 'items' |
   );
 }
 
-function Links({ items, onPick }: { items: Item[]; onPick: Props['onPick'] }) {
+export function Links({ items, onPick }: { items: Item[]; onPick: Props['onPick'] }) {
   return (
     <ol className="links">
       {items.map((item) => (

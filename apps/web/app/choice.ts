@@ -1,7 +1,14 @@
 import type { Item, Lens, Mark } from '@himay/map';
+import type { Finding } from '@himay/schema';
 
-export type Choice = { lens: Lens; owner: string | null; selected: string | null };
-export const NOTHING: Choice = { lens: null, owner: null, selected: null };
+export type Choice = {
+  lens: Lens;
+  owner: string | null;
+  /** Fingerprint of the finding that is open. */
+  finding: string | null;
+  selected: string | null;
+};
+export const NOTHING: Choice = { lens: null, owner: null, finding: null, selected: null };
 
 export type Owner = { name: string; self: boolean; items: Item[]; bytes: number; leak: boolean };
 
@@ -40,7 +47,12 @@ export const markOf = (marks: Mark[], id: string | null): Mark | undefined =>
   id === null ? undefined : marks.find((mark) => mark.id === id || mark.members.includes(id));
 
 /** The marks a choice brings forward. Null when nothing is singled out. */
-export function hotOf(choice: Choice, items: Map<string, Item>, marks: Mark[]): Set<string> | null {
+export function hotOf(
+  choice: Choice,
+  items: Map<string, Item>,
+  marks: Mark[],
+  finding?: Finding,
+): Set<string> | null {
   const pick = (test: (item: Item) => boolean): Set<string> => {
     const ids = new Set([...items.values()].filter(test).map(({ id }) => id));
     return new Set(marks.filter(({ members }) => members.some((id) => ids.has(id))).map(({ id }) => id));
@@ -49,6 +61,10 @@ export function hotOf(choice: Choice, items: Map<string, Item>, marks: Mark[]): 
   if (choice.selected) {
     const chain = new Set([choice.selected, ...chainOf(items, choice.selected).map(({ id }) => id)]);
     return pick(({ id }) => chain.has(id));
+  }
+  if (finding) {
+    const about = new Set(finding.requests);
+    return pick(({ id }) => about.has(id));
   }
   if (choice.owner) return pick(({ owner }) => owner === choice.owner);
   if (choice.lens === 'slow') return pick(({ slow }) => slow);
