@@ -1,0 +1,108 @@
+# docker compose up, then open http://localhost:3000
+# Needs Docker Engine 26.0.0, 25.0.4, 23.0.11 or newer: older ones let names leak out of closed networks.
+x-locked: &locked
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:size=64m,mode=1777"]
+  restart: always
+  logging: { options: { max-size: 5m, max-file: "2" } }
+
+services:
+  web:
+    <<: *locked
+    build: { context: ., dockerfile: docker/Dockerfile, target: web }
+    ports: ["${HIMAY_BIND:-127.0.0.1}:${HIMAY_PORT:-3000}:3000"]
+    environment:
+      DATABASE_URL: postgres://himay:${POSTGRES_PASSWORD:-himay-local-only}@postgres:5432/himay
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+    networks: [front, data]
+    depends_on: { postgres: { condition: service_healthy } }
+    mem_limit: 512m
+    pids_limit: 128
+
+  worker:
+    <<: *locked
+    build: { context: ., dockerfile: docker/Dockerfile, target: worker }
+    init: true
+    environment:
+      DATABASE_URL: postgres://himay:${POSTGRES_PASSWORD:-himay-local-only}@postgres:5432/himay
+      SCANS_AT_ONCE: ${SCANS_AT_ONCE:-2}
+      HIMAY_COUNTRY: ${HIMAY_COUNTRY:-}
+    networks: [data, control, cage]
+    depends_on:
+      postgres: { condition: service_healthy }
+      egress: { condition: service_healthy }
+    mem_limit: 1g
+    pids_limit: 128
+
+  # Opens strangers' pages. Its only network has no way out but egress. One scan, then the container starts clean.
+  browser:
+    <<: *locked
+    build: { context: ., dockerfile: docker/Dockerfile, target: browser }
+    security_opt: ["no-new-privileges:true", "seccomp:docker/seccomp.json"]
+    init: true
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    shm_size: 256m
+    networks: [cage]
+    depends_on: { egress: { condition: service_healthy } }
+    # Three for each scan at a time, because a used browser takes up to 12 seconds to come back clean.
+    deploy: { replicas: "${BROWSER_POOL:-6}" }
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 2
+    pids_limit: 400
+
+  # The only part that can reach the internet.
+  egress:
+    <<: *locked
+    build: { context: ., dockerfile: docker/Dockerfile, target: egress }
+    init: true
+    # Used once at the start to close the firewall and to stop being root, then given up for good.
+    cap_add: [NET_ADMIN, SETUID, SETGID, SETPCAP]
+    environment:
+      EGRESS_CONTROL_HOST: egress-control
+      EGRESS_DENY: ${EGRESS_DENY:-}
+      EGRESS_DNS: ${EGRESS_DNS:-}
+    networks:
+      out: {}
+      cage: {}
+      control: { aliases: [egress-control] }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://egress-control:9090/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+    pids_limit: 64
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: himay
+      POSTGRES_DB: himay
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-himay-local-only}
+    volumes: ["data:/var/lib/postgresql/data"]
+    networks: [data]
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U himay -d himay"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+networks:
+  front: {}
+  out: {}
+  data: { internal: true }
+  control: { internal: true }
+  cage: { internal: true }
+
+volumes:
+  data: {}
