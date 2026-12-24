@@ -102,6 +102,18 @@ export const Contact = z.object({
   explained: z.boolean(),
 });
 
+/** How a picture was used on the page, at the end of the scan. Sizes in CSS pixels. */
+export const Picture = z.object({
+  request: id,
+  natural: z.tuple([z.number(), z.number()]),
+  shown: z.tuple([z.number(), z.number()]),
+  lazy: z.boolean(),
+  priority: z.enum(['high', 'low', 'auto']),
+  /** Part of it was on the first screen. */
+  first: z.boolean(),
+});
+
+export type Picture = z.infer<typeof Picture>;
 export type Sent = z.infer<typeof Sent>;
 export type Owner = z.infer<typeof Owner>;
 export type Request = z.infer<typeof Request>;

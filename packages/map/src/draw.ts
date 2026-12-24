@@ -23,6 +23,15 @@ const LINES = {
   hot: [0.75, 1.1],
 } as const;
 
+/**
+ * Possible leaks turn red only while someone looks at leaks, or a busy page would be red all over. What is slow is
+ * shown in the accent colour, also when the same file leaks.
+ */
+const isRed = (mark: Mark, look: Look): boolean =>
+  look.lens === 'slow' && look.hot?.has(mark.id)
+    ? false
+    : mark.leak === 'confirmed' || (mark.leak !== null && look.lens === 'leaks');
+
 export function draw(
   g: CanvasRenderingContext2D,
   scene: Scene,
@@ -51,7 +60,7 @@ export function draw(
   const groups: Record<keyof typeof LINES, number[]> = { inside: [], dim: [], self: [], out: [], hot: [] };
   marks.forEach((mark, at) => {
     const seen = mark.start <= look.time;
-    if (mark.leak && seen) return;
+    if (seen && isRed(mark, look)) return;
     const group = !seen
       ? 'inside'
       : look.hot
@@ -70,7 +79,7 @@ export function draw(
   }
   ends(g, scene, look, c);
   marks.forEach((mark, at) => {
-    if (mark.leak && mark.start <= look.time) leak(g, scene, look, c, mark, at);
+    if (mark.start <= look.time && isRed(mark, look)) leak(g, scene, look, c, mark, at);
   });
   owners(scene, look, c, labels);
 }
@@ -81,9 +90,10 @@ function ends(g: CanvasRenderingContext2D, scene: Scene, look: Look, c: Colours)
   scene.marks().forEach((mark, at) => {
     if (mark.start > look.time) return;
     const hot = look.hot?.has(mark.id);
-    const colour = mark.leak ? c.leak : hot ? c.acc : c.ink;
+    const red = isRed(mark, look);
+    const colour = red ? c.leak : hot ? c.acc : c.ink;
     const [x, y] = scene.strands.end(scene.slotOf(at));
-    g.globalAlpha = !look.hot || hot ? 1 : mark.leak ? 0.35 : 0.16;
+    g.globalAlpha = !look.hot || hot ? 1 : red ? 0.35 : 0.16;
     g.beginPath();
     g.arc(x, y, radius[at] as number, 0, Math.PI * 2);
     const arrived = mark.end !== null && mark.end <= look.time;

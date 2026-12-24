@@ -14,6 +14,8 @@ export type Scan = {
   /** When the first thing was painted, once we know. */
   paint?: number;
   report?: Report;
+  /** The last scan of the same address, to compare with. */
+  before?: Report;
 };
 
 const hostOf = (url: string): string =>
@@ -22,13 +24,19 @@ const hostOf = (url: string): string =>
     .split(/[/?#]/)[0]
     ?.replace(/^.*@/, '') ?? '';
 const PHASES = { complete: 'done', partial: 'partial', failed: 'failed' } as const;
-const remember = (id: string | null) =>
-  history.replaceState(null, '', id ? `?s=${encodeURIComponent(id)}` : location.pathname);
+const remember = (id: string | null, before?: string) =>
+  history.replaceState(
+    null,
+    '',
+    id ? `?${new URLSearchParams({ s: id, ...(before && { before }) })}` : location.pathname,
+  );
+const load = async (id: string): Promise<Response> => fetch(`/api/scans/${encodeURIComponent(id)}`);
 
 export function useScan() {
   const [scan, setScan] = useState<Scan>({ run: 0, phase: 'empty', host: '', items: [] });
   const source = useRef<EventSource | null>(null);
   const run = useRef(0);
+  const last = useRef<Report | undefined>(undefined);
 
   const begin = useCallback((next: Omit<Scan, 'run' | 'items'>) => {
     source.current?.close();
@@ -41,7 +49,19 @@ export function useScan() {
     if (mine !== run.current) return;
     const phase = PHASES[report.status];
     const items = phase === 'failed' ? [] : itemsOf(report);
-    setScan({ run: mine, phase, id, host: hostOf(report.finalUrl ?? report.url), items, report });
+    const before =
+      last.current?.url === report.url && last.current.id !== report.id ? last.current : undefined;
+    if (phase !== 'failed') last.current = report;
+    remember(id, before?.id);
+    setScan({
+      run: mine,
+      phase,
+      id,
+      host: hostOf(report.finalUrl ?? report.url),
+      items,
+      report,
+      ...(before && phase !== 'failed' && { before }),
+    });
   }, []);
 
   const watch = useCallback(
@@ -69,7 +89,7 @@ export function useScan() {
         if (!frame) frame = requestAnimationFrame(show);
         if (event.type !== 'status' || event.status === 'queued' || event.status === 'running') return;
         events.close();
-        fetch(`/api/scans/${id}`)
+        load(id)
           .then((response) => response.json() as Promise<Report>)
           .then((report) => finish(id, mine, report), lost);
       };
@@ -98,7 +118,7 @@ export function useScan() {
       const { id, error } = await answer.json().catch(() => ({ error: 'offline' }));
       if (!answer.ok) return refuse(error);
       if (mine !== run.current) return;
-      remember(id);
+      remember(id, last.current?.id);
       setScan((scan) => ({ ...scan, id }));
       watch(id, mine);
     },
@@ -112,19 +132,25 @@ export function useScan() {
 
   // A reload in the middle of a scan, or after it, lands on the same scan.
   useEffect(() => {
-    const id = new URLSearchParams(location.search).get('s');
+    const asked = new URLSearchParams(location.search);
+    const id = asked.get('s');
     if (id) {
       const mine = begin({ phase: 'scanning', host: '', id });
-      fetch(`/api/scans/${encodeURIComponent(id)}`)
-        .then(async (response) => {
-          if (mine !== run.current) return;
-          if (!response.ok) return void begin({ phase: 'refused', problem: 'gone', host: '' });
-          const known = await response.json();
-          if (known.schema) return finish(id, mine, known);
-          setScan((scan) => ({ ...scan, host: hostOf(known.url) }));
-          watch(id, mine);
-        })
-        .catch(() => mine === run.current && begin({ phase: 'refused', problem: 'offline', host: '' }));
+      const resume = async () => {
+        const earlier = asked.get('before');
+        const old = earlier
+          ? await load(earlier).then((response) => (response.ok ? response.json() : null))
+          : null;
+        const response = await load(id);
+        if (mine !== run.current) return;
+        if (!response.ok) return void begin({ phase: 'refused', problem: 'gone', host: '' });
+        if (old?.schema) last.current = old;
+        const known = await response.json();
+        if (known.schema) return finish(id, mine, known);
+        setScan((scan) => ({ ...scan, host: hostOf(known.url) }));
+        watch(id, mine);
+      };
+      resume().catch(() => mine === run.current && begin({ phase: 'refused', problem: 'offline', host: '' }));
     }
     return () => source.current?.close();
   }, [begin, finish, watch]);

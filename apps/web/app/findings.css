@@ -1,0 +1,96 @@
+/* What was found, and what changed since the last scan. */
+.since {
+  margin-top: 16px;
+  padding: 2px 0 12px;
+  border-block: 1px solid var(--line);
+}
+.since h2 {
+  margin-top: 10px;
+}
+.since li {
+  margin-top: 6px;
+  color: var(--mute);
+}
+.since p {
+  margin-top: 8px;
+  color: var(--mute);
+  font-size: 15px;
+}
+.since dl {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+}
+.since dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+.since dd {
+  text-align: right;
+}
+.findings {
+  margin-top: 10px;
+}
+.findings li + li {
+  border-top: 1px solid var(--line);
+}
+.findings button {
+  display: block;
+  width: 100%;
+  padding: 14px 0;
+  border-radius: 0;
+  line-height: 1.4;
+  text-align: left;
+}
+.findings b {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.22;
+  text-wrap: balance;
+}
+.brief b {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.findings [aria-pressed="true"] b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.findings:not(.brief) li:first-child b {
+  font-size: 25px;
+  line-height: 1.14;
+}
+.findings :is(span, i) {
+  display: block;
+  margin-top: 6px;
+  color: var(--mute);
+  font-size: 15px;
+  font-style: normal;
+}
+.brief button {
+  padding: 10px 0;
+}
+.panel summary {
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  line-height: 44px;
+  cursor: pointer;
+}
+.act {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 0;
+  color: var(--acc);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+.act + .act {
+  margin-left: 22px;
+}

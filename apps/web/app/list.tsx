@@ -1,7 +1,6 @@
-import { kind, size, time } from '@himay/map';
+import { count, kind, size, time } from '@himay/map';
 import { memo } from 'react';
 import type { Owner } from './choice.ts';
-import { count } from './words.ts';
 
 /** Everything the map can do, as plain tables. */
 export const List = memo(function List({
@@ -34,7 +33,7 @@ export const List = memo(function List({
           </thead>
           <tbody>
             {owner.items.map((item) => (
-              <tr key={item.id} className={item.leak ? 'bad' : undefined}>
+              <tr key={item.id} className={item.leak === 'confirmed' ? 'bad' : undefined}>
                 <td>
                   <button type="button" aria-pressed={item.id === selected} onClick={() => onPick(item.id)}>
                     {item.name}

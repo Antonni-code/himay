@@ -26,6 +26,8 @@ Himay turns one page load into a map: what loads, what it calls, what it leaks, 
 - A scan is private by a key: a cookie in browsers, a bearer token elsewhere. Without it the answer is 404.
 - Chromium says which script made a picture only while its debugger is on, and tracking pixels are pictures. So the recorder turns it on and tells it never to pause.
 - The map lays itself out in a second thread. While scanning it starts from where things are; the final report is laid out from a fixed start, so it always looks the same.
+- Red on the map comes from findings. A possible leak is dashed and drawn only while someone looks at leaks, or a busy page would be red all over.
+- The demo page `/repair/<anything>` is broken on the first visit and mended after it, so before and after can be tested for real.
 - The demo shop borrows public-looking addresses on a closed Docker network, so no safety rule has a "test mode".
 
 ## Learned from trial loads (2026-12-24, five public pages)
@@ -44,7 +46,7 @@ Himay turns one page load into a map: what loads, what it calls, what it leaks, 
 
 ## Folder map
 
-`apps/web` (screens, API) · `apps/worker` (records, masks) · `apps/browser` (starts Chromium) · `apps/egress` (way out) · `apps/demo` (our shop and hostile pages) · `packages/schema` · `packages/map` (layout, springs, drawing) · `packages/address` (which addresses are public) · `packages/store` (database, queue) · `attack` (attack tests, benchmark) · `e2e` · `docker` · `tools` · `PLAN`. Not yet: `apps/cli`, `apps/mcp`, `packages/rules`.
+`apps/web` (screens, API) · `apps/worker` (records, masks) · `apps/browser` (starts Chromium) · `apps/egress` (way out) · `apps/demo` (our shop and hostile pages) · `packages/schema` · `packages/map` (layout, springs, drawing) · `packages/rules` (findings, verdict, comparison) · `packages/address` (which addresses are public) · `packages/store` (database, queue) · `attack` (attack tests, benchmark) · `e2e` · `docker` · `tools` · `PLAN`. Not yet: `apps/cli`, `apps/mcp`.
 
 ## Off-limits
 

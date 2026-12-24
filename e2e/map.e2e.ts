@@ -63,11 +63,18 @@ test('the keyboard reaches everything', async ({ page }) => {
   await expect(map(page)).toBeFocused();
   await page.keyboard.press('3');
   await expect(page.getByRole('button', { name: 'Leaks' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: /collect/ }).press('Enter');
+  const leak = page.getByRole('button', { name: /^An email address is sent to/ });
+  await leak.press('Enter');
+  const finding = page.getByLabel('Finding', { exact: true });
+  await expect(finding).toBeFocused();
+  await finding.getByRole('button', { name: /collect/ }).press('Enter');
   await expect(page.getByLabel('Selected request')).toContainText(
     'em an email address, 24 characters, in the address',
   );
   await page.keyboard.press('Escape');
+  await expect(finding).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(leak).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Leaks' })).toHaveAttribute('aria-pressed', 'false');
   const clock = page.getByLabel('Moment in the load');

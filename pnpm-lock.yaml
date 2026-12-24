@@ -223,6 +223,9 @@ importers:
       '@himay/map':
         specifier: workspace:*
         version: link:../../packages/map
+      '@himay/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
       '@himay/schema':
         specifier: workspace:*
         version: link:../../packages/schema
@@ -254,6 +257,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@himay/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
       '@himay/schema':
         specifier: workspace:*
         version: link:../../packages/schema
@@ -294,6 +300,12 @@ importers:
       '@types/d3-force':
         specifier: 3.0.10
         version: 3.0.10
+
+  packages/rules:
+    dependencies:
+      '@himay/schema':
+        specifier: workspace:*
+        version: link:../schema
 
   packages/schema:
     dependencies:

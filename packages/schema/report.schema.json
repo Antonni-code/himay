@@ -696,6 +696,69 @@
         "additionalProperties": false
       }
     },
+    "pictures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "request": {
+            "type": "string",
+            "pattern": "^r\\d+$"
+          },
+          "natural": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "shown": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "lazy": {
+            "type": "boolean"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "high",
+              "low",
+              "auto"
+            ]
+          },
+          "first": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request",
+          "natural",
+          "shown",
+          "lazy",
+          "priority",
+          "first"
+        ],
+        "additionalProperties": false
+      }
+    },
     "findings": {
       "type": "array",
       "items": {
@@ -733,8 +796,16 @@
           "detail": {
             "type": "string"
           },
+          "requests": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "evidence": {
             "minItems": 1,
+            "maxItems": 40,
             "type": "array",
             "items": {
               "type": "object",
@@ -749,7 +820,8 @@
                   "type": [
                     "string",
                     "number",
-                    "boolean"
+                    "boolean",
+                    "null"
                   ]
                 }
               },
@@ -767,6 +839,9 @@
               "summary": {
                 "type": "string"
               },
+              "target": {
+                "type": "string"
+              },
               "code": {
                 "type": [
                   "string",
@@ -776,6 +851,7 @@
             },
             "required": [
               "summary",
+              "target",
               "code"
             ],
             "additionalProperties": false
@@ -792,6 +868,7 @@
           "lens",
           "title",
           "detail",
+          "requests",
           "evidence",
           "fix",
           "verify"
@@ -817,6 +894,7 @@
     "storage",
     "consoleErrors",
     "contacts",
+    "pictures",
     "findings"
   ],
   "additionalProperties": false

@@ -1,4 +1,4 @@
-import type { Cookie, StorageItem, Vitals } from '@himay/schema';
+import type { Cookie, Picture, StorageItem, Vitals } from '@himay/schema';
 import type { BrowserContext } from 'playwright-core';
 import { maskText } from './mask.ts';
 import { siteOf } from './owner.ts';
@@ -27,9 +27,14 @@ const PROBE = `new Promise((done) => {
     for (const [area, store] of [['local', () => localStorage], ['session', () => sessionStorage]]) {
       try { for (const [name, value] of Object.entries(store()).slice(0, 200)) items.push([area, name, value.length]); } catch {}
     }
+    const pictures = [...document.images].slice(0, 300).map((image) => {
+      const box = image.getBoundingClientRect();
+      return { url: image.currentSrc, natural: [image.naturalWidth, image.naturalHeight], shown: [box.width, box.height],
+        lazy: image.loading === 'lazy', priority: image.fetchPriority, first: box.width > 0 && box.top < innerHeight && box.bottom > 0 && box.left < innerWidth && box.right > 0 };
+    });
     done(JSON.stringify({
       ttfb: nav?.responseStart || null, fcp, lcp: lcp?.startTime ?? null, lcpUrl: lcp?.url || null,
-      cls: worst, tbt, domReady: nav?.domContentLoadedEventEnd || null, load: nav?.loadEventEnd || null, items,
+      cls: worst, tbt, domReady: nav?.domContentLoadedEventEnd || null, load: nav?.loadEventEnd || null, items, pictures,
     }));
   }, 50);
 })`;
@@ -42,7 +47,7 @@ const round = (value: number | null): number | null => (value === null ? null : 
 export async function measure(
   send: Send,
   recorder: Recorder,
-): Promise<{ vitals: Vitals | null; storage: StorageItem[] }> {
+): Promise<{ vitals: Vitals | null; storage: StorageItem[]; pictures: Picture[] }> {
   const probe = async (): Promise<Message> => {
     const { frameTree } = await send('Page.getFrameTree');
     const { executionContextId } = await send('Page.createIsolatedWorld', {
@@ -59,8 +64,8 @@ export async function measure(
   };
   // A page whose main thread never rests cannot answer. That costs the vitals, not the scan.
   const got = await inTime(probe(), 1500);
-  if (!got) return { vitals: null, storage: [] };
-  const { items, lcpUrl, ...vitals } = got;
+  if (!got) return { vitals: null, storage: [], pictures: [] };
+  const { items, pictures, lcpUrl, ...vitals } = got;
   return {
     vitals: {
       ttfb: round(vitals.ttfb),
@@ -77,6 +82,20 @@ export async function measure(
       name: maskText(name, 120),
       length,
     })),
+    pictures: pictures.flatMap(({ url, natural, shown, lazy, priority, first }: Message) => {
+      const request = recorder.idFor(url);
+      if (!request) return [];
+      return [
+        {
+          request,
+          natural: natural.map(Math.round),
+          shown: shown.map(Math.round),
+          lazy,
+          priority: priority === 'high' || priority === 'low' ? priority : 'auto',
+          first,
+        },
+      ];
+    }),
   };
 }
 

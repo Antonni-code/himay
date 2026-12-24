@@ -24,7 +24,7 @@ export function rings(
   for (const id of [chosen.selected, chosen.focused, chosen.hover]) {
     const spot = find(id);
     if (!spot) continue;
-    g.strokeStyle = spot.mark.leak ? colours.leak : colours.acc;
+    g.strokeStyle = spot.mark.leak === 'confirmed' ? colours.leak : colours.acc;
     g.lineWidth = 2;
     g.beginPath();
     g.arc(spot.x, spot.y, spot.r + 4, 0, Math.PI * 2);

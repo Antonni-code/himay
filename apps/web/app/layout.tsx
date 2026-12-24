@@ -4,6 +4,7 @@ import '@fontsource-variable/instrument-sans/index.css';
 import '@fontsource-variable/jetbrains-mono/index.css';
 import './style.css';
 import './map.css';
+import './findings.css';
 import './sheet.css';
 import './phone.css';
 

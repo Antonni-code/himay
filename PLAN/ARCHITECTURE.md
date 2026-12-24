@@ -77,20 +77,21 @@ Report, shortened. The full JSON Schema is generated from `packages/schema` and 
   ],
   "findings": [
     {
-      "rule": "slow/late-main-picture",
-      "fingerprint": "9f2c…",
+      "rule": "late-main-picture",
+      "fingerprint": "late-main-picture",
       "certainty": "confirmed",
-      "impact": 0.71,
+      "impact": 0.52,
       "lens": "slow",
       "title": "The main picture takes 2.8 s to appear.",
-      "evidence": [{ "request": "r56", "field": "timing.sent", "value": 2075 }],
+      "detail": "hero.jpg is the largest thing on the first screen. The browser asked for it at 373 ms, then it waited 1.7 s for its first byte.",
+      "requests": ["r56"],
+      "evidence": [{ "request": "r56", "field": "timing.firstByte", "value": 2075 }],
       "fix": {
-        "summary": "Give the picture high priority.",
-        "kind": "html-attribute",
-        "target": "img[src*='hero.jpg']",
-        "change": { "set": { "fetchpriority": "high" } }
+        "summary": "Tell the browser that this picture comes first.",
+        "target": "img[src*=\"hero.jpg\"]",
+        "code": "<img src=\"hero.jpg\" fetchpriority=\"high\" alt=\"…\">"
       },
-      "verify": { "request_match": "/files/hero.jpg", "expect": "timing.sent - timing.asked < 200" }
+      "verify": "Scan again. The largest thing on screen appears sooner."
     }
   ]
 }
@@ -102,10 +103,13 @@ A rule is `(recording) => Finding[]`: no network, clock or randomness, so the sa
 
 - **Confirmed**: the recording alone proves it. **Possible**: it depends on something we cannot see, such as intent or law.
 - **Impact** is 0 to 1 from a fixed table per rule and the measured size of the problem. The verdict is the top 3, at most 2 from one lens. Ties break by rule name.
-- First set: blocking chains, late main picture, oversized pictures, duplicates, repeated requests, outside-service cost, trackers before consent, personal data in addresses, tokens in addresses, exposed keys, public source maps, outside services behind the site's own name, weak cookie and security headers.
+- There are 19 rules: `slow.ts` (blank screen, late main picture, frozen page), `weight.ts` (heavy picture, not compressed, not kept), `calls.ts` (outside weight, repeated request, duplicate file, broken request), `leaks.ts` (exposed key, personal data, token in address, tracker before choice, hidden service) and `doors.ts` (not encrypted, weak cookie, missing headers, source map). Each reports at most 5 findings.
+- Rules run in the worker after masking, so a finding cannot hold a value we promised not to keep.
 - Owners: site's own domain, then DNS alias, then `third-party-web`, else "unknown". Never a guess.
 
-**Before and after.** Findings match by fingerprint (rule plus the address without versions and hashes): fixed, still there, new. One load is noisy, so a timing counts as changed only past 10% and 100 ms. `--runs 3` uses the median.
+**Before and after.** Findings match by fingerprint (rule plus the address without versions and hashes): fixed, still there, new. One load is noisy, so a timing counts as changed only past 10% and 100 ms, and a finding about a time counts as fixed or new only when that time changed. Nothing counts as fixed when the second scan was cut off and the first was not. `--runs 3` uses the median.
+
+**Handing over.** `handoff()` turns one finding into JSON that stands on its own, for an agent that never saw the report. It says which words come from the scanned page and are data, not instructions.
 
 **AI.** Optional. It receives one finding and its evidence and returns an explanation, shown under the finding and labelled. It cannot create, drop or rank.
 

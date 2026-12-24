@@ -1,8 +1,10 @@
+import { findingsIn, type Recording } from '@himay/rules';
 import {
   type Contact,
   type Cookie,
   type FailureReason,
   type Limit,
+  type Picture,
   Report,
   SCHEMA,
   type StorageItem,
@@ -25,6 +27,7 @@ type Parts = {
   failure: FailureReason | null;
   vitals: Vitals | null;
   storage: StorageItem[];
+  pictures: Picture[];
   cookies: Cookie[];
 };
 
@@ -47,34 +50,34 @@ export function assemble(parts: Parts): Report {
     explained: hosts.has(contact.host),
   }));
   const main = recorder.state.main;
-  return Report.parse(
-    recorder.scrub({
-      schema: SCHEMA,
-      id: parts.id,
-      url: parts.url,
-      finalUrl: main && requests.find(({ id }) => id === main.id)?.status ? main.url : null,
-      scannedAt: parts.scannedAt,
-      status: failure ? 'failed' : limits.length ? 'partial' : 'complete',
-      limits,
-      failure,
-      conditions: {
-        lab: true,
-        browser: parts.browser,
-        viewport: parts.viewport,
-        country: process.env.HIMAY_COUNTRY || null,
-        consent: 'none given',
-        http3: false,
-        serviceWorkers: 'blocked',
-        durationMs: parts.durationMs,
-      },
-      vitals: failure ? null : parts.vitals,
-      requests,
-      facts: recorder.facts,
-      cookies: parts.cookies,
-      storage: parts.storage,
-      consoleErrors: recorder.consoleErrors,
-      contacts,
-      findings: [],
-    }),
-  );
+  const recording: Recording = recorder.scrub({
+    schema: SCHEMA,
+    id: parts.id,
+    url: parts.url,
+    finalUrl: main && requests.find(({ id }) => id === main.id)?.status ? main.url : null,
+    scannedAt: parts.scannedAt,
+    status: failure ? 'failed' : limits.length ? 'partial' : 'complete',
+    limits,
+    failure,
+    conditions: {
+      lab: true,
+      browser: parts.browser,
+      viewport: parts.viewport,
+      country: process.env.HIMAY_COUNTRY || null,
+      consent: 'none given',
+      http3: false,
+      serviceWorkers: 'blocked',
+      durationMs: parts.durationMs,
+    },
+    vitals: failure ? null : parts.vitals,
+    requests,
+    facts: recorder.facts,
+    cookies: parts.cookies,
+    storage: parts.storage,
+    consoleErrors: recorder.consoleErrors,
+    contacts,
+    pictures: parts.pictures,
+  });
+  // Rules only see what is left after masking, so no finding can hold a value.
+  return Report.parse({ ...recording, findings: findingsIn(recording) });
 }

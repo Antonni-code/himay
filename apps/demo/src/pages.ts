@@ -58,6 +58,14 @@ export const home = `<!doctype html><html lang="en"><meta charset="utf-8"><title
 <iframe src="http://chat.helper.test/frame" title="Chat" width="300" height="80"></iframe>
 <script src="/late.js"></script></body></html>`;
 
+/** The same shop after someone fixed the worst of it. */
+export const mended = home
+  .replace(
+    '<script src="/app.js"></script>\n<script async src="http://tag.metrics.test/tag.js"></script>',
+    '',
+  )
+  .replace('<img src="/hero.png" width="1200" height="600" alt="Two colours">', '');
+
 /** Many small files from a dozen owners, to see the map when it is busy. */
 export const crowd = (requests: number): string => {
   const hosts = [

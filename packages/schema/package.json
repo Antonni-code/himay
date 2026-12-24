@@ -2,7 +2,10 @@
   "name": "@himay/schema",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./words": "./src/words.ts"
+  },
   "dependencies": {
     "zod": "4.6.7"
   }
