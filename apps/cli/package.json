@@ -1,0 +1,13 @@
+{
+  "name": "@himay/cli",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "himay": "./src/main.ts"
+  },
+  "dependencies": {
+    "@himay/client": "workspace:*",
+    "@himay/rules": "workspace:*",
+    "@himay/schema": "workspace:*"
+  }
+}
