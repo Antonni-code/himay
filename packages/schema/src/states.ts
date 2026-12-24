@@ -7,6 +7,9 @@ export const PROBLEMS: Record<string, string> = {
   private: 'That address is on a private network. Himay opens public pages only.',
   'too-many': 'That was five scans in a minute. Wait a minute and try again.',
   'one-at-a-time': 'Your last scan is still running. One at a time, please.',
+  busy: 'Too many people are scanning right now. Try again in a minute.',
+  spent: 'Today’s free scans are used up. They start again at midnight UTC.',
+  'names-only': 'Himay needs a site’s name here, not a number address.',
   gone: 'That scan is not here. It may have been deleted, or it belongs to someone else.',
   offline: 'Himay could not be reached. Check your connection and try again.',
 };
