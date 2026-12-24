@@ -32,6 +32,7 @@ export function rings(
   }
   const spoken = chosen.hover ?? chosen.focused;
   const spot = find(spoken);
-  const words = spot && spoken ? tag(spoken) : null;
+  // The details already say it all about the selected one.
+  const words = spot && spoken && spoken !== chosen.selected ? tag(spoken) : null;
   if (spot && words) labels.tag(words.name, words.value, spot.x, spot.y - spot.r - 12);
 }

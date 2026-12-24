@@ -1,13 +1,9 @@
-import type { Colours } from './types.ts';
+import type { Box, Colours } from './types.ts';
 
 type Align = 'left' | 'right' | 'center';
 
 /** Writes names next to bundles without letting two of them overlap or leave the canvas. */
-export function createLabels(
-  g: CanvasRenderingContext2D,
-  colours: () => Colours,
-  room: () => { w: number; h: number },
-) {
+export function createLabels(g: CanvasRenderingContext2D, colours: () => Colours, room: () => Box) {
   let taken: [number, number, number, number][] = [];
   const widths = new Map<string, number>();
   const measure = (font: string, text: string): number => {
@@ -33,11 +29,11 @@ export function createLabels(
     forget: () => widths.clear(),
     write(name: string, value: string, x: number, y: number, align: Align, colour: string, alpha: number) {
       const { sans, mono, bg } = colours();
-      const { w, h } = room();
+      const { w, h, l, r } = room();
       const [big, small] = [`500 14px ${sans}`, `13px ${mono}`];
       const wide = Math.max(measure(big, name), measure(small, value));
       const shift = align === 'left' ? 0 : align === 'right' ? -wide : -wide / 2;
-      const left = Math.max(8, Math.min(w - 8 - wide, x + shift));
+      const left = Math.max(l - 6, Math.min(w - r + 6 - wide, x + shift));
       let top = Math.max(16, Math.min(h - 22, y));
       const hits = () =>
         taken.some(([l, t, r, b]) => left < r && left + wide > l && top - 13 < b && top + 21 > t);
@@ -65,7 +61,7 @@ export function createLabels(
       const { sans, mono, bg, ink } = colours();
       const [big, small] = [`500 14px ${sans}`, `13px ${mono}`];
       const wide = Math.max(measure(big, name), measure(small, value)) + 20;
-      const left = Math.max(6, Math.min(room().w - wide - 6, x - wide / 2));
+      const left = Math.max(room().l - 6, Math.min(room().w - room().r + 6 - wide, x - wide / 2));
       const bottom = y < 56 ? y + 80 : y;
       g.fillStyle = ink;
       g.fillRect(left, bottom - 44, wide, 44);
