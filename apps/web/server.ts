@@ -2,15 +2,9 @@ import http from 'node:http';
 import { createListener, openDb } from '@himay/store';
 import next from 'next';
 import { createApi } from './api/api.ts';
+import { HEADERS } from './headers.ts';
 
 const port = Number(process.env.PORT ?? 3000);
-const HEADERS = {
-  'content-security-policy':
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
-  'referrer-policy': 'no-referrer',
-  'x-content-type-options': 'nosniff',
-  'x-frame-options': 'DENY',
-};
 
 // The API sits in front of Next instead of inside it: it needs the caller's real address and long-lived streams.
 const db = await openDb();

@@ -10,8 +10,12 @@ export function callerAddress(request: IncomingMessage, trust = TRUST_PROXY): st
         .at(-1)
         ?.trim()
     : '';
-  const address = (forwarded || request.socket.remoteAddress || 'unknown').replace(/^::ffff:/, '');
-  // One home or phone usually owns a whole /64, so counting single IPv6 addresses would count nothing.
+  return homeOf(forwarded || request.socket.remoteAddress || 'unknown');
+}
+
+/** One home or phone usually owns a whole /64, so counting single IPv6 addresses would count nothing. */
+export function homeOf(ip: string): string {
+  const address = ip.replace(/^::ffff:/, '');
   return address.includes(':') ? `${expand(address).slice(0, 4).join(':')}::/64` : address;
 }
 
@@ -26,7 +30,11 @@ function expand(address: string): string[] {
 }
 
 /** The key that proves a scan is yours: a cookie in a browser, a bearer token everywhere else. */
-export function readerOf(request: IncomingMessage): string | null {
-  const bearer = /^Bearer ([\w-]{22})$/.exec(request.headers.authorization ?? '')?.[1];
-  return bearer ?? /(?:^|; )himay_reader=([\w-]{22})(?:;|$)/.exec(request.headers.cookie ?? '')?.[1] ?? null;
+export function readerOf({
+  headers,
+}: {
+  headers: { authorization?: string; cookie?: string };
+}): string | null {
+  const bearer = /^Bearer ([\w-]{22})$/.exec(headers.authorization ?? '')?.[1];
+  return bearer ?? /(?:^|; )himay_reader=([\w-]{22})(?:;|$)/.exec(headers.cookie ?? '')?.[1] ?? null;
 }

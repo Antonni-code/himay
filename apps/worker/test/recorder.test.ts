@@ -124,3 +124,15 @@ it('names an owner only when something shows it', () => {
     via: 'unknown',
   });
 });
+
+it('weighs an answer that never ends, and corrects itself when one does', () => {
+  const { recorder, ask, end } = play();
+  const data = (dataLength: number) =>
+    recorder.hear('Network.dataReceived', { requestId: '2', dataLength, encodedDataLength: 0 }, send);
+  ask('2', 'https://shop.example/endless');
+  data(4000);
+  data(5000);
+  expect(recorder.state.bytes).toBe(9000);
+  end('2', 11);
+  expect(recorder.state.bytes).toBe(100);
+});

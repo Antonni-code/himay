@@ -1,0 +1,21 @@
+{
+  "name": "@himay/cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "HIMAY_STATIC=1 pnpm --filter @himay/web build && cf build",
+    "deploy": "pnpm run build && cf deploy --prebuilt",
+    "dev": "cf dev",
+    "types": "cf workers types && tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@himay/address": "workspace:*",
+    "@himay/schema": "workspace:*",
+    "tldts": "7.6.10"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.2.3",
+    "cf": "1.3.0",
+    "vite": "8.4.5"
+  }
+}
