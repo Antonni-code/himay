@@ -7,7 +7,7 @@ export function Sheet({ label, nested, onBack, children }: Props) {
   const sheet = useRef<HTMLElement>(null);
   useEffect(() => sheet.current?.focus({ preventScroll: true }), []);
   return (
-    <aside ref={sheet} className="sheet" tabIndex={-1} aria-label={label}>
+    <aside ref={sheet} className="sheet" data-glass="sheet" tabIndex={-1} aria-label={label}>
       <button type="button" className="close" onClick={onBack}>
         {nested ? 'Back to the finding' : 'Close'}
       </button>

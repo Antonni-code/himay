@@ -1,28 +1,39 @@
 # Design
 
-A page starts as one object and comes apart into what it is made of. Everything around that is quiet.
+A page starts as one object and comes apart into what it is made of. The object is real, the words are quiet.
 
 `himay` is Filipino for separating something strand by strand, by hand.
 
-**Direction: Strand** (owner, 2026-12-24). The object is a ball of thread. The site's own requests stay in the core; outside services are pulled out, one bundle per owner, so who gets what is the first thing you see. Type: Instrument Sans and JetBrains Mono.
+**Direction: Strand, under liquid glass** (owner, 2026-12-24). The object is a ball of yarn that lies on a table, lit from the upper left. The site's own requests stay on the ball; outside services are pulled out, one bundle per owner, so who gets what is the first thing you see. Everything you press or read floats above it on glass that behaves like liquid. Type: Mona Sans and JetBrains Mono.
+
+## The three materials
+
+- **Yarn** is what the page is made of. Real twisted strands in space, with light, depth and a shadow on the table. A loose end runs from under the glass to the ball: typing an address tugs at it.
+- **Drops** are the requests: glass beads that bend the thread behind them. Bigger means heavier. A rim alone is still loading, a groove means several small ones together.
+- **Liquid glass** carries every word and every button. It is one body: panes that come close swell together, a pane that leaves stretches a neck before it lets go. The rim bends what is behind it, red a little less than blue. The middle is frosted, and only as thick as the words on it need.
+
+Glass is never decoration. If nothing on it can be read or pressed, it is not there.
 
 ## Colour
 
 | Token     | Light     | Dark      | Use                                |
 | --------- | --------- | --------- | ---------------------------------- |
-| `--bg`    | `#f6f3ec` | `#131210` | page                               |
-| `--sheet` | `#fffdf8` | `#1d1b18` | details panel                      |
-| `--ink`   | `#1b1916` | `#ece8df` | text, requests                     |
-| `--mute`  | `#69645a` | `#a19b8e` | second-level text                  |
-| `--line`  | `#d9d4c7` | `#34312b` | hairlines                          |
-| `--acc`   | `#2c4d96` | `#9db4f0` | the one accent: actions, selection |
-| `--leak`  | `#c4261b` | `#ff6656` | leaks, and nothing else            |
+| `--bg`    | `#f1ede3` | `#12110f` | the table                          |
+| `--sheet` | `#fffdf9` | `#211f1b` | the tint of the glass              |
+| `--ink`   | `#17150f` | `#f3efe6` | text                               |
+| `--mute`  | `#554f44` | `#b8b1a2` | second-level text                  |
+| `--line`  | ink 14%   | ink 16%   | hairlines                          |
+| `--yarn`  | `#6a6152` | `#cfc6b4` | thread and drops                   |
+| `--acc`   | `#1d47c4` | `#a9bdff` | the one accent: actions, selection |
+| `--leak`  | `#bf1f10` | `#ff7a68` | leaks, and nothing else            |
 
-Never use red for errors, slow requests or destructive buttons. A possible leak is dashed, a confirmed one is solid, and words say it too.
+The untouched ball has blue strands in it. Once a page is open, colour means something: blue is what you picked, red leaks. Never use red for errors, slow requests or destructive buttons. A possible leak is dashed, a confirmed one is solid, and words say it too.
+
+Text on glass keeps 4.5:1 whatever lies behind it. The shader measures the brightness behind each point and thickens the frost until it is enough (`need` in `gl/glass.ts`).
 
 ## Type
 
-Sans for sentences, mono for measured values. Page heading and headline finding 25 px, other findings 19 px, body 15 to 16 px, nothing under 13 px.
+Mona Sans for sentences, set a little wide (104 to 118%) in headlines; mono with even digits for measured values. The first headline is up to 108 px, the headline finding 33 px, other findings 19 px, body 15 to 17 px, nothing under 13 px.
 
 ## Words
 
@@ -30,21 +41,31 @@ Findings are sentences a shop owner understands: "The main picture takes 2.8 s t
 
 ## Motion
 
-- A request leaves the object at the moment it started. An empty mark is still loading, a filled one has arrived.
-- A dot travels along a red thread in the direction the data goes.
-- Past 300 requests, the small ones of one owner share a mark with a ring in it, so it does not pass for one heavy file.
-- Springs, one stiffness family. With reduced motion everything appears in place and nothing travels.
+- A request leaves the ball at the moment it started, as a drop on the end of its thread.
+- What leaks travels along a red thread as a swelling, in the direction the data goes.
+- A new pane flows out of the button that made it. Its leading edge is pulled harder than the one that follows, so it stretches on its way. Words fade in when the glass has arrived.
+- A hand turns the thread in space, and it swings back to the front when the view changes. The pointer moves the light on the rims.
+- The ball turns by itself for 7 seconds after somebody arrives, and while it is taken apart. Then it lies still.
+- One family of springs. In CSS only `transform` and `opacity` move: 160 ms for a press, 320 ms for a switch, up to 560 ms when a whole pane travels.
+- With reduced motion everything is simply there. With reduced transparency the glass is nearly solid.
+- Past 300 requests, the small ones of one owner share a mark with a groove in it, so it does not pass for one heavy file.
 - Drawing stops when nothing moves.
 
 ## Layout
 
-From 900 px wide the map fills the window: words on the left (340 px), details on the right (380 px), lenses and time below. Under that everything stacks and the details come up from the bottom, 58% high at most.
+From 1240 px wide the map fills the window: words on the left (384 px), details on the right (404 px), address and lenses above, time below. From 900 px the details take the place of the words. Under that everything stacks and the details come up from the bottom, 56% high at most.
 
 Keys on the map: left and right between requests, up and down between owners, Enter opens, Space replays, 1 to 3 change the lens. Escape goes back one step.
 
+## When a computer cannot do this
+
+It draws with WebGL2 on the graphics card. A slow one gets fewer pixels first (`pace.ts`). One that still cannot follow, or has no WebGL2, gets the flat map on Canvas 2D and the browser's own blur. Nothing is missing there but depth. On a phone, panes that scroll with the page always use the browser's blur, because it moves with the finger.
+
+`?draw=full` and `?draw=flat` choose for you, for tests and films.
+
 ## Shared pictures and videos
 
-Same tokens, theme of the person who shares. One headline (29 px at 432 px wide), the map, at most two more findings, the numbers, the name. In a video the clock stands where the headline will be, and nothing to read sits where apps lay their buttons.
+Same thread, same tokens, theme of the person who shares. One headline (29 px at 432 px wide), the map, at most two more findings, the numbers, the name. In a video the clock stands where the headline will be, and nothing to read sits where apps lay their buttons.
 
 ## States
 
@@ -52,4 +73,4 @@ Empty, scanning, result, partial, refused, failed. In refused and failed the obj
 
 ## Never
 
-Purple gradients, glass, grids of cards, emoji, generic hero sections, invented numbers.
+Purple gradients, grids of cards, emoji, generic hero sections, invented numbers, glass without a purpose, text on thread without glass between them.

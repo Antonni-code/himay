@@ -62,4 +62,4 @@ By default Himay listens on your own machine only. Before you put it on a public
 
 `pnpm check` for lint, types and tests. `pnpm stack`, then `pnpm e2e`, `pnpm attack` and `pnpm bench`. Start with [AGENTS.md](AGENTS.md).
 
-MIT. The fonts are Instrument Sans and JetBrains Mono (OFL-1.1). `docker/seccomp.json` is Docker's default profile (Apache-2.0) with four calls added.
+MIT. The fonts are Mona Sans and JetBrains Mono (OFL-1.1). `docker/seccomp.json` is Docker's default profile (Apache-2.0) with four calls added.

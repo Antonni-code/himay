@@ -96,7 +96,7 @@ it('pulls threads out of the ball, and comes to rest', () => {
   const marks: Mark[] = toMarks(many(30));
   scene.set(marks, layout({ marks, box }));
   expect(scene.resting).toHaveLength(RESTING - 30);
-  scene.aim(100, 'done', null);
+  scene.aim(100, 'done', null, box);
   let steps = 0;
   while (scene.strands.step(1 / 60) && steps < 1000) steps++;
   expect(steps).toBeLessThan(240);
@@ -112,7 +112,7 @@ it('starts over for another page without drawing the one before', () => {
   const { core } = scene.placed() ?? {};
   scene.reset();
   expect(scene.placed()).toMatchObject({ core, ids: [], bundles: [] });
-  scene.aim(0, 'scanning', null);
+  scene.aim(0, 'scanning', null, box);
 });
 
 it('follows live events, and marks personal data that leaves', () => {

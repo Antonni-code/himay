@@ -11,8 +11,10 @@ import {
   type View,
   time as words,
 } from '@himay/map';
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
-import { colours, roomFor, solver } from './canvas.ts';
+import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react';
+import { colours, roomFor, solver, WIDE, wish } from './canvas.ts';
+import { carry, watchGlass } from './glass.ts';
+import { useDrag } from './use-drag.ts';
 
 type Props = {
   run: number;
@@ -24,9 +26,12 @@ type Props = {
   hot: Set<string> | null;
   selected: string | null;
   open: boolean;
+  app: RefObject<HTMLDivElement | null>;
+  tug: RefObject<(push: number) => void>;
   onPick: (id: string | null) => void;
   onLens: (lens: Exclude<Lens, null>) => void;
   onPlay: () => void;
+  onFlat: (flat: boolean) => void;
 };
 
 const LENSES = ['slow', 'calls', 'leaks'] as const;
@@ -43,23 +48,48 @@ function tell(mark: Mark, items: Map<string, Item>) {
 export function Stage(props: Props) {
   const { run, phase, items, marks, time, lens, hot, selected, open } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
+  const deep = useRef<HTMLCanvasElement>(null);
   const view = useRef<View | null>(null);
   const known = useRef({ items, marks, phase, open });
   known.current = { items, marks, phase, open };
+  const { onFlat, app, tug } = props;
   const [focused, setFocused] = useState<string | null>(null);
   const [spoken, setSpoken] = useState('');
 
   useEffect(() => {
     const element = canvas.current as HTMLCanvasElement;
     const { solve, stop } = solver<Placed>();
+    const flatten = () => {
+      (app.current as HTMLDivElement).dataset.soft = 'true';
+      onFlat(true);
+    };
     const made = createView(element, {
       solve,
+      ...(wish !== 'flat' && { deep: deep.current as HTMLCanvasElement }),
+      fixed: wish === 'full',
+      onFlat: flatten,
+      onFlow: (away) => carry(app.current as HTMLDivElement, away),
       tag: (id) => {
         const mark = known.current.marks.find((each) => each.id === id);
         return mark ? tell(mark, known.current.items) : null;
       },
     });
     view.current = made;
+    if (wish === 'flat') flatten();
+    tug.current = made.pluck;
+    const unwatch = watchGlass(app.current as HTMLDivElement, (panes) => {
+      // What scrolls with a phone's page is faster on the browser's own glass, which moves with the finger.
+      const drawn = made.deep() && (innerWidth >= WIDE || known.current.phase === 'empty');
+      made.setPanes(drawn ? panes : []);
+      (app.current as HTMLDivElement).dataset.soft = String(!drawn);
+    });
+    const clear = matchMedia('(prefers-reduced-transparency: reduce)');
+    const thicken = () => made.setSolid(clear.matches);
+    thicken();
+    clear.addEventListener('change', thicken);
+    const follow = (event: PointerEvent) =>
+      made.follow(event.clientX, event.clientY, event.pointerType === 'mouse' && event.target === element);
+    addEventListener('pointermove', follow, { passive: true });
     const dark = matchMedia('(prefers-color-scheme: dark)');
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     const paint = () => made.setColours(colours(element));
@@ -75,13 +105,16 @@ export function Stage(props: Props) {
     Object.assign(window, { himayFrames: made.frames });
     return () => {
       observer.disconnect();
+      unwatch();
+      clear.removeEventListener('change', thicken);
+      removeEventListener('pointermove', follow);
       dark.removeEventListener('change', paint);
       calm.removeEventListener('change', settle);
       document.removeEventListener('visibilitychange', made.wake);
       made.stop();
       stop();
     };
-  }, []);
+  }, [onFlat, app, tug]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the panels that cover the canvas come and go with these
   useEffect(() => {
@@ -96,13 +129,6 @@ export function Stage(props: Props) {
     view.current?.setMarks(marks, last.current !== run);
     last.current = run;
   }, [marks, run]);
-
-  const near = (event: PointerEvent<HTMLCanvasElement>) =>
-    view.current?.near(
-      event.nativeEvent.offsetX,
-      event.nativeEvent.offsetY,
-      event.pointerType === 'touch' ? 24 : 14,
-    ) ?? null;
 
   const keys = (event: KeyboardEvent) => {
     const seen = marks.filter(({ start }) => start <= time).sort((a, b) => a.start - b.start);
@@ -133,10 +159,13 @@ export function Stage(props: Props) {
   };
 
   const live = phase === 'scanning' || phase === 'done' || phase === 'partial';
+  const pointer = useDrag(view, live ? props.onPick : undefined);
   return (
     <div className="stage">
+      <canvas ref={deep} className="deep" />
       <canvas
         ref={canvas}
+        className="flat"
         tabIndex={live ? 0 : -1}
         role={live ? 'application' : 'img'}
         aria-label={
@@ -146,13 +175,7 @@ export function Stage(props: Props) {
         }
         onKeyDown={live ? keys : undefined}
         onBlur={() => setFocused(null)}
-        onPointerMove={(event) => {
-          const id = live && event.pointerType !== 'touch' ? near(event) : null;
-          view.current?.hover(id);
-          event.currentTarget.style.cursor = id ? 'pointer' : '';
-        }}
-        onPointerLeave={() => view.current?.hover(null)}
-        onClick={(event) => live && props.onPick(near(event as unknown as PointerEvent<HTMLCanvasElement>))}
+        {...pointer}
       />
       <div className="hidden" aria-live="polite">
         {spoken}

@@ -1,0 +1,98 @@
+import { type Camera, createCamera } from './camera.ts';
+import type { Look } from './draw.ts';
+import { createDress, type Tones } from './dress.ts';
+import { createPainter, type Rgb } from './gl/painter.ts';
+import { createPace } from './pace.ts';
+import { createPanes, type Pane } from './panes.ts';
+import type { Scene } from './scene.ts';
+import type { Colours } from './types.ts';
+
+/** Reads what a browser says a colour is: rgb(1 2 3) or color(srgb .1 .2 .3). */
+function rgb(text: string): Rgb {
+  const [r = 0, g = 0, b = 0] = (text.match(/-?[\d.]+(e-\d+)?/g) ?? []).map(Number);
+  return text.startsWith('rgb') ? [r / 255, g / 255, b / 255] : [r, g, b];
+}
+
+export function tonesOf({ bg, acc, leak, yarn, sheet }: Colours): Tones {
+  const paper = rgb(bg);
+  const dark = paper[0] + paper[1] + paper[2] < 1.5;
+  return { paper, pane: rgb(sheet), accent: rgb(acc), leak: rgb(leak), yarn: rgb(yarn), dark };
+}
+
+type Hooks = { onLost: () => void; fixed: boolean };
+
+/** Everything in space: the thread, the camera that turns it and the glass in front of it. */
+export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks) {
+  let painter: ReturnType<typeof createPainter> = null;
+  try {
+    painter = createPainter(canvas);
+  } catch (problem) {
+    // A graphics driver that cannot build our programs. The flat drawing shows the same.
+    console.warn(problem);
+  }
+  if (!painter) return null;
+  const camera: Camera = createCamera();
+  const panes = createPanes();
+  const dress = createDress();
+  let size = [1, 1, 1] as [number, number, number];
+  let pace = createPace(1);
+  let pointer: readonly [number, number] = [-999, -999];
+  let solid = 0;
+  const lost = (event: Event) => {
+    event.preventDefault();
+    onLost();
+  };
+  canvas.addEventListener('webglcontextlost', lost);
+  const fit = () => painter.size(size[0], size[1], pace.density());
+
+  return {
+    camera,
+    panes: (next: Pane[]) => panes.set(next),
+    away: panes.away,
+    point(x: number, y: number) {
+      pointer = [x, y];
+    },
+    solid(on: boolean) {
+      solid = on ? 0.97 : 0;
+    },
+    resize(w: number, h: number, ratio: number) {
+      if (ratio !== size[2]) pace = createPace(ratio);
+      size = [w, h, ratio];
+      fit();
+    },
+    /** `seconds` is null when nothing may travel: then everything is simply there. */
+    paint(scene: Scene, look: Look, tones: Tones, seconds: number | null, gap: number): boolean {
+      const { x, y, r } = scene.core();
+      camera.centre(x, y);
+      if (seconds === null) {
+        camera.settle();
+        panes.settle();
+      }
+      const turning = seconds !== null && camera.step(seconds);
+      const flowing = seconds !== null && panes.step(seconds);
+      const changing = dress.wear(scene, look, tones, seconds);
+      const { strands } = scene;
+      painter.paint({
+        strands,
+        camera,
+        ball: Math.max(1, r),
+        clock: look.clock ?? 0,
+        threads: dress.threads(),
+        beads: dress.beads(scene, look, tones, seconds),
+        panes: panes.pack(),
+        pointer,
+        tones,
+        solid,
+      });
+      if (!fixed) {
+        const now = pace.pass(gap);
+        if (now === 'flat') onLost();
+        else if (now === 'changed') fit();
+      }
+      return turning || flowing || changing;
+    },
+    stop: () => canvas.removeEventListener('webglcontextlost', lost),
+  };
+}
+
+export type Depth = NonNullable<ReturnType<typeof createDepth>>;

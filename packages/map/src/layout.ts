@@ -22,8 +22,10 @@ export function layout({ marks, box, from }: LayoutInput): Placed {
   const bundles = around(marks, { cx, cy, width, height, small });
   const place = new Map(bundles.map((bundle) => [bundle.owner, bundle]));
   const before = new Map(from?.ids.map((id, at) => [id, at]));
-  const nodes = marks.map((mark): Node => {
-    const { x: tx, y: ty } = mark.self ? { x: cx, y: cy } : (place.get(mark.owner) ?? { x: cx, y: cy });
+  const home = spread(marks, radius, small * 0.17);
+  const nodes = marks.map((mark, at): Node => {
+    const [hx, hy] = home.get(at) ?? [0, 0];
+    const { x: tx, y: ty } = place.get(mark.owner) ?? { x: cx + hx, y: cy + hy };
     const old = before.get(mark.id);
     const turn = chance(mark.id) * TURN;
     const far = chance(mark.id, 1) * 30;
@@ -32,7 +34,7 @@ export function layout({ marks, box, from }: LayoutInput): Placed {
     return { x, y, tx, ty, r: radius(mark.bytes), self: mark.self };
   });
 
-  const clear = small * 0.2 + 34 * unit;
+  const clear = small * 0.29 + 30 * unit;
   const pull = (node: Node) => (node.self ? 0.07 : 0.12);
   const simulation = forceSimulation(nodes)
     .stop()
@@ -58,16 +60,29 @@ export function layout({ marks, box, from }: LayoutInput): Placed {
   let inner = 0;
   for (const node of nodes)
     if (node.self) inner = Math.max(inner, Math.hypot(node.x - cx, node.y - cy) + node.r);
-  const core = Math.max(inner + 9 * unit, small * 0.09);
+  const core = Math.max(inner + 9 * unit, small * 0.21);
   label(bundles, { x, y, r }, cx, cy, width);
   return {
     ids: marks.map(({ id }) => id),
     x,
     y,
     r,
-    core: { x: cx, y: cy, r: core, unit, ball: Math.max(core, small * 0.3) },
+    core: { x: cx, y: cy, r: core, unit, ball: Math.max(core, small * 0.38) },
     bundles,
   };
+}
+
+/** The site's own marks lie all over the ball, small ones in the middle and heavy ones further out. */
+function spread(marks: Mark[], radius: (bytes: number) => number, least: number) {
+  const own = marks.flatMap(({ self, bytes }, at) => (self ? [{ at, r: radius(bytes) }] : []));
+  own.sort((a, b) => a.r - b.r || a.at - b.at);
+  const wide = Math.max(least, Math.sqrt(own.reduce((sum, { r }) => sum + (r + 1) ** 2, 0)) * 1.1);
+  return new Map(
+    own.map(({ at }, i) => {
+      const far = wide * Math.sqrt((i + 0.5) / own.length) * 0.92;
+      return [at, [Math.cos(i * 2.4) * far, Math.sin(i * 2.4) * far]] as const;
+    }),
+  );
 }
 
 type Room = { cx: number; cy: number; width: number; height: number; small: number };

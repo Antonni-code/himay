@@ -1,8 +1,9 @@
 'use client';
-import { isWhole, type Lens, toMarks } from '@himay/map';
+import { isWhole, toMarks } from '@himay/map';
 import { type FormEvent, useCallback, useMemo, useRef, useState } from 'react';
 import { hotOf, markOf, ownersOf } from './choice.ts';
 import { Details } from './details.tsx';
+import { Lenses } from './lenses.tsx';
 import { List } from './list.tsx';
 import { Panel } from './panel.tsx';
 import { Problem } from './problem.tsx';
@@ -11,14 +12,9 @@ import { Sheet } from './sheet.tsx';
 import { Stage } from './stage.tsx';
 import { Timeline } from './timeline.tsx';
 import { useChoice } from './use-choice.ts';
+import { useGlide } from './use-glide.ts';
 import { usePlayer } from './use-player.ts';
 import { useScan } from './use-scan.ts';
-
-const LENSES: [Exclude<Lens, null>, string][] = [
-  ['slow', 'Slow'],
-  ['calls', 'Calls'],
-  ['leaks', 'Leaks'],
-];
 
 export function Scanner() {
   const { scan, start, clear } = useScan();
@@ -26,6 +22,12 @@ export function Scanner() {
   const [url, setUrl] = useState('');
   const [asList, setAsList] = useState(false);
   const field = useRef<HTMLInputElement>(null);
+  const app = useRef<HTMLDivElement>(null);
+  const form = useGlide<HTMLFormElement>(phase === 'empty');
+  /** Pulls at the thread in the map. */
+  const tug = useRef<(push: number) => void>(() => {});
+  /** True where nothing can be drawn in space: the browser's own glass takes over. */
+  const [flat, setFlat] = useState(false);
 
   const items = useMemo(() => new Map(list.map((item) => [item.id, item])), [list]);
   const marks = useMemo(() => toMarks(list), [list]);
@@ -67,19 +69,33 @@ export function Scanner() {
     event.preventDefault();
     if (!url.trim()) return field.current?.focus();
     field.current?.blur();
+    tug.current(1500);
     go(url.trim());
   };
   const chosen = markOf(marks, choice.selected);
 
   return (
-    <div className="app" data-phase={phase} data-live={live} data-list={asList && live} data-open={open}>
+    <div
+      className="app"
+      ref={app}
+      data-phase={phase}
+      data-live={live}
+      data-list={asList && live}
+      data-open={open}
+      data-flat={flat}
+      // The browser's own glass, until the view has drawn its own. It changes this itself.
+      data-soft="true"
+    >
       <header>
         <button type="button" className="logo" onClick={clear} aria-label="Himay, start again">
           himay
         </button>
-        <form onSubmit={submit}>
+      </header>
+      <form ref={form} onSubmit={submit}>
+        <div className="field" data-glass="field">
           <input
             ref={field}
+            name="address"
             aria-label="Web address"
             autoCapitalize="none"
             autoComplete="url"
@@ -88,26 +104,25 @@ export function Scanner() {
             placeholder="shop.example"
             spellCheck={false}
             value={url}
-            onChange={(event) => setUrl(event.target.value)}
+            onChange={(event) => {
+              setUrl(event.target.value);
+              tug.current(110);
+            }}
           />
-          <button type="submit" disabled={phase === 'scanning'}>
-            {phase === 'scanning' ? 'Scanning' : 'Scan'}
-          </button>
-        </form>
-        {live && (
-          <button type="button" className="switch" aria-pressed={asList} onClick={() => setAsList(!asList)}>
-            List
-          </button>
-        )}
-      </header>
+        </div>
+        <button type="submit" className="go" data-glass="go" disabled={phase === 'scanning'}>
+          {phase === 'scanning' ? 'Scanning' : 'Scan'}
+        </button>
+      </form>
       <main>
         <Stage
-          {...{ run, phase, items, marks, time, hot, open }}
+          {...{ run, phase, items, marks, time, hot, open, app, tug }}
           lens={finding?.lens ?? choice.lens}
           selected={chosen?.id ?? null}
           onPick={pick}
           onLens={lens}
           onPlay={toggle}
+          onFlat={setFlat}
         />
         <Panel
           {...{ scan, owners, choice }}
@@ -120,21 +135,19 @@ export function Scanner() {
         />
         {live && (
           <>
-            <fieldset className="lens" aria-label="Lens">
-              {LENSES.map(([id, name]) => (
-                <button
-                  key={id}
-                  type="button"
-                  data-lens={id}
-                  aria-pressed={choice.lens === id}
-                  onClick={() => lens(id)}
-                >
-                  {name}
-                </button>
-              ))}
-            </fieldset>
+            <Lenses active={choice.lens} onLens={lens} />
+            <button
+              type="button"
+              className="switch"
+              data-glass="switch"
+              aria-pressed={asList}
+              onClick={() => setAsList(!asList)}
+            >
+              List
+            </button>
             <Timeline
               items={list}
+              hot={hot}
               live={phase === 'scanning'}
               onSeek={seek}
               onPlay={toggle}
