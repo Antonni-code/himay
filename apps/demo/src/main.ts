@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { attack } from './attack.ts';
 import { startNames } from './names.ts';
-import { app, crowd, home, picture, tag } from './pages.ts';
+import { app, crowd, home, mended, picture, tag } from './pages.ts';
 
 const hero = picture(1600, 800, true);
 const logo = picture(80, 40, true);
@@ -43,11 +43,20 @@ const files: Record<string, Reply> = {
   '/hello': { type: 'application/json', body: '{}' },
 };
 
+/** Broken on the first visit and mended from then on, to scan the same address before and after. */
+const visited = new Set<string>();
+const repair = (path: string): Reply | undefined => {
+  if (!path.startsWith('/repair/')) return;
+  const body = visited.has(path) ? mended : home;
+  visited.add(path);
+  return { type: 'text/html; charset=utf-8', body };
+};
+
 http
   .createServer(async (request, response) => {
     const { pathname } = new URL(request.url ?? '/', 'http://demo');
     if (attack(pathname, request, response)) return;
-    const file = files[pathname];
+    const file = files[pathname] ?? repair(pathname);
     if (!file)
       return void response.writeHead(404, { 'content-type': 'text/html' }).end('<h1>Nothing here</h1>');
     await pause(file.wait ?? 20);
