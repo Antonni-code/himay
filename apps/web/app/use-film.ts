@@ -13,7 +13,6 @@ import { forSharing } from '@himay/rules';
 import type { Report } from '@himay/schema';
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { colours, solver } from './canvas.ts';
-import { makeVideo } from './make-video.ts';
 
 export type Making =
   { state: 'idle' | 'unable' | 'failed' } | { state: 'busy'; share: number } | { state: 'made'; file: File };
@@ -88,6 +87,7 @@ export function useFilm(
       const canvas = document.createElement('canvas');
       const near = preview.current as HTMLCanvasElement;
       const film = await createFilm(canvas, { shape, marks, story, colours: colours(near), solve });
+      const { makeVideo } = await import('./make-video.ts');
       const blob = await makeVideo(canvas, film, (share) => setMaking({ state: 'busy', share }), mine.signal);
       if (mine.signal.aborted) return;
       if (!blob) return setMaking({ state: 'unable' });

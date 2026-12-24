@@ -1,11 +1,20 @@
 import type { Film } from '@himay/map';
+import {
+  BufferTarget,
+  CanvasSource,
+  getFirstEncodableVideoCodec,
+  Mp4OutputFormat,
+  Output,
+  Quality,
+  WebMOutputFormat,
+} from 'mediabunny';
 
 /** Smooth enough for springs, and what the apps people share to show anyway. */
 const RATE = 30;
 
 /**
  * Draws a film frame by frame and packs it into a file, on this device. Null when the browser cannot encode video.
- * Loaded only when someone makes one.
+ * Import this only when someone makes one: the library behind it is large.
  */
 export async function makeVideo(
   canvas: HTMLCanvasElement,
@@ -14,23 +23,22 @@ export async function makeVideo(
   signal: AbortSignal,
 ): Promise<Blob | null> {
   if (!('VideoEncoder' in window)) return null;
-  const media = await import('mediabunny');
   const { width, height } = canvas;
-  const quality = new media.Quality('very-high');
+  const quality = new Quality('very-high');
   // H.264 in MP4 plays everywhere. The others are for browsers that may not encode it.
-  const codec = await media.getFirstEncodableVideoCodec(['avc', 'vp9', 'av1', 'vp8'], {
+  const codec = await getFirstEncodableVideoCodec(['avc', 'vp9', 'av1', 'vp8'], {
     width,
     height,
     quality,
   });
   if (!codec) return null;
   const mp4 = codec === 'avc';
-  const target = new media.BufferTarget();
-  const output = new media.Output({
-    format: mp4 ? new media.Mp4OutputFormat() : new media.WebMOutputFormat(),
+  const target = new BufferTarget();
+  const output = new Output({
+    format: mp4 ? new Mp4OutputFormat() : new WebMOutputFormat(),
     target,
   });
-  const source = new media.CanvasSource(canvas, { codec, quality });
+  const source = new CanvasSource(canvas, { codec, quality });
   output.addVideoTrack(source, { frameRate: RATE });
   await output.start();
   try {
