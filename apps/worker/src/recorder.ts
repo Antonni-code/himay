@@ -32,6 +32,8 @@ export function createRecorder(host: string, emit: (event: LiveEvent) => void) {
   const state = {
     full: false,
     lastNews: performance.now(),
+    /** What came in so far. An answer that is still coming counts unpacked, because its real size is told last. */
+    bytes: 0,
     loadedAt: null as number | null,
     main: null as Request | null,
   };
@@ -141,11 +143,13 @@ export function createRecorder(host: string, emit: (event: LiveEvent) => void) {
         if (!entry) return;
         entry.public.decodedBytes += params.dataLength;
         entry.public.bytes += params.encodedDataLength;
+        state.bytes += params.dataLength;
         return;
       case 'Network.webSocketClosed':
       case 'Network.loadingFinished': {
         if (!entry) return;
         entry.public.bytes = Math.max(0, Math.round(params.encodedDataLength ?? 0));
+        state.bytes += entry.public.bytes - entry.public.decodedBytes;
         finish(key, at(params.timestamp), null);
         const task = read(key, entry, rawHeaders.get(key) ?? {}, send).finally(() => reading.delete(task));
         reading.add(task);
