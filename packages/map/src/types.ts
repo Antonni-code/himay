@@ -57,7 +57,10 @@ export type Placed = {
 
 export type Phase = 'empty' | 'scanning' | 'done' | 'partial' | 'failed' | 'refused';
 export type Lens = 'slow' | 'calls' | 'leaks' | null;
-export type Colours = Record<'bg' | 'ink' | 'mute' | 'acc' | 'leak' | 'sans' | 'mono', string>;
+export type Colours = Record<
+  'bg' | 'ink' | 'mute' | 'acc' | 'leak' | 'yarn' | 'sheet' | 'sans' | 'mono',
+  string
+>;
 
 /** Nothing was taken apart, so the ball stays whole. */
 export const isWhole = (phase: Phase): boolean =>
