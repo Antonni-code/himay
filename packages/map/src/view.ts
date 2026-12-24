@@ -45,10 +45,12 @@ export function createView(
     () => colours,
     () => box,
   );
+  const flow = () => onFlow?.(depth?.away() ?? new Map());
   const flatten = () => {
     if (!depth) return;
     depth.stop();
     depth = null;
+    flow();
     onFlat?.();
     kick();
   };
@@ -115,7 +117,8 @@ export function createView(
     let flows = false;
     if (depth && tones) {
       flows = depth.paint(scene, look, tones, still ? null : seconds, gap);
-      onFlow?.(depth.away());
+      // Painting may have shown that this computer cannot follow, and given up the space.
+      flow();
       if (!isWhole(phase) && scene.placed()) names(scene, look, colours, labels, see);
     } else if (tones) draw(g, scene, look, colours, labels);
     if (!isWhole(phase)) rings(g, scene, { ...state, hover }, colours, labels, tag, see);
@@ -158,9 +161,8 @@ export function createView(
       kick();
     },
     setPanes(panes: Pane[]) {
-      if (!depth) return;
-      depth.panes(panes);
-      onFlow?.(depth.away());
+      depth?.panes(panes);
+      flow();
       kick();
     },
     resize(next: Box, ratio: number) {

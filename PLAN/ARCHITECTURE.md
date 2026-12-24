@@ -18,6 +18,8 @@ agent ──► cli / mcp ─┘        jobs ──────►    │       
 
 Web and worker are separate because one opens hostile pages and the other serves people.
 
+Himay on Cloudflare has other parts and a weaker lock: see `CLOUDFLARE.md`.
+
 ## One scan
 
 1. `POST /api/scans {url}`. Web parses the address, applies the rate limit, stores the scan and queues a job.

@@ -19,6 +19,7 @@ One `docker compose up` starts everything. No paid service is required, and no A
 - `apps/worker`: drives the browser, records, masks, runs rules.
 - `apps/egress`: the only way out to the internet.
 - `apps/browser`: starts one Chromium for one scan. `apps/demo`: our own shop and hostile pages.
+- `apps/cloud`: the same Himay on Cloudflare's free plan and browser, without `apps/egress`. Read `PLAN/CLOUDFLARE.md` first.
 - `packages/address`: which addresses are public. `packages/store`: database and queue.
 - `attack`: `pnpm attack` and `pnpm bench`. `e2e`: `pnpm e2e`. Both need `pnpm stack` running.
 - `apps/cli`, `apps/mcp`: thin wrappers around `packages/client`, which talks to a running Himay. Text from a page goes through `plain` or `clean` before it reaches a terminal or an agent.
@@ -27,7 +28,7 @@ One `docker compose up` starts everything. No paid service is required, and no A
 
 ## Safety: never weaken these
 
-- http and https only. Private, loopback, link-local and cloud metadata addresses are refused on every request and redirect, at the network level. A check in the app alone does not count.
+- http and https only. Private, loopback, link-local and cloud metadata addresses are refused on every request and redirect, at the network level. A check in the app alone does not count. On Cloudflare that level is Cloudflare's guardrails, which we cannot prove (owner, 2026-12-24); never loosen `apps/cloud/src/limits.ts`.
 - The browser has no route out except `apps/egress`, holds no secrets and cannot reach the database.
 - Passive only: no logins, form submission, clicks on consent banners, fuzzing or exploitation.
 - Mask secrets in the worker, before anything is stored or logged. Store the kind and the place, never the value.

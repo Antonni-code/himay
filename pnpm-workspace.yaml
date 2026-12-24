@@ -2,4 +2,6 @@ packages:
   - apps/*
   - packages/*
   - attack
+allowBuilds:
+  workerd: true
 minimumReleaseAge: 1440
