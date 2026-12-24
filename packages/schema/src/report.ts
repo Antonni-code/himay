@@ -70,7 +70,7 @@ export const Report = z.object({
   findings: z.array(Finding),
 });
 
-/** Sent live while a scan runs. The report replaces them all. */
+/** Sent live while a scan runs. The report replaces them all. `sent` holds personal data only, by kind. */
 export const LiveEvent = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('status'),
@@ -86,6 +86,7 @@ export const LiveEvent = z.discriminatedUnion('type', [
       initiator: true,
       owner: true,
       timing: true,
+      sent: true,
     }),
   }),
   z.object({

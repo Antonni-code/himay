@@ -78,10 +78,9 @@ export function createRecorder(host: string, emit: (event: LiveEvent) => void) {
     live.set(key, { public: request, open: true, body: READ.has(type) });
     if (raw.length < 8000) byRaw.set(raw, request.id);
     const { id, host: name, initiator, owner, timing } = request;
-    emit({
-      type: 'request',
-      request: { id, url: request.url, host: name, type, initiator, owner, timing: { ...timing } },
-    });
+    const sent = request.sent.filter(({ kind: what }) => what === 'email' || what === 'phone');
+    const news = { id, url: request.url, host: name, type, initiator, owner, timing: { ...timing }, sent };
+    emit({ type: 'request', request: news });
     return request;
   };
 
