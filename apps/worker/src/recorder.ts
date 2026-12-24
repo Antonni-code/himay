@@ -64,14 +64,8 @@ export function createRecorder(host: string, emit: (event: LiveEvent) => void) {
       state.full = true;
       return;
     }
-    const request = describeRequest(
-      `r${requests.length}`,
-      raw,
-      type,
-      params,
-      site,
-      at(params.timestamp ?? zero ?? 0),
-    );
+    const asked = at(params.timestamp ?? zero ?? 0);
+    const request = describeRequest(`r${requests.length}`, raw, type, params, site, asked);
     if (!request) return;
     request.initiator = from;
     request.initiatorKind = kind;

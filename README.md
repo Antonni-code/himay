@@ -18,6 +18,8 @@ Open http://localhost:3000. No account, no paid service, no AI key.
 
 To try it on our own demo shop, which has problems planted on purpose, run `pnpm demo` and scan `http://shop.himay.test/`. That is the page in the picture above.
 
+It also runs on Cloudflare's free plan, for about 20 full scans a day and with a weaker lock on private addresses. See [PLAN/CLOUDFLARE.md](PLAN/CLOUDFLARE.md).
+
 The result starts with the three findings that matter most. Each one shows its evidence on the map and a fix, and "Copy fix for an agent" gives a coding agent everything it needs. Scan again to see what is fixed.
 
 "Share" makes a picture or a short video of the result on your own device. It leaves out file names, addresses and private values, and hides the site's name unless you switch it on.

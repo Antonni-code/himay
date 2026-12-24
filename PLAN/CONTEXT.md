@@ -29,6 +29,7 @@ Himay turns one page load into a map: what loads, what it calls, what it leaks, 
 - Red on the map comes from findings. A possible leak is dashed and drawn only while someone looks at leaks, or a busy page would be red all over.
 - The demo page `/repair/<anything>` is broken on the first visit and mended after it, so before and after can be tested for real.
 - Shared pictures hide the site's name until asked, and never say where a leak is. A picture of a leak must not be a map to it.
+- `scan()` takes any browser through `Tab`: `open-tab.ts` is Playwright for Docker, `apps/cloud/src/tab.ts` speaks Chromium's protocol over one WebSocket, because Playwright is too big for a free Worker's computing time.
 - The demo shop borrows public-looking addresses on a closed Docker network, so no safety rule has a "test mode".
 
 ## Learned from trial loads (2026-12-24, five public pages)
@@ -41,13 +42,13 @@ Himay turns one page load into a map: what loads, what it calls, what it leaks, 
 ## Open questions, with the default we use until answered
 
 1. May the CLI scan `localhost` on the developer's own machine? Default: no. It would open a hole in the network rule that refuses private addresses. A preview address works.
-2. Will there be a public hosted Himay? Default: self-hosted first.
+2. ~~Will there be a public hosted Himay?~~ Yes, on Cloudflare's free plan with Cloudflare's own browser (owner, 2026-12-24, over a paid container for about $5 a month). See `CLOUDFLARE.md`.
 3. "Before consent" depends on the visitor's country. Default: scan from where the server is, print the country on the report, never click a banner.
 4. How long are reports kept? Default: 30 days, then deleted.
 
 ## Folder map
 
-`apps/web` (screens, API) · `apps/worker` (records, masks) · `apps/browser` (starts Chromium) · `apps/egress` (way out) · `apps/demo` (our shop and hostile pages) · `packages/schema` · `packages/map` (layout, springs, drawing, film) · `packages/rules` (findings, verdict, comparison) · `packages/address` (which addresses are public) · `packages/store` (database, queue) · `packages/client` (talks to a running Himay) · `apps/cli` · `apps/mcp` · `attack` (attack tests, benchmark) · `e2e` · `docker` · `docs` (the README film) · `PLAN`.
+`apps/web` (screens, API) · `apps/worker` (records, masks) · `apps/browser` (starts Chromium) · `apps/egress` (way out) · `apps/cloud` (Himay on Cloudflare) · `apps/demo` (our shop and hostile pages) · `packages/schema` · `packages/map` (layout, springs, drawing, film) · `packages/rules` (findings, verdict, comparison) · `packages/address` (which addresses are public) · `packages/store` (database, queue) · `packages/client` (talks to a running Himay) · `apps/cli` · `apps/mcp` · `attack` (attack tests, benchmark) · `e2e` · `docker` · `docs` (the README film) · `PLAN`.
 
 ## Off-limits
 
