@@ -28,6 +28,10 @@
   flex: 1;
   height: 52px;
 }
+.track > div {
+  position: absolute;
+  inset: 0;
+}
 .track svg {
   position: absolute;
   inset: 0;
