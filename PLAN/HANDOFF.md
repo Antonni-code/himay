@@ -1,20 +1,21 @@
 # Handoff
 
-- Active task: none. `PLAN/archive/02-live-map.md` is done
-- Branch / last commit: `phase/02-live-map`, merged to `main`
-- Last completed: phase 2, the live map
-- Verification (2026-12-24, final code): `pnpm check` 126 tests pass · `pnpm e2e` 10 of 10 · `pnpm attack` all held in both rounds, and the control round gets through as it should · `pnpm bench` 10 runs, first request 0.7 s and report 3.7 s at worst · 300 requests: drawing work 1 ms a frame, 5 to 7 ms at the 99th percentile over four runs
+- Active task: none. `PLAN/archive/03-rules-and-fixes.md` is done
+- Branch / last commit: `phase/03-rules`, merged to `main`
+- Last completed: phase 3, rules and fixes
+- Verification (2026-12-24, final code): `pnpm check` 157 tests pass · `pnpm e2e` 12 of 12 · `pnpm attack` all held in both rounds, and the control round gets through as it should · `pnpm bench` 10 runs, all within 5 s for the first request and 30 s for the report, 3.9 s at worst in the runs shown · 300 requests: drawing work under 1 ms a frame, 3.5 ms at the 99th percentile
 - Broken / mocked / uncommitted: nothing
-- Next step: phase 3, rules and fixes
+- Next step: phase 4, sharing
 - Read first: `PLAN/CONTEXT.md`, then the critique below
 
-## Critique of phase 2
+## Critique of phase 3
 
-- The result says what happened, not what matters most. Until phase 3 a first-time user will not find the biggest problem in 10 seconds.
-- A leak is only an email address, a phone number or a known key so far. Identifiers sent to trackers are not red yet.
-- Names such as `load` or `css` mean little in a chain. Show the owner beside them once findings use chains.
-- With more than about 15 owners the smallest lose their name on the map. The panel and the list still have it.
-- A page with one or two outside services leaves much of a wide screen empty.
-- Speed was measured in this one Chromium, without a graphics card. Not tried on a real phone, in Safari or in Firefox, or with a real screen reader.
-- From phase 1, still open: busy pages often end as "partial" after 25 seconds, a hidden service is named only at the end, and gVisor, ARM, macOS, Windows and IPv6 are untested.
+- "A first-time user finds the biggest problem in 10 seconds" is designed for, not measured. No real person has tried it.
+- Impact numbers are our judgement, checked on a handful of pages. Expect to tune them.
+- Heavy pictures get one finding each, up to 5. A page with many would read better with one finding about all of them.
+- A cookie is judged by its name, a duplicate by its size, a repeated call by its masked address. All three say "possible", and can be wrong.
+- Fix code is a pattern to follow. It names the file, but it does not know the site's framework.
+- After a repair, the comparison takes most of the panel on a small screen and pushes what is left to do down.
+- Fixed in passing: a second scan in the same tab could throw while the old map was still on screen.
+- From phase 1 and 2, still open: busy pages often end as "partial" after 25 seconds, past about 15 owners the smallest lose their name on the map, and gVisor, ARM, macOS, Windows, IPv6, real phones, Safari, Firefox and screen readers are untested.
 - `ponytail-review`, `security-audit` and the design skills were not run: they are not installed here.

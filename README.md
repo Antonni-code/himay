@@ -4,7 +4,7 @@ Paste a URL. See what your site is really doing.
 
 Himay opens a page once in a real browser and only watches: what loads, what it calls, what it sends and to whom. It never signs in, clicks or submits anything.
 
-**Early.** The safe scanner, its JSON report and the live map work. Plain-language findings with fixes, sharing, the command line tool and the MCP server come next.
+**Early.** The safe scanner, its JSON report, the live map and plain-language findings with fixes work. Sharing, the command line tool and the MCP server come next.
 
 ## Run it
 
@@ -23,6 +23,8 @@ pnpm scan http://shop.himay.test/ > report.json
 ```
 
 The report follows [report.schema.json](packages/schema/report.schema.json).
+
+The result starts with the three findings that matter most. Each one shows its evidence on the map and a fix, and "Copy fix for an agent" gives a coding agent everything it needs. Scan again to see what is fixed.
 
 ## Is it safe to run?
 
