@@ -1,7 +1,8 @@
 {
-  "name": "@himay/tools",
+  "name": "@himay/client",
   "private": true,
   "type": "module",
+  "exports": "./src/index.ts",
   "dependencies": {
     "@himay/schema": "workspace:*"
   }

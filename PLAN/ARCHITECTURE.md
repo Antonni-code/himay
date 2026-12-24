@@ -131,7 +131,7 @@ There are no public links to a report yet. Himay runs on the person's own machin
 
 ## Agents
 
-`himay scan <url> --json`, `himay compare <a> <b>`, `--fail-on` for checks. The MCP server offers `scan_url`, `get_findings` and `compare_scans`, returning the same JSON. `scan_url` returns an id at once and reports progress, so slow scans do not time out. Text taken from a scanned page is marked as untrusted, because a page can try to talk to the agent reading its report.
+`himay scan <url> --json`, `himay compare <a> <b>`, `--fail-on` for checks. The MCP server offers `scan_url`, `get_findings` and `compare_scans`, returning the same JSON. `scan_url` reports progress and waits up to 45 seconds, then returns the id with "running", so slow scans do not time out. Text taken from a scanned page is marked as untrusted, because a page can try to talk to the agent reading its report, and loses its control and invisible characters. Both programs use one key per server, kept in `~/.config/himay/keys.json`.
 
 ## Risks
 

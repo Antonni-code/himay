@@ -40,14 +40,14 @@ Himay turns one page load into a map: what loads, what it calls, what it leaks, 
 
 ## Open questions, with the default we use until answered
 
-1. May the CLI scan `localhost` on the developer's own machine? Default: yes, only with `--allow-local`, never on a server.
+1. May the CLI scan `localhost` on the developer's own machine? Default: no. It would open a hole in the network rule that refuses private addresses. A preview address works.
 2. Will there be a public hosted Himay? Default: self-hosted first.
 3. "Before consent" depends on the visitor's country. Default: scan from where the server is, print the country on the report, never click a banner.
 4. How long are reports kept? Default: 30 days, then deleted.
 
 ## Folder map
 
-`apps/web` (screens, API) · `apps/worker` (records, masks) · `apps/browser` (starts Chromium) · `apps/egress` (way out) · `apps/demo` (our shop and hostile pages) · `packages/schema` · `packages/map` (layout, springs, drawing, film) · `packages/rules` (findings, verdict, comparison) · `packages/address` (which addresses are public) · `packages/store` (database, queue) · `attack` (attack tests, benchmark) · `e2e` · `docker` · `tools` · `PLAN`. Not yet: `apps/cli`, `apps/mcp`.
+`apps/web` (screens, API) · `apps/worker` (records, masks) · `apps/browser` (starts Chromium) · `apps/egress` (way out) · `apps/demo` (our shop and hostile pages) · `packages/schema` · `packages/map` (layout, springs, drawing, film) · `packages/rules` (findings, verdict, comparison) · `packages/address` (which addresses are public) · `packages/store` (database, queue) · `packages/client` (talks to a running Himay) · `apps/cli` · `apps/mcp` · `attack` (attack tests, benchmark) · `e2e` · `docker` · `docs` (the README film) · `PLAN`.
 
 ## Off-limits
 

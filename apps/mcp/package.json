@@ -1,0 +1,15 @@
+{
+  "name": "@himay/mcp",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "himay-mcp": "./src/main.ts"
+  },
+  "dependencies": {
+    "@himay/client": "workspace:*",
+    "@himay/rules": "workspace:*",
+    "@himay/schema": "workspace:*",
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.7"
+  }
+}
