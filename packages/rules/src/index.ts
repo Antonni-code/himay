@@ -9,6 +9,8 @@ import { heavyPicture, notCompressed, notKept } from './weight.ts';
 export { type Change, type Comparison, compare } from './compare.ts';
 export { handoff } from './handoff.ts';
 export type { Recording } from './page.ts';
+export { forSharing, type Shared } from './share.ts';
+export { verdict } from './verdict.ts';
 
 export const RULES: Rule[] = [
   blankScreen,
@@ -44,13 +46,3 @@ export function findingsIn(recording: Recording): Finding[] {
 
 const worst = (a: Finding, b: Finding): number =>
   b.impact - a.impact || (a.fingerprint < b.fingerprint ? -1 : a.fingerprint > b.fingerprint ? 1 : 0);
-
-/** The few to start with: at most three, and at most two about the same question. */
-export function verdict(findings: Finding[]): Finding[] {
-  const top: Finding[] = [];
-  for (const finding of findings) {
-    if (top.length === 3) break;
-    if (top.filter(({ lens }) => lens === finding.lens).length < 2) top.push(finding);
-  }
-  return top;
-}

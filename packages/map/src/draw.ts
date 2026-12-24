@@ -42,6 +42,8 @@ export function draw(
   const { strands, resting } = scene;
   const marks = scene.marks();
   const whole = isWhole(look.phase);
+  // Hundreds of strands in a small ball would run together into a grey disc, so they get finer.
+  const fine = Math.max(0.3, Math.min(1, (scene.core().r * 1.4) / Math.max(1, marks.length)));
   const line = (slots: number[], colour: string, alpha: number, width: number) => {
     if (!slots.length || alpha < 0.01) return;
     g.beginPath();
@@ -75,7 +77,8 @@ export function draw(
   for (const name of Object.keys(LINES) as (keyof typeof LINES)[]) {
     const [alpha, width] = LINES[name];
     const crowded = name === 'hot' && groups.hot.length > 60;
-    line(groups[name], name === 'hot' ? c.acc : c.ink, crowded ? 0.4 : alpha, width);
+    const thin = name === 'out' || name === 'hot' ? 1 : fine;
+    line(groups[name], name === 'hot' ? c.acc : c.ink, crowded ? 0.4 : alpha, width * thin);
   }
   ends(g, scene, look, c);
   marks.forEach((mark, at) => {
