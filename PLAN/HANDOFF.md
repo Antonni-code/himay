@@ -1,20 +1,20 @@
 # Handoff
 
-- Active task: none. `PLAN/archive/01-safe-scanner.md` is done
-- Branch / last commit: `phase/01-safe-scanner`, merged to `main`
-- Last completed: phase 1, the safe scanner and its JSON report
-- Verification (2026-12-24, final code): `pnpm check` 116 tests pass · `pnpm e2e` 5 of 5 · `pnpm attack` all held in both rounds, and the control round gets through as it should · `pnpm bench` 10 demo runs, first request 0.7 s and report 3.9 s at worst · `pnpm bench busy` 20 runs, 0.7 s and 3.8 s at worst. The pool grew from 4 to 6 browsers after the attack and e2e runs, because 4 missed the 5 second limit in the busy run
+- Active task: none. `PLAN/archive/02-live-map.md` is done
+- Branch / last commit: `phase/02-live-map`, merged to `main`
+- Last completed: phase 2, the live map
+- Verification (2026-12-24, final code): `pnpm check` 126 tests pass · `pnpm e2e` 10 of 10 · `pnpm attack` all held in both rounds, and the control round gets through as it should · `pnpm bench` 10 runs, first request 0.7 s and report 3.7 s at worst · 300 requests: drawing work 1 ms a frame, 5 to 7 ms at the 99th percentile over four runs
 - Broken / mocked / uncommitted: nothing
-- Next step: phase 2, the live map
+- Next step: phase 3, rules and fixes
 - Read first: `PLAN/CONTEXT.md`, then the critique below
 
-## Critique of phase 1
+## Critique of phase 2
 
-- Many busy pages never go quiet for 2 seconds, so they run the full 25 seconds and end as "partial". A page that only polls should probably count as complete. Decide with real pages in phase 2.
-- Six waiting browsers use about 85 MB each when idle and may use 1 GB each when busy. A small server should lower `BROWSER_POOL` and accept a wait of a few seconds under constant load.
-- A hidden service is named only at the end, because its DNS alias comes from the egress proxy after the scan.
-- Masking errs on the side of hiding: a long product code in an address can turn into `{token}`.
-- The address as typed waits in the queue for a moment, so it can survive in PostgreSQL's own write-ahead files for a while. The tables are clean.
-- The database password has a default. The network it sits on is closed, but a public server must set its own.
-- Not tested: gVisor, ARM machines, macOS and Windows hosts, IPv6 networks.
-- `ponytail-review` and `security-audit` were not run: they are not installed here.
+- The result says what happened, not what matters most. Until phase 3 a first-time user will not find the biggest problem in 10 seconds.
+- A leak is only an email address, a phone number or a known key so far. Identifiers sent to trackers are not red yet.
+- Names such as `load` or `css` mean little in a chain. Show the owner beside them once findings use chains.
+- With more than about 15 owners the smallest lose their name on the map. The panel and the list still have it.
+- A page with one or two outside services leaves much of a wide screen empty.
+- Speed was measured in this one Chromium, without a graphics card. Not tried on a real phone, in Safari or in Firefox, or with a real screen reader.
+- From phase 1, still open: busy pages often end as "partial" after 25 seconds, a hidden service is named only at the end, and gVisor, ARM, macOS, Windows and IPv6 are untested.
+- `ponytail-review`, `security-audit` and the design skills were not run: they are not installed here.

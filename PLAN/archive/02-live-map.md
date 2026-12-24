@@ -22,11 +22,11 @@ Findings and fixes in words (phase 3), sharing, video. The lenses show facts fro
 
 ## Steps
 
-- [ ] 1. `packages/map`: marks, layout, springs, drawing. Verify: `pnpm check`
-- [ ] 2. Live events say when a request carries personal data. Verify: `pnpm check`, `pnpm attack`
-- [ ] 3. Scan page: map, words, timeline, lenses, details, list. Verify: `pnpm e2e`
-- [ ] 4. Phone, keyboard, reduced motion, every state. Verify: `pnpm e2e`, screenshots
-- [ ] 5. Speed and critique. Verify: `pnpm e2e`
+- [x] 1. `packages/map`: marks, layout, springs, drawing. Verify: `pnpm check`
+- [x] 2. Live events say when a request carries personal data. Verify: `pnpm check`, `pnpm attack`
+- [x] 3. Scan page: map, words, timeline, lenses, details, list. Verify: `pnpm e2e`
+- [x] 4. Phone, keyboard, reduced motion, every state. Verify: `pnpm e2e`, screenshots
+- [x] 5. Speed and critique. Verify: `pnpm e2e`
 
 ## Decisions
 
