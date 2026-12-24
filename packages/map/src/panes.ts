@@ -6,9 +6,10 @@ export type Pane = Rect & {
   id: string;
   round: number;
   accent?: number;
-  clear?: number;
   from?: Rect | undefined;
 };
+
+export type Away = { corner: [x: number, y: number]; middle: [x: number, y: number] };
 
 type Edges = [left: number, top: number, right: number, bottom: number];
 type Drop = { pane: Pane; now: Edges; speed: Edges; here: number; gone: boolean };
@@ -30,13 +31,25 @@ export function createPanes() {
       const [l, t, r, b] = now;
       const [hw, hh] = [Math.max(1, (r - l) / 2), Math.max(1, (b - t) / 2)];
       shape.set([(l + r) / 2, (t + b) / 2, hw, hh], i * 4);
-      stuff.set([Math.min(pane.round, hw, hh), pane.accent ?? 0, pane.clear ?? 0, here], i * 4);
+      stuff.set([Math.min(pane.round, hw, hh), pane.accent ?? 0, here, 0], i * 4);
     }
     return { shape, stuff, count: seen.length };
   };
 
   return {
     pack,
+    /** How far each pane that is on its way still is from its place: its upper left corner, and its middle. */
+    away() {
+      const all = new Map<string, Away>();
+      for (const { pane, now, gone } of drops) {
+        const [l, t, r, b] = edges(pane);
+        const [dl, dt] = [now[0] - l, now[1] - t];
+        const [mx, my] = [(now[0] + now[2] - l - r) / 2, (now[1] + now[3] - t - b) / 2];
+        if (!gone && Math.abs(dl) + Math.abs(dt) + Math.abs(mx) + Math.abs(my) > 0.4)
+          all.set(pane.id, { corner: [dl, dt], middle: [mx, my] });
+      }
+      return all;
+    },
     set(panes: Pane[]) {
       for (const drop of drops) drop.gone = !panes.some(({ id }) => id === drop.pane.id);
       for (const pane of panes) {

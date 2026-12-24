@@ -48,6 +48,7 @@ export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks)
   return {
     camera,
     panes: (next: Pane[]) => panes.set(next),
+    away: panes.away,
     point(x: number, y: number) {
       pointer = [x, y];
     },

@@ -21,6 +21,19 @@
 .go[data-glass]:not(:disabled) {
   background: var(--drop, none);
 }
+/* Here the glass itself gives way under a finger, and carries the word. */
+[data-soft="false"] .go {
+  transition: none;
+}
+/* Words that scroll sink into the rim instead of being cut by it. */
+[data-soft="false"] :is([data-glass="panel"], .sheet, .list) {
+  mask-image: linear-gradient(
+    transparent 4px,
+    #000 22px,
+    #000 calc(100% - 26px),
+    transparent calc(100% - 4px)
+  );
+}
 /* What lies on the glass comes up after the glass has arrived. Only the lead moves, the rest is simply there. */
 @media (prefers-reduced-motion: no-preference) {
   /* The words of a new state arrive together with the glass that grows for them. */

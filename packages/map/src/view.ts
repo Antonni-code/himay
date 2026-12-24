@@ -7,7 +7,7 @@ import { createLabels } from './labels.ts';
 import type { LayoutInput } from './layout.ts';
 import { names } from './names.ts';
 import { nearest } from './near.ts';
-import type { Pane } from './panes.ts';
+import type { Away, Pane } from './panes.ts';
 import { rings, type Tag } from './rings.ts';
 import { createScene } from './scene.ts';
 import { START, type ViewState } from './state.ts';
@@ -22,10 +22,15 @@ type Options = {
   /** Keeps the full quality, however slow. */
   fixed?: boolean;
   onFlat?: () => void;
+  /** Where the glass is, after every picture, for words that travel on it. */
+  onFlow?: (away: Map<string, Away>) => void;
 };
 
 /** Owns the canvases. Everything it needs comes in through the functions it returns. */
-export function createView(canvas: HTMLCanvasElement, { solve, tag, deep, fixed = false, onFlat }: Options) {
+export function createView(
+  canvas: HTMLCanvasElement,
+  { solve, tag, deep, fixed = false, onFlat, onFlow }: Options,
+) {
   const g = canvas.getContext('2d') as CanvasRenderingContext2D;
   const scene = createScene();
   const frames: number[] = [];
@@ -110,6 +115,7 @@ export function createView(canvas: HTMLCanvasElement, { solve, tag, deep, fixed 
     let flows = false;
     if (depth && tones) {
       flows = depth.paint(scene, look, tones, still ? null : seconds, gap);
+      onFlow?.(depth.away());
       if (!isWhole(phase) && scene.placed()) names(scene, look, colours, labels, see);
     } else if (tones) draw(g, scene, look, colours, labels);
     if (!isWhole(phase)) rings(g, scene, { ...state, hover }, colours, labels, tag, see);
@@ -152,7 +158,9 @@ export function createView(canvas: HTMLCanvasElement, { solve, tag, deep, fixed 
       kick();
     },
     setPanes(panes: Pane[]) {
-      depth?.panes(panes);
+      if (!depth) return;
+      depth.panes(panes);
+      onFlow?.(depth.away());
       kick();
     },
     resize(next: Box, ratio: number) {

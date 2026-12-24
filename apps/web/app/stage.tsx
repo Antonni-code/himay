@@ -12,8 +12,8 @@ import {
   time as words,
 } from '@himay/map';
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react';
-import { colours, roomFor, solver, WIDE } from './canvas.ts';
-import { watchGlass } from './glass.ts';
+import { colours, roomFor, solver, WIDE, wish } from './canvas.ts';
+import { carry, watchGlass } from './glass.ts';
 import { useDrag } from './use-drag.ts';
 
 type Props = {
@@ -59,8 +59,6 @@ export function Stage(props: Props) {
   useEffect(() => {
     const element = canvas.current as HTMLCanvasElement;
     const { solve, stop } = solver<Placed>();
-    // For tests and films, which have no graphics card: draw in full, or draw flat, however slow.
-    const wish = new URLSearchParams(location.search).get('draw');
     const flatten = () => {
       (app.current as HTMLDivElement).dataset.soft = 'true';
       onFlat(true);
@@ -70,6 +68,7 @@ export function Stage(props: Props) {
       ...(wish !== 'flat' && { deep: deep.current as HTMLCanvasElement }),
       fixed: wish === 'full',
       onFlat: flatten,
+      onFlow: (away) => carry(app.current as HTMLDivElement, away),
       tag: (id) => {
         const mark = known.current.marks.find((each) => each.id === id);
         return mark ? tell(mark, known.current.items) : null;

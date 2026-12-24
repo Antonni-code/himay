@@ -45,31 +45,31 @@ uniform vec4 shape[${PANES}];
 uniform vec4 stuff[${PANES}];
 out vec4 ink;
 const float MELT = 26.;
-/** Distance to the liquid, then how much of the nearest pane's accent, clearness and presence is here. */
-vec4 liquid(vec2 p) {
+/** Distance to the liquid, then how much of the nearest pane's accent and presence is here. */
+vec3 liquid(vec2 p) {
   float near = 1e4, all = 0.;
-  vec3 kind = vec3(0.);
+  vec2 kind = vec2(0.);
   for (int i = 0; i < many; i++) {
     vec2 q = abs(p - shape[i].xy) - shape[i].zw + stuff[i].x;
     float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - stuff[i].x;
     float h = max(MELT - abs(near - d), 0.) / MELT;
     near = min(near, d) - h * h * MELT * .25;
     float weight = exp(-max(d, -24.) * .22);
-    kind += stuff[i].yzw * weight;
+    kind += stuff[i].yz * weight;
     all += weight;
   }
-  return vec4(near, kind / max(all, 1e-6));
+  return vec3(near, kind / max(all, 1e-6));
 }
 vec3 look(vec2 p, float level) { return textureLod(scene, vec2(p.x, room.y - p.y) / room, level).rgb; }
 void main() {
   vec2 p = vec2(uv.x, 1. - uv.y) * room;
   vec3 plain = look(p, 0.);
-  vec4 here = many > 0 ? liquid(p) : vec4(1e4, 0., 0., 0.);
+  vec3 here = many > 0 ? liquid(p) : vec3(1e4, 0., 0.);
   float d = here.x;
   float grain = (fract(sin(dot(gl_FragCoord.xy, vec2(12.99, 78.23))) * 43758.5) - .5) / 130.;
   if (d > 64.) { ink = vec4(plain + grain, 1.); return; }
   float fall = liquid(p - vec2(0., 14.)).x;
-  float outside = here.w * step(-.5, d);
+  float outside = here.z * step(-.5, d);
   vec3 ground = plain * (1. - mix(.15, .45, dusk) * exp(-max(fall, 0.) / 17.) * outside);
   // Glass throws light as well as shadow: a bright line under its lower edge, a little apart in red and blue.
   vec3 thrown = (vec3(2.6, 4., 5.2) + liquid(p - vec2(7., 17.)).x) / 5.;
@@ -78,7 +78,7 @@ void main() {
                     liquid(p + vec2(0., 1.5)).x - liquid(p - vec2(0., 1.5)).x);
   slope /= max(length(slope), .001);
   float rim = 1. - clamp(-d / 24., 0., 1.);
-  float bend = rim * rim * rim * 46. * here.w;
+  float bend = rim * rim * rim * 46. * here.z;
   // Red bends less than blue, as in real glass.
   vec2 way = -slope * bend;
   vec3 clear = vec3(look(p + way * .9, 0.).r, look(p + way, 0.).g, look(p + way * 1.12, 0.).b);
@@ -89,7 +89,7 @@ void main() {
   }
   frost /= 16.;
   frost = mix(vec3(dot(frost, vec3(.3, .59, .11))), frost, 1.4);
-  float open = max(here.z, smoothstep(.12, .95, rim));
+  float open = smoothstep(.12, .95, rim);
   vec3 seen = mix(frost, clear, open);
   vec3 dye = mix(pane, accent, here.y);
   // The frost is only as thick as the words on it need: thin over the table, thicker over dark thread.
@@ -106,5 +106,5 @@ void main() {
   float glow = smoothstep(-20., 0., d) * (.1 * max(0., dot(slope, vec2(.4, .9))) + .16 * hand);
   seen += (glint * mix(.5, .34, dusk) + glow) * (1. - solid);
   seen *= 1. - smoothstep(-1.4, .2, d) * mix(.2, .0, dusk);
-  ink = vec4(mix(ground, seen, smoothstep(.7, -.7, d) * here.w) + grain, 1.);
+  ink = vec4(mix(ground, seen, smoothstep(.7, -.7, d) * here.z) + grain, 1.);
 }`;
