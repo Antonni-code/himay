@@ -11,6 +11,8 @@ import { lookUp } from './names.ts';
 import { openCloudTab } from './tab.ts';
 
 const HARD_MS = 30_000;
+/** Storage takes 8 MB at a time, and a page can be built to make a longer report. */
+const PIECE = 1_000_000;
 const NONE = new Response(null, { status: 404 });
 type About = { id: string; masked: string; reader: string; status: string; ends: number };
 
@@ -41,7 +43,7 @@ export class Scan extends DurableObject<Env> {
     const { kv } = this.ctx.storage;
     const { id, masked, status } = kv.get<About>('about') ?? about;
     if (after === null)
-      return new Response(kv.get<string>('report') ?? JSON.stringify({ id, url: masked, status }), {
+      return new Response(this.#kept() || JSON.stringify({ id, url: masked, status }), {
         headers: { 'content-type': 'application/json; charset=utf-8' },
       });
     const past = [...kv.list<Batch>({ prefix: 'events ' })].map(([, batch]) => batch);
@@ -126,11 +128,17 @@ export class Scan extends DurableObject<Env> {
   /** The report is kept before anyone hears that it is done. */
   #finish(report: Report, next: number): void {
     const { kv } = this.ctx.storage;
-    kv.put('report', JSON.stringify(report));
+    const text = JSON.stringify(report);
+    for (let at = 0; at < text.length; at += PIECE)
+      kv.put(`report ${String(at).padStart(9, '0')}`, text.slice(at, at + PIECE));
     this.#mark(report.status);
     this.#audience.tell({ from: next, events: [{ type: 'status', status: report.status }] });
     for (const [key] of [...kv.list({ prefix: 'events ' })]) kv.delete(key);
     void this.ctx.storage.setAlarm(kv.get<About>('about')?.ends ?? Date.now());
+  }
+
+  #kept(): string {
+    return [...this.ctx.storage.kv.list<string>({ prefix: 'report ' })].map(([, piece]) => piece).join('');
   }
 
   #mark(status: string): void {
