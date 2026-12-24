@@ -1,0 +1,19 @@
+# Adds our own demo shop, so nobody has to scan a stranger's site to try Himay.
+#   docker compose -f compose.yml -f compose.demo.yml up
+# The demo lives on a closed network that borrows public-looking addresses. Nothing in the safety rules is relaxed.
+services:
+  egress:
+    environment: { EGRESS_DNS: 25.25.25.10 }
+    networks: { street: {} }
+    depends_on: [demo]
+
+  demo:
+    build: { context: ., dockerfile: docker/Dockerfile, target: demo }
+    environment: { DEMO_ADDRESS: 25.25.25.10, CANARY: 10.77.0.9 }
+    networks: { street: { ipv4_address: 25.25.25.10 } }
+    init: true
+
+networks:
+  street:
+    internal: true
+    ipam: { config: [{ subnet: 25.25.25.0/24 }] }
