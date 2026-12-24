@@ -1,0 +1,49 @@
+# Project context
+
+Himay turns one page load into a map: what loads, what it calls, what it leaks, why it is slow, how to fix it.
+
+## Owner requirements
+
+- One input, one button, no signup. First nodes within 5 seconds, a typical scan within 30.
+- A first-time user finds the biggest problem within 10 seconds of the result.
+- At most 3 findings in the verdict, ranked by impact, in plain words. Each links to evidence and has a fix.
+- Works fully without an AI key. One `docker compose up`. MIT.
+- Phases: (1) safe scanner and JSON, (2) live map, (3) rules and fixes, (4) sharing, (5) CLI and MCP. After each: tests, screenshots, self-critique, then the next one.
+- The README shows a GIF that explains the product without text.
+
+## Decisions
+
+- Visual direction: Strand (owner, 2026-12-24).
+- Our own egress proxy, because it must pin the checked address, count bytes per scan and report the DNS alias of each host.
+- The proxy tunnels TLS and never opens it, so sites keep HTTP/2 and the timings stay fair.
+- Canvas 2D, not WebGL: 304 requests cost about 2 ms of drawing work a frame in the prototypes.
+- Service owners come from `third-party-web` (MIT) plus our own list. DuckDuckGo's Tracker Radar is non-commercial, so we cannot ship it.
+- Node and pnpm, not Bun: the scanner is built on Playwright, which targets Node.
+
+- Playwright drives the page, but recording uses Chromium's own messages for every frame and worker, reached through the parent session. Playwright's request events do not say who asked for what.
+- A scan's browser is thrown away by letting its container exit and Docker restart it. The worker therefore never needs the Docker socket, which would be root on the host.
+- The API sits in front of Next.js in `apps/web/server.ts`, because it needs the caller's real address and long-lived streams.
+- A scan is private by a key: a cookie in browsers, a bearer token elsewhere. Without it the answer is 404.
+- The demo shop borrows public-looking addresses on a closed Docker network, so no safety rule has a "test mode".
+
+## Learned from trial loads (2026-12-24, five public pages)
+
+- Pages ranged from 125 to over 5,000 requests, and one never finished in 30 seconds. "Partial" is an everyday state, and the map must group past about 300 marks.
+- `third-party-web` did not know most of the outside hosts on the shop page. An unknown owner is shown as unknown.
+- A marketing service was hiding behind the shop's own subdomain. Only its DNS alias showed it.
+- The trial went through a proxy that forces HTTP/1.1, which exaggerates waiting. Do not reuse those timings.
+
+## Open questions, with the default we use until answered
+
+1. May the CLI scan `localhost` on the developer's own machine? Default: yes, only with `--allow-local`, never on a server.
+2. Will there be a public hosted Himay? Default: self-hosted first.
+3. "Before consent" depends on the visitor's country. Default: scan from where the server is, print the country on the report, never click a banner.
+4. How long are reports kept? Default: 30 days, then deleted.
+
+## Folder map
+
+`apps/web` (screens, API) · `apps/worker` (records, masks) · `apps/browser` (starts Chromium) · `apps/egress` (way out) · `apps/demo` (our shop and hostile pages) · `packages/schema` · `packages/address` (which addresses are public) · `packages/store` (database, queue) · `attack` (attack tests, benchmark) · `e2e` · `docker` · `tools` · `PLAN`. Not yet: `apps/cli`, `apps/mcp`, `packages/rules`, `packages/map`.
+
+## Off-limits
+
+`.env*` (except examples), `node_modules/`, `dist*/`, `.next/`, `PLAN/archive/`
