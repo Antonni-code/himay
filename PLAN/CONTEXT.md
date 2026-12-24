@@ -13,10 +13,11 @@ Himay turns one page load into a map: what loads, what it calls, what it leaks, 
 
 ## Decisions
 
-- Visual direction: Strand (owner, 2026-12-24).
+- Visual direction: Strand, under liquid glass (owner, 2026-12-24: "smooth liquid design blurry"). This replaced the first brief's rule against glass.
 - Our own egress proxy, because it must pin the checked address, count bytes per scan and report the DNS alias of each host.
 - The proxy tunnels TLS and never opens it, so sites keep HTTP/2 and the timings stay fair.
-- Canvas 2D, not WebGL: 304 requests cost about 2 ms of drawing work a frame in the prototypes.
+- WebGL2 with our own shaders since phase 6, no 3D library: yarn, drops and glass are about 500 lines. Canvas 2D stays for labels and as the flat fallback.
+- Glass is drawn in the same picture as the thread, not with `backdrop-filter`: only then can panes melt together and bend what is behind them, and look the same in every browser.
 - Service owners come from `third-party-web` (MIT) plus our own list. DuckDuckGo's Tracker Radar is non-commercial, so we cannot ship it.
 - Node and pnpm, not Bun: the scanner is built on Playwright, which targets Node.
 
