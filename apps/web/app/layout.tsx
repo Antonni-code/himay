@@ -6,6 +6,7 @@ import './style.css';
 import './map.css';
 import './findings.css';
 import './sheet.css';
+import './share.css';
 import './phone.css';
 
 export const metadata: Metadata = {

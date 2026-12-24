@@ -7,8 +7,9 @@ export type Choice = {
   /** Fingerprint of the finding that is open. */
   finding: string | null;
   selected: string | null;
+  share: boolean;
 };
-export const NOTHING: Choice = { lens: null, owner: null, finding: null, selected: null };
+export const NOTHING: Choice = { lens: null, owner: null, finding: null, selected: null, share: false };
 
 export type Owner = { name: string; self: boolean; items: Item[]; bytes: number; leak: boolean };
 

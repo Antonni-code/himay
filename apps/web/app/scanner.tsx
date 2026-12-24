@@ -6,6 +6,7 @@ import { Details } from './details.tsx';
 import { List } from './list.tsx';
 import { Panel } from './panel.tsx';
 import { Problem } from './problem.tsx';
+import { Share } from './share.tsx';
 import { Sheet } from './sheet.tsx';
 import { Stage } from './stage.tsx';
 import { Timeline } from './timeline.tsx';
@@ -31,7 +32,16 @@ export function Scanner() {
   const owners = useMemo(() => ownersOf(list), [list]);
   const length = useMemo(() => list.reduce((far, { start: s, end }) => Math.max(far, end ?? s), 0), [list]);
   const { time, playing, seek, toggle } = usePlayer(length, run);
-  const { choice, open: opened, pick, find, back, owner, lens } = useChoice(run, { time, items, seek });
+  const {
+    choice,
+    open: opened,
+    pick,
+    find,
+    back,
+    owner,
+    lens,
+    share,
+  } = useChoice(run, { time, items, seek });
   const finding = scan.report?.findings.find(({ fingerprint }) => fingerprint === choice.finding);
   const hot = useMemo(() => hotOf(choice, items, marks, finding), [choice, items, marks, finding]);
   const live = !isWhole(phase);
@@ -105,6 +115,7 @@ export function Scanner() {
           onPick={pick}
           onFind={find}
           onAgain={again}
+          onShare={share}
           onRepeat={repeat ? () => go(repeat) : undefined}
         />
         {live && (
@@ -134,8 +145,8 @@ export function Scanner() {
         {live && asList && <List owners={owners} selected={choice.selected} onPick={pick} />}
         {open && (
           <Sheet
-            key={choice.selected ?? choice.finding}
-            label={choice.selected ? 'Selected request' : 'Finding'}
+            key={choice.selected ?? choice.finding ?? 'share'}
+            label={choice.selected ? 'Selected request' : finding ? 'Finding' : 'Share'}
             nested={choice.selected !== null && finding !== undefined}
             onBack={back}
           >
@@ -148,7 +159,12 @@ export function Scanner() {
                 {...{ items, marks }}
               />
             ) : (
-              finding && scan.report && <Problem {...{ finding, items }} report={scan.report} onPick={pick} />
+              scan.report &&
+              (finding ? (
+                <Problem {...{ finding, items }} report={scan.report} onPick={pick} />
+              ) : (
+                <Share {...{ items }} report={scan.report} />
+              ))
             )}
           </Sheet>
         )}

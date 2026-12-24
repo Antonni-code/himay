@@ -25,7 +25,7 @@ export function useChoice(run: number, clock: Clock) {
       const start = id ? items.get(id)?.start : undefined;
       if (start !== undefined && start > time) seek(start);
       if (id) leaveFrom();
-      setChoice((old) => (id ? { ...old, selected: id } : { ...NOTHING, lens: old.lens }));
+      setChoice((old) => (id ? { ...old, selected: id, share: false } : { ...NOTHING, lens: old.lens }));
     },
     [leaveFrom],
   );
@@ -40,9 +40,13 @@ export function useChoice(run: number, clock: Clock) {
   /** One step back: from a request to the finding it was opened from, then to the map. */
   const back = useCallback(() => {
     const nested = choice.finding !== null && choice.selected !== null;
-    setChoice((old) => ({ ...old, selected: null, ...(!nested && { finding: null }) }));
+    setChoice((old) => ({ ...old, selected: null, ...(!nested && { finding: null, share: false }) }));
     if (!nested && from.current instanceof HTMLElement) from.current.focus();
   }, [choice]);
+  const share = useCallback(() => {
+    leaveFrom();
+    setChoice((old) => ({ ...NOTHING, share: !old.share }));
+  }, [leaveFrom]);
   const owner = useCallback(
     (name: string) => setChoice((old) => ({ ...NOTHING, owner: old.owner === name ? null : name })),
     [],
@@ -52,7 +56,7 @@ export function useChoice(run: number, clock: Clock) {
     [],
   );
 
-  const open = choice.selected !== null || choice.finding !== null;
+  const open = choice.selected !== null || choice.finding !== null || choice.share;
   useEffect(() => {
     const leave = ({ key }: KeyboardEvent) => {
       if (key !== 'Escape') return;
@@ -63,5 +67,5 @@ export function useChoice(run: number, clock: Clock) {
     return () => removeEventListener('keydown', leave);
   }, [open, back]);
 
-  return { choice, open, pick, find, back, owner, lens };
+  return { choice, open, pick, find, back, owner, lens, share };
 }
