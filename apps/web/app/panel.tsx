@@ -13,6 +13,7 @@ type Props = {
   onPick: (id: string) => void;
   onFind: (fingerprint: string) => void;
   onAgain: () => void;
+  onShare: () => void;
   /** Missing when we no longer know the full address. */
   onRepeat: (() => void) | undefined;
 };
@@ -33,7 +34,7 @@ export function sentence({ phase, problem, items, report }: Scan, owners: Owner[
 }
 
 export const Panel = memo(function Panel(props: Props) {
-  const { scan, owners, choice, onAgain, onRepeat } = props;
+  const { scan, owners, choice, onAgain, onRepeat, onShare } = props;
   const { phase, host, report } = scan;
   const title = {
     empty: 'See what your site is really doing',
@@ -55,6 +56,11 @@ export const Panel = memo(function Panel(props: Props) {
           Try another address
         </button>
       )}
+      {(phase === 'done' || phase === 'partial') && (
+        <button type="button" className="act" onClick={onShare}>
+          Share
+        </button>
+      )}
       {report && onRepeat && (
         <button type="button" className="act" onClick={onRepeat}>
           Scan again
@@ -62,7 +68,7 @@ export const Panel = memo(function Panel(props: Props) {
       )}
       {report && (
         <a className="act" href={`/api/scans/${scan.id}`}>
-          Open the report as JSON
+          Report as JSON
         </a>
       )}
     </section>

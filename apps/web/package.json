@@ -14,6 +14,7 @@
     "@himay/rules": "workspace:*",
     "@himay/schema": "workspace:*",
     "@himay/store": "workspace:*",
+    "mediabunny": "1.66.8",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
