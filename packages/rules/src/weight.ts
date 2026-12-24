@@ -1,5 +1,5 @@
 import { count, size } from '@himay/schema/words';
-import { clamp, finding, group, names, type Rule, src, steady, sum } from './page.ts';
+import { called, clamp, finding, group, names, type Rule, src, steady, sum } from './page.ts';
 
 /** Pictures with far more pixels than they are shown with, or simply far too heavy. */
 export const heavyPicture: Rule = ({ pictures, byId }) =>
@@ -21,7 +21,7 @@ export const heavyPicture: Rule = ({ pictures, byId }) =>
         impact: 0.2 + 0.6 * clamp(request.bytes / 3e6) + (largest.first ? 0.05 : 0),
         lens: 'slow',
         title: `One picture weighs ${size(request.bytes)}.`,
-        detail: `${name} is ${wide} × ${high} pixels and shown at ${w} × ${h}.${request.type === 'Image' && /png|bmp/.test(request.headers['content-type'] ?? '') ? ' PNG keeps every pixel exactly, which photos do not need.' : ''}`,
+        detail: `${called(request.url)} is ${wide} × ${high} pixels and shown at ${w} × ${h}.${request.type === 'Image' && /png|bmp/.test(request.headers['content-type'] ?? '') ? ' PNG keeps every pixel exactly, which photos do not need.' : ''}`,
         requests: [request.id],
         evidence: [
           [request, 'bytes', request.bytes],

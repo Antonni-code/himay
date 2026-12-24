@@ -23,9 +23,14 @@ const LINES = {
   hot: [0.75, 1.1],
 } as const;
 
-/** Possible leaks turn red only while someone looks at leaks, or a busy page would be red all over. */
+/**
+ * Possible leaks turn red only while someone looks at leaks, or a busy page would be red all over. What is slow is
+ * shown in the accent colour, also when the same file leaks.
+ */
 const isRed = (mark: Mark, look: Look): boolean =>
-  mark.leak === 'confirmed' || (mark.leak !== null && look.lens === 'leaks');
+  look.lens === 'slow' && look.hot?.has(mark.id)
+    ? false
+    : mark.leak === 'confirmed' || (mark.leak !== null && look.lens === 'leaks');
 
 export function draw(
   g: CanvasRenderingContext2D,

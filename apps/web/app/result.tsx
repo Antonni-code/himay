@@ -1,7 +1,7 @@
 import { count, type Item, size, time } from '@himay/map';
 import { type Change, compare, verdict } from '@himay/rules';
 import type { Finding, Report } from '@himay/schema';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { type Choice, chainOf, type Owner } from './choice.ts';
 import type { Scan } from './use-scan.ts';
 
@@ -100,6 +100,7 @@ const say = ({ unit }: Change, value: number) =>
 /** Before and after. Differences that one noisy load could explain are called the same. */
 function Since({ before, after }: { before: Report; after: Report }) {
   const { fixed, still, fresh, changes } = useMemo(() => compare(before, after), [before, after]);
+  const [all, setAll] = useState(false);
   const changed = changes.filter(({ real }) => real);
   const told = [
     [fixed.length, 'fixed'],
@@ -109,16 +110,6 @@ function Since({ before, after }: { before: Report; after: Report }) {
   return (
     <section className="since" aria-label="Since the last scan">
       <h2>Since the last scan: {told.join(', ') || 'nothing to compare'}</h2>
-      {fixed.length > 0 && (
-        <ul className="fixed">
-          {fixed.map(({ fingerprint, title }) => (
-            <li key={fingerprint}>
-              <span className="hidden">Fixed: </span>
-              <s>{title}</s>
-            </li>
-          ))}
-        </ul>
-      )}
       {changed.length > 0 && (
         <dl>
           {changed.map((change) => (
@@ -130,6 +121,21 @@ function Since({ before, after }: { before: Report; after: Report }) {
             </div>
           ))}
         </dl>
+      )}
+      {fixed.length > 0 && (
+        <ul className="fixed">
+          {(all ? fixed : fixed.slice(0, 3)).map(({ fingerprint, title }) => (
+            <li key={fingerprint}>
+              <span className="hidden">Fixed: </span>
+              <s>{title}</s>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!all && fixed.length > 3 && (
+        <button type="button" className="act" onClick={() => setAll(true)}>
+          Show all {fixed.length} fixed
+        </button>
       )}
       <p>
         {changed.length ? 'Every other number' : 'Every number'} is about the same. One load is noisy, so

@@ -127,7 +127,7 @@ export const sourceMap: Rule = ({ facts, byId }) => {
       impact: 0.12,
       lens: 'leaks',
       title: `${count(files.length, 'file')} point${files.length === 1 ? 's' : ''} to your original source code.`,
-      detail: `${names(files.map(({ url }) => called(url)))} name${files.length === 1 ? 's' : ''} a source map. If that map is on your server, anyone can read the code with its comments. Himay did not open it.`,
+      detail: `Found in ${names(files.map(({ url }) => called(url)))}. If the map named there is on your server, anyone can read the code with its comments. Himay did not open it.`,
       requests: files.map(({ id }) => id),
       evidence: files.map((request) => [request, 'facts.kind', 'source-map']),
       fix: {
