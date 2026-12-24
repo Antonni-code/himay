@@ -45,7 +45,7 @@ export const Panel = memo(function Panel(props: Props) {
     refused: 'Himay did not open this',
   }[phase];
   return (
-    <section className="panel" aria-label="Result">
+    <section className="panel" aria-label="Result" data-glass={phase === 'empty' ? undefined : 'panel'}>
       <h1>{title}</h1>
       <p role="status">{sentence(scan, owners)}</p>
       {phase === 'scanning' && <Counting scan={scan} owners={owners} />}

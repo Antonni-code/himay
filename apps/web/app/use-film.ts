@@ -14,6 +14,14 @@ import type { Report } from '@himay/schema';
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { colours, solver } from './canvas.ts';
 
+/** One drawing surface for every film: browsers allow only a few, and the map on the page needs its own. */
+let surface: HTMLCanvasElement | undefined;
+const deep = () => {
+  if (new URLSearchParams(location.search).get('draw') === 'flat') return {};
+  surface ??= document.createElement('canvas');
+  return { deep: surface };
+};
+
 export type Making =
   { state: 'idle' | 'unable' | 'failed' } | { state: 'busy'; share: number } | { state: 'made'; file: File };
 
@@ -53,7 +61,14 @@ export function useFilm(
     setMaking({ state: 'idle' });
     const show = async () => {
       await document.fonts.ready;
-      const film = await createFilm(canvas, { shape, marks, story, colours: colours(canvas), solve });
+      const film = await createFilm(canvas, {
+        shape,
+        marks,
+        story,
+        colours: colours(canvas),
+        solve,
+        ...deep(),
+      });
       if (gone) return;
       if (shape === 'picture' || matchMedia('(prefers-reduced-motion: reduce)').matches) film.end();
       else {
@@ -86,7 +101,14 @@ export function useFilm(
     try {
       const canvas = document.createElement('canvas');
       const near = preview.current as HTMLCanvasElement;
-      const film = await createFilm(canvas, { shape, marks, story, colours: colours(near), solve });
+      const film = await createFilm(canvas, {
+        shape,
+        marks,
+        story,
+        colours: colours(near),
+        solve,
+        ...deep(),
+      });
       const { makeVideo } = await import('./make-video.ts');
       const blob = await makeVideo(canvas, film, (share) => setMaking({ state: 'busy', share }), mine.signal);
       if (mine.signal.aborted) return;

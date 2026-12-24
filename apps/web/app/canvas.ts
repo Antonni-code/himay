@@ -1,21 +1,30 @@
 import type { Box, Colours, LayoutInput, Phase } from '@himay/map';
 
 export const WIDE = 900;
-/** Size of the details sheet, as in sheet.css and phone.css. */
-const SHEET = 380;
-const SHEET_HIGH = 0.58;
-const HEADER = 62;
+const ROOMY = 1240;
+/** Sizes of what floats over the map, as in the style sheets. */
+const PANEL = 384;
+const SHEET = 404;
+const GAP = 16;
+const BAR = 52;
+const TIME = 76;
 
 /** What is left of the canvas once the panels that lie on it have taken their share. */
 export function roomFor(w: number, h: number, phase: Phase, open: boolean): Box {
   const wide = innerWidth >= WIDE;
-  if (phase === 'empty') {
-    const side = wide ? w * 0.27 : 20;
-    return { w, h, l: side, r: side, t: 20, b: wide ? 250 : 300 };
-  }
-  const covered = open ? Math.max(0, HEADER + h - innerHeight * (1 - SHEET_HIGH)) : 0;
-  if (!wide) return { w, h, l: 14, r: 14, t: 12, b: 12 + covered };
-  return { w, h, l: 372, r: 14 + (open ? SHEET : 0), t: 22, b: 78 };
+  if (phase === 'empty' || phase === 'failed' || phase === 'refused')
+    return wide ? { w, h, l: w * 0.42, r: -w * 0.03, t: 0, b: 0 } : { w, h, l: 0, r: 0, t: 20, b: h * 0.46 };
+  if (!wide) return { w, h, l: 18, r: 18, t: 74, b: h * (open ? 0.6 : 0.47) };
+  // In a window of medium width there is no room for both: what is open lies over the words.
+  const over = open && innerWidth < ROOMY;
+  return {
+    w,
+    h,
+    l: GAP * 2 + (over ? SHEET : PANEL) + 22,
+    r: GAP + (open && !over ? SHEET + GAP : 0) + 22,
+    t: GAP + BAR + 26,
+    b: GAP + TIME + 26,
+  };
 }
 
 /** Canvas knows nothing of CSS variables, so read the tokens once and again when the theme changes. */
@@ -37,6 +46,8 @@ export function colours(near: Element): Colours {
     mute: read('mute'),
     acc: read('acc'),
     leak: read('leak'),
+    yarn: read('yarn'),
+    sheet: read('sheet'),
     sans: font('sans'),
     mono: font('mono'),
   };

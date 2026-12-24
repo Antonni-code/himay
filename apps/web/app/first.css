@@ -1,0 +1,40 @@
+/* Before the first scan: the words on the left, the ball on the right, and the field laid over both. */
+[data-phase="empty"] form {
+  top: auto;
+  bottom: clamp(40px, 11vh, 120px);
+  left: clamp(24px, 5.5vw, 96px);
+  width: min(1060px, 70vw);
+  height: 72px;
+}
+[data-phase="empty"] :is(.field, .go) {
+  border-radius: 36px;
+}
+[data-phase="empty"] .field input {
+  padding: 0 32px;
+  font-size: 19px;
+}
+[data-phase="empty"] .go {
+  min-width: 132px;
+  font-size: 18px;
+}
+[data-phase="empty"] .panel {
+  top: auto;
+  bottom: calc(clamp(40px, 11vh, 120px) + 108px);
+  left: clamp(24px, 5.5vw, 96px);
+  width: min(44vw, 660px);
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+}
+[data-phase="empty"] .panel h1 {
+  font-size: clamp(44px, min(6.6vw, 12vh), 108px);
+  font-stretch: 108%;
+  font-weight: 640;
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+}
+[data-phase="empty"] .panel [role="status"] {
+  max-width: 34em;
+  margin-top: 26px;
+  font-size: 18px;
+}
