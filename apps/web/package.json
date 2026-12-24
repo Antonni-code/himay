@@ -7,7 +7,10 @@
     "start": "node server.ts"
   },
   "dependencies": {
+    "@fontsource-variable/instrument-sans": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@himay/address": "workspace:*",
+    "@himay/map": "workspace:*",
     "@himay/schema": "workspace:*",
     "@himay/store": "workspace:*",
     "next": "16.5.3",

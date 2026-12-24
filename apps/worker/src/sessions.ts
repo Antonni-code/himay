@@ -36,6 +36,11 @@ export async function listenEverywhere(root: CDPSession, on: OnMessage): Promise
       quiet('Network.enable', NETWORK),
       quiet('Runtime.enable'),
       quiet('Log.enable'),
+      // Only with this does Chromium say which script made a picture, and tracking pixels are pictures.
+      // Pauses are skipped, or a page could stop its own scan with a `debugger` line.
+      quiet('Debugger.enable'),
+      quiet('Debugger.setSkipAllPauses', { skip: true }),
+      quiet('Debugger.setAsyncCallStackDepth', { maxDepth: 4 }),
       quiet('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: false }),
       ...(isPage ? [quiet('Page.enable'), quiet('Page.setLifecycleEventsEnabled', { enabled: true })] : []),
     ]);

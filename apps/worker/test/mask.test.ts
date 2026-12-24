@@ -74,6 +74,7 @@ it('describes what was sent without the values', () => {
   expect(describeSent('https://t.example/', 'a=1&mail=x%40y.example')[1]).toMatchObject({
     name: 'mail',
     kind: 'email',
+    length: 11,
   });
 });
 

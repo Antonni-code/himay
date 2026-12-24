@@ -1,3 +1,4 @@
+/* Tokens, shell and header. The meaning of each token is in DESIGN.md. */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#f6f3ec, #131210);
@@ -6,131 +7,187 @@
   --mute: light-dark(#69645a, #a19b8e);
   --line: light-dark(#d9d4c7, #34312b);
   --acc: light-dark(#2c4d96, #9db4f0);
+  --leak: light-dark(#c4261b, #ff6656);
+  --on: light-dark(#fff, #131210);
+  --sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, monospace;
 }
 * {
   box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body {
+  height: 100%;
 }
 body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font:
-    16px / 1.5 "Instrument Sans",
-    system-ui,
-    sans-serif;
+  font: 16px / 1.5 var(--sans);
 }
-main {
-  max-width: 880px;
-  margin: 0 auto;
-  padding: 24px 24px 80px;
-}
-.name {
-  margin: 0 0 12vh;
-  font-weight: 600;
-}
-h1 {
-  margin: 0 0 24px;
-  font-size: 25px;
-  font-weight: 600;
-  line-height: 1.25;
-  text-wrap: balance;
-}
-form {
-  display: flex;
-  gap: 8px;
-}
-input,
-button {
-  min-height: 48px;
+button,
+input {
   border-radius: 6px;
+  color: inherit;
   font: inherit;
 }
-input {
-  flex: 1;
-  min-width: 0;
-  padding: 0 14px;
-  border: 1px solid var(--mute);
-  background: var(--sheet);
-  color: var(--ink);
-}
-input::placeholder {
-  color: var(--mute);
-}
 button {
-  padding: 0 22px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 0;
-  background: var(--acc);
-  color: var(--bg);
-  font-weight: 600;
+  background: none;
   cursor: pointer;
 }
 button:disabled {
-  background: var(--line);
-  color: var(--ink);
+  color: var(--mute);
   cursor: default;
 }
 :focus-visible {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
 }
-.status {
-  max-width: 62ch;
-  margin: 20px 0 0;
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
 }
-.json {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--acc);
+ol,
+ul {
+  list-style: none;
 }
-table {
-  width: 100%;
-  margin-top: 24px;
-  border-collapse: collapse;
-  table-layout: fixed;
-  font:
-    13px / 1.4 "JetBrains Mono",
-    ui-monospace,
-    monospace;
-}
-th {
-  color: var(--mute);
-  font-weight: 400;
-  text-align: left;
-}
-th,
-td {
-  padding: 8px 12px 8px 0;
-  border-bottom: 1px solid var(--line);
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  clip-path: inset(50%);
 }
-th:nth-child(2) {
-  width: 24%;
+.n {
+  font: 13px / 1.5 var(--mono);
 }
-th:nth-child(n + 3) {
-  width: 12%;
+.bad {
+  color: var(--leak);
 }
-th:nth-child(n + 3),
-td:nth-child(n + 3) {
-  text-align: right;
+.app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
 }
-[data-open="true"] {
+header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 20px;
+}
+.logo {
+  padding: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+form {
+  display: flex;
+  flex: 0 1 440px;
+  border-bottom: 1.5px solid var(--ink);
+}
+form input {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-family: var(--mono);
+}
+/* The line under the field shows the focus, for the field and its button together. */
+form input:focus-visible {
+  outline: none;
+}
+form input::placeholder {
   color: var(--mute);
+  opacity: 1;
 }
-@media (max-width: 600px) {
-  .name {
-    margin-bottom: 6vh;
+form button:not(:disabled) {
+  color: var(--acc);
+  font-weight: 600;
+}
+.switch {
+  margin-left: auto;
+}
+.switch[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+/* Before the first scan the form belongs under the ball. */
+[data-phase="empty"] form {
+  position: fixed;
+  z-index: 2;
+  bottom: 44px;
+  left: 50%;
+  width: min(520px, calc(100vw - 32px));
+  translate: -50% 0;
+}
+[data-phase="empty"] form button {
+  padding: 0 24px;
+  border-radius: 0;
+  background: var(--acc);
+  color: var(--on);
+}
+[data-phase="empty"] .panel {
+  top: auto;
+  bottom: 112px;
+  left: 50%;
+  width: min(560px, calc(100vw - 32px));
+  max-height: none;
+  text-align: center;
+  translate: -50% 0;
+}
+[data-phase="empty"] .panel h1 {
+  font-size: 32px;
+}
+form:has(input:focus-visible) {
+  border-color: var(--acc);
+  box-shadow: 0 1.5px var(--acc);
+}
+/* Words arrive after the ball starts to move, not before. */
+@media (prefers-reduced-motion: no-preference) {
+  .panel,
+  .lens,
+  .time {
+    transition: opacity 240ms ease-out;
   }
-  th:nth-child(2) {
-    width: 30%;
+  .sheet {
+    transition:
+      opacity 180ms ease-out,
+      translate 180ms ease-out;
   }
-  th:nth-child(3),
-  td:nth-child(3) {
-    display: none;
+  @starting-style {
+    .panel,
+    .lens,
+    .time {
+      opacity: 0;
+    }
+    .sheet {
+      opacity: 0;
+      translate: 16px 0;
+    }
   }
-  th:nth-child(4) {
-    width: 22%;
+}
+@media (max-width: 899px) {
+  header {
+    gap: 12px;
+    padding: 6px 16px;
+  }
+  form {
+    flex: 1;
+  }
+  form button,
+  .switch {
+    padding: 0 8px;
   }
 }

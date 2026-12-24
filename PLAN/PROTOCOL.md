@@ -28,7 +28,7 @@ Shared by every agent that works on this repo. The rules in `AGENTS.md` still ap
 
 ## End of a phase
 
-Run the tests, show screenshots, and write a critique of your own work. Wait for the owner before the next phase.
+Run the tests, show screenshots, and write a critique of your own work. Merge, report to the owner, then start the next phase unless something needs their answer.
 
 ## Task file format (`PLAN/tasks/NN-task-name.md`)
 

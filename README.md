@@ -4,7 +4,7 @@ Paste a URL. See what your site is really doing.
 
 Himay opens a page once in a real browser and only watches: what loads, what it calls, what it sends and to whom. It never signs in, clicks or submits anything.
 
-**Early.** The safe scanner and its JSON report work. The map, plain-language findings, sharing, command line tool and MCP server come next.
+**Early.** The safe scanner, its JSON report and the live map work. Plain-language findings with fixes, sharing, the command line tool and the MCP server come next.
 
 ## Run it
 
@@ -34,4 +34,4 @@ By default Himay listens on your own machine only. Before you put it on a public
 
 `pnpm check` for lint, types and tests. `pnpm stack`, then `pnpm e2e`, `pnpm attack` and `pnpm bench`. Start with [AGENTS.md](AGENTS.md).
 
-MIT. `docker/seccomp.json` is Docker's default profile (Apache-2.0) with four calls added.
+MIT. The fonts are Instrument Sans and JetBrains Mono (OFL-1.1). `docker/seccomp.json` is Docker's default profile (Apache-2.0) with four calls added.
