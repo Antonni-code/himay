@@ -13,13 +13,14 @@ export function rings(
   colours: Colours,
   labels: Labels,
   tag: Tag,
+  see: (point: [number, number, number]) => [number, number, number],
 ): void {
   const find = (id: string | null) => {
     const at = id === null ? undefined : scene.at(id);
     const mark = at === undefined ? undefined : scene.marks()[at];
     if (at === undefined || !mark || mark.start > chosen.time) return null;
-    const [x, y] = scene.strands.end(scene.slotOf(at));
-    return { mark: mark as Mark, x, y, r: scene.placed()?.r[at] ?? 0 };
+    const [x, y, near] = see(scene.strands.end(scene.slotOf(at)));
+    return { mark: mark as Mark, x, y, r: (scene.placed()?.r[at] ?? 0) * near };
   };
   for (const id of [chosen.selected, chosen.focused, chosen.hover]) {
     const spot = find(id);

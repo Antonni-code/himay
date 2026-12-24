@@ -1,13 +1,28 @@
-import { createStrands } from './strands.ts';
-import { type Bundle, chance, isWhole, type Lens, type Mark, type Phase, type Placed } from './types.ts';
+import { createStrands, type Point } from './strands.ts';
+import {
+  type Box,
+  type Bundle,
+  chance,
+  isWhole,
+  type Lens,
+  type Mark,
+  type Phase,
+  type Placed,
+} from './types.ts';
 
 /** Strands the ball is made of before we know anything about the page. */
-export const RESTING = 120;
+export const RESTING = 150;
+
+/** Every owner floats at a depth of its own, so turning the map tells its bundles apart. */
+const depthOf = (mark: Mark, r: number): number =>
+  (chance(mark.owner, 8) - 0.35) * r * 1.5 + (chance(mark.id, 9) - 0.5) * r * 0.4;
 
 /** Decides where every strand should be. Says nothing about how it gets there or what it looks like. */
 export function createScene() {
   const strands = createStrands();
   const slots = new Map<string, number>();
+  /** The loose end: it runs from under the glass to the ball, and is what someone pulls who types an address. */
+  const lead = strands.add();
   const resting: number[] = [];
   const spare: number[] = [];
   let marks: Mark[] = [];
@@ -15,6 +30,7 @@ export function createScene() {
   let index = new Map<string, number>();
   /** Radius of the ball as it is now, between whole and all pulled out. */
   let ball = 0;
+  let spin = 0;
 
   const slotOf = (at: number): number => slots.get((marks[at] as Mark).id) as number;
 
@@ -25,6 +41,7 @@ export function createScene() {
   return {
     strands,
     resting,
+    lead,
     slotOf,
     marks: () => marks,
     placed: () => placed,
@@ -67,7 +84,15 @@ export function createScene() {
       }
     },
 
-    aim(time: number, phase: Phase, lens: Lens) {
+    /** Winds the ball a little further. The marks on it stay where they can be read. */
+    wind(by: number) {
+      spin += by;
+      if (!placed) return;
+      const scale = ball / placed.core.r;
+      for (const slot of resting) strands.loop(slot, String(slot), placed.core, scale, undefined, spin);
+    },
+
+    aim(time: number, phase: Phase, lens: Lens, { w, h }: Box) {
       if (!placed) return;
       const { core, x, y, bundles } = placed;
       const inside = marks.reduce((sum, mark) => sum + (mark.start > time ? 1 : 0), 0);
@@ -78,13 +103,29 @@ export function createScene() {
           : inside / Math.max(1, marks.length);
       ball = core.r + (core.ball - core.r) * share;
       const scale = ball / core.r;
-      for (const slot of resting) strands.loop(slot, String(slot), core, scale);
+      for (const slot of resting) strands.loop(slot, String(slot), core, scale, undefined, spin);
+      const [low, narrow] = [isWhole(phase), w < 900];
+      strands.thread(
+        lead,
+        [-90, narrow ? core.y + ball * 0.5 : h * (low ? 0.8 : 0.7), 0],
+        [core.x * (low ? 0.72 : 0.62), narrow ? core.y + ball * 1.1 : h * (low ? 0.97 : 0.8), 0],
+        [core.x - ball * 0.42, core.y + ball * 0.86, 0],
+      );
       const home = new Map(bundles.map((bundle) => [bundle.owner, bundle]));
       const out = (bundle: Bundle, share: number) =>
-        [core.x + (bundle.x - core.x) * share, core.y + (bundle.y - core.y) * share] as const;
+        [core.x + (bundle.x - core.x) * share, core.y + (bundle.y - core.y) * share, core.r * 0.8] as const;
+      const strandEnd = (at: number): Point => {
+        const mark = marks[at] as Mark;
+        const flat = [x[at] as number, y[at] as number] as const;
+        const [dx, dy] = [flat[0] - core.x, flat[1] - core.y];
+        // Marks of the site itself lie on the ball, the others float around it.
+        const z = mark.self ? Math.sqrt(Math.max(0, core.r ** 2 - dx * dx - dy * dy)) : depthOf(mark, core.r);
+        return [...flat, z * (mark.self ? scale : 1)];
+      };
       for (const [at, mark] of marks.entries()) {
         const slot = slotOf(at);
-        const [ex, ey] = [x[at] as number, y[at] as number];
+        const end = [x[at] as number, y[at] as number, depthOf(mark, core.r)] as const;
+        const [ex, ey] = end;
         const bundle = home.get(mark.owner);
         const parent = lens === 'calls' && mark.parent ? index.get(mark.parent) : undefined;
         const asker = parent === undefined ? undefined : marks[parent];
@@ -95,17 +136,18 @@ export function createScene() {
           const edge = ball * 0.97;
           strands.thread(
             slot,
-            [core.x + Math.cos(angle) * edge, core.y + Math.sin(angle) * edge],
+            [core.x + Math.cos(angle) * edge, core.y + Math.sin(angle) * edge, 0],
             out(bundle, 0.62),
-            [ex, ey],
+            end,
           );
         } else {
-          const [sx, sy] = [x[parent] as number, y[parent] as number];
+          const start = strandEnd(parent);
+          const [sx, sy] = start;
           const bend =
             asker?.owner === mark.owner
-              ? ([(sx + ex) / 2 + (ey - sy) * 0.35, (sy + ey) / 2 - (ex - sx) * 0.35] as const)
+              ? ([(sx + ex) / 2 + (ey - sy) * 0.35, (sy + ey) / 2 - (ex - sx) * 0.35, core.r * 0.5] as const)
               : out(bundle, 0.62);
-          strands.thread(slot, [sx, sy], bend, [ex, ey]);
+          strands.thread(slot, start, bend, end);
         }
       }
     },
