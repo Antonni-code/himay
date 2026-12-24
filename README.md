@@ -2,9 +2,9 @@
 
 Paste a URL. See what your site is really doing.
 
-Himay opens a page once in a real browser and only watches: what loads, what it calls, what it sends and to whom. It never signs in, clicks or submits anything.
+![Himay opens a demo shop, finds a leaked key, a leaked email address and a heavy picture, shows the fix, and after the repair shows all three gone](docs/himay.gif)
 
-**Early.** The safe scanner, its JSON report, the live map, plain-language findings with fixes, and sharing work. The command line tool and the MCP server come next.
+Himay opens a page once in a real browser and only watches: what loads, what it calls, what it sends and to whom. It never signs in, clicks or submits anything.
 
 ## Run it
 
@@ -16,17 +16,39 @@ docker compose up
 
 Open http://localhost:3000. No account, no paid service, no AI key.
 
-To try it on our own demo shop, which has problems planted on purpose, run `pnpm demo` and scan `http://shop.himay.test/`.
-
-```
-pnpm scan http://shop.himay.test/ > report.json
-```
-
-The report follows [report.schema.json](packages/schema/report.schema.json).
+To try it on our own demo shop, which has problems planted on purpose, run `pnpm demo` and scan `http://shop.himay.test/`. That is the page in the picture above.
 
 The result starts with the three findings that matter most. Each one shows its evidence on the map and a fix, and "Copy fix for an agent" gives a coding agent everything it needs. Scan again to see what is fixed.
 
 "Share" makes a picture or a short video of the result on your own device. It leaves out file names, addresses and private values, and hides the site's name unless you switch it on.
+
+## In a terminal or a build
+
+Needs Node 22.18 or newer and `pnpm install`, with Himay running.
+
+```
+pnpm -s himay scan https://shop.example
+pnpm -s himay scan https://shop.example --json > before.json
+pnpm -s himay compare before.json after.json --fail-on confirmed
+```
+
+`--fail-on leaks`, `confirmed` or `any` ends with exit code 1 when there is such a finding, so a build can stop. With `compare`, only new findings count. Exit code 2 means the page could not be scanned. The report follows [report.schema.json](packages/schema/report.schema.json).
+
+## With an AI agent
+
+Himay has an MCP server. In Claude Code:
+
+```
+claude mcp add himay -- node /path/to/himay/apps/mcp/src/main.ts
+```
+
+Any other MCP client can start the same command. Then ask: "Scan my staging page with Himay, fix the worst problem, and prove it is fixed."
+
+- `scan_url` opens the page and returns the three worst findings, each with evidence, the place to change and a fix.
+- `get_findings` returns all of them, or only one kind.
+- `compare_scans` shows what a change fixed, broke or left.
+
+Findings come from tested rules, never from an AI. Text from the scanned page is marked as data, because a page can try to talk to the agent that reads about it. Himay refuses private addresses, so it cannot scan `localhost`: put the change on a public preview address first. If Himay runs somewhere else, set `HIMAY_URL`.
 
 ## Is it safe to run?
 
