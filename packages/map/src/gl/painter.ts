@@ -12,7 +12,7 @@ export type Frame = {
   clock: number;
   threads: { data: Float32Array; count: number };
   beads: { data: Float32Array; count: number };
-  /** Middle and half size of every pane, then its corner, accent, clearness and presence. */
+  /** Middle and half size of every pane, then its corner, accent and presence. */
   panes: { shape: Float32Array; stuff: Float32Array; count: number };
   pointer: readonly [number, number];
   tones: { paper: Rgb; pane: Rgb; accent: Rgb; dark: boolean };

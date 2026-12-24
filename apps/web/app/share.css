@@ -4,8 +4,12 @@
   width: fit-content;
   margin: 14px 0;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--line);
+}
+.shapes button {
+  border-radius: 22px;
 }
 .shapes [aria-pressed="true"] {
   background: var(--acc);
@@ -15,7 +19,7 @@
   display: block;
   max-width: 100%;
   height: min(46vh, 440px);
-  border: 1px solid var(--line);
+  border-radius: 14px;
 }
 .named {
   display: flex;

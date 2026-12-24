@@ -17,6 +17,10 @@
 [data-flat="true"] .deep {
   display: none;
 }
+/* Behind the list the map is only a blur. Its names would lie on top of the words. */
+[data-list="true"] .flat {
+  visibility: hidden;
+}
 .panel {
   position: absolute;
   z-index: 2;
@@ -166,7 +170,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .lens:has([aria-pressed="true"]) .drop {
     transition:
-      transform 460ms var(--flow),
+      transform 320ms var(--flow),
       background 200ms ease,
       opacity 120ms ease;
   }

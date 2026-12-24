@@ -9,7 +9,7 @@ export type Look = {
   lens: Lens;
   /** Marks to bring forward. Null means nothing is singled out. */
   hot: Set<string> | null;
-  /** How visible the strands of the untouched ball are, from 0 to 1. */
+  /** How present the strands of the untouched ball are, from 0 to 1. */
   rest: number;
   /** Seconds, for the dots that travel along red threads. Null when nothing may travel. */
   clock: number | null;
@@ -56,7 +56,7 @@ export function draw(
   };
   // The ball grows paler as it is used up.
   const left = whole ? 1 : resting.length / RESTING;
-  line(resting, c.ink, (0.16 + 0.18 * left) * look.rest, 0.7 + 0.2 * left);
+  line(resting, c.yarn, (0.24 + 0.22 * left) * Math.max(0.6, look.rest), 0.8 + 0.3 * left);
   if (whole || !scene.placed()) return;
 
   const groups: Record<keyof typeof LINES, number[]> = { inside: [], dim: [], self: [], out: [], hot: [] };

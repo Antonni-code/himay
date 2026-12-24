@@ -12,14 +12,14 @@ import {
 import { forSharing } from '@himay/rules';
 import type { Report } from '@himay/schema';
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
-import { colours, solver } from './canvas.ts';
+import { colours, solver, wish } from './canvas.ts';
 
 /** One drawing surface for every film: browsers allow only a few, and the map on the page needs its own. */
 let surface: HTMLCanvasElement | undefined;
 const deep = () => {
-  if (new URLSearchParams(location.search).get('draw') === 'flat') return {};
+  if (wish === 'flat') return {};
   surface ??= document.createElement('canvas');
-  return { deep: surface };
+  return { deep: surface, fixed: wish === 'full' };
 };
 
 export type Making =

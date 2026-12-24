@@ -16,6 +16,8 @@ type Options = {
   solve: (input: LayoutInput) => Promise<Placed>;
   /** A second canvas to draw the thread on in space. Without it the film is drawn flat. */
   deep?: HTMLCanvasElement;
+  /** Draws in space however long it takes. */
+  fixed?: boolean;
 };
 
 /** Seconds of the whole ball at the start, and of the findings at the end. */
@@ -30,7 +32,7 @@ const SLOW = 160;
  */
 export async function createFilm(
   canvas: HTMLCanvasElement,
-  { shape, marks, story, colours, solve, deep }: Options,
+  { shape, marks, story, colours, solve, deep, fixed }: Options,
 ) {
   const { w, h } = SHAPES[shape];
   canvas.width = w * SCALE;
@@ -86,7 +88,7 @@ export async function createFilm(
     text.draw(words(Math.max(0, time)), seen, told);
   };
   paint(true, 0);
-  if (depth) {
+  if (depth && !fixed) {
     // Reading a pixel back waits until the graphics card is really done.
     g.getImageData(0, 0, 1, 1);
     const began = performance.now();

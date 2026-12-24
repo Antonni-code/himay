@@ -1,5 +1,11 @@
 import type { Box, Colours, LayoutInput, Phase } from '@himay/map';
 
+/**
+ * For tests and films, which have no graphics card: ?draw=full draws in space however slow, ?draw=flat never does. Read
+ * once, because the address changes when a scan starts.
+ */
+export const wish = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('draw');
+
 export const WIDE = 900;
 const ROOMY = 1240;
 /** Sizes of what floats over the map, as in the style sheets. */

@@ -112,6 +112,12 @@
 [data-open="true"] .list {
   right: calc(var(--gap) * 2 + 404px);
 }
+@media (min-width: 900px) and (max-width: 1239px) {
+  [data-open="true"] .list {
+    right: var(--gap);
+    left: calc(var(--gap) * 2 + 404px);
+  }
+}
 [data-list="true"] :is(.lens, .panel) {
   display: none;
 }

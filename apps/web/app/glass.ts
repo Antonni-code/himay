@@ -1,18 +1,12 @@
-import type { Pane, Rect } from '@himay/map';
+import type { Away, Pane, Rect } from '@himay/map';
 
 /** Where an element will be once its own motion is over. */
 const rect = (element: HTMLElement): Rect => {
   const { x, y, width, height } = element.getBoundingClientRect();
   const { offsetWidth: w, offsetHeight: h } = element;
-  let [dx, dy] = [0, 0];
-  for (const moving of new Set([element, element.closest('form') ?? element])) {
-    const { transform } = getComputedStyle(moving);
-    if (transform === 'none') continue;
-    const { m41, m42 } = new DOMMatrixReadOnly(transform);
-    dx += m41;
-    dy += m42;
-  }
-  return { x: x + (width - w) / 2 - dx, y: y + (height - h) / 2 - dy, w, h };
+  const { transform } = getComputedStyle(element);
+  const { m41, m42 } = new DOMMatrixReadOnly(transform === 'none' ? '' : transform);
+  return { x: x + (width - w) / 2 - m41, y: y + (height - h) / 2 - m42, w, h };
 };
 
 /**
@@ -21,6 +15,8 @@ const rect = (element: HTMLElement): Rect => {
  */
 export function watchGlass(app: HTMLElement, tell: (panes: Pane[]) => void): () => void {
   let from: Rect | undefined;
+  /** A pane under a finger gives way a little. */
+  let held: Element | null = null;
   let queued = 0;
   const collect = () => {
     queued = 0;
@@ -30,7 +26,9 @@ export function watchGlass(app: HTMLElement, tell: (panes: Pane[]) => void): () 
       if (!w || !h) continue;
       const round = Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
       const accent = element.matches('.go:not(:disabled)') ? 1 : 0;
-      panes.push({ id: element.dataset.glass as string, x, y, w, h, round, accent, from });
+      const give = element === held ? 3 : 0;
+      const place = { x: x + give, y: y + give, w: w - give * 2, h: h - give * 2 };
+      panes.push({ id: element.dataset.glass as string, ...place, round, accent, from });
     }
     tell(panes);
   };
@@ -57,7 +55,18 @@ export function watchGlass(app: HTMLElement, tell: (panes: Pane[]) => void): () 
     attributes: true,
     attributeFilter: ['data-phase', 'disabled'],
   });
+  const press = ({ target }: PointerEvent) => {
+    held = target instanceof Element ? target.closest('button[data-glass]:not(:disabled)') : null;
+    if (held) soon();
+  };
+  const release = () => {
+    if (held) soon();
+    held = null;
+  };
   app.addEventListener('click', pressed, true);
+  app.addEventListener('pointerdown', press);
+  addEventListener('pointerup', release);
+  addEventListener('pointercancel', release);
   addEventListener('resize', soon);
   watch();
   return () => {
@@ -65,19 +74,33 @@ export function watchGlass(app: HTMLElement, tell: (panes: Pane[]) => void): () 
     sizes.disconnect();
     cancelAnimationFrame(queued);
     app.removeEventListener('click', pressed, true);
+    app.removeEventListener('pointerdown', press);
+    removeEventListener('pointerup', release);
+    removeEventListener('pointercancel', release);
     removeEventListener('resize', soon);
   };
 }
 
-/** An element that changes place glides there with the glass under it. */
-export function glide(element: HTMLElement, before: DOMRect): void {
+/** Puts the words of the address on the glass that carries them. The field holds on to its left, the button to its middle. */
+export function carry(app: HTMLElement, away: Map<string, Away>): void {
+  for (const pane of app.querySelectorAll<HTMLElement>('form [data-glass]')) {
+    const way = away.get(pane.dataset.glass as string);
+    const [x, y] = (pane.matches('button') ? way?.middle : way?.corner) ?? [0, 0];
+    const next = way ? `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` : '';
+    if (pane.style.transform !== next) pane.style.transform = next;
+  }
+}
+
+/** An element that changes place starts from where it was. `drawn` when the view moves it on from there. */
+export function glide(element: HTMLElement, before: DOMRect, drawn: boolean): void {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const now = element.getBoundingClientRect();
   const [dx, dy] = [before.left - now.left, before.top - now.top];
   if (Math.hypot(dx, dy) < 2) return;
-  const easing = getComputedStyle(element).getPropertyValue('--flow');
-  element.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
-    duration: 560,
-    easing,
-  });
+  const transform = `translate(${dx}px, ${dy}px)`;
+  if (drawn) element.style.transform = transform;
+  else {
+    const easing = getComputedStyle(element).getPropertyValue('--flow');
+    element.animate([{ transform }, { transform: 'none' }], { duration: 560, easing });
+  }
 }
