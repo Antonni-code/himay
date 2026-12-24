@@ -27,7 +27,7 @@ AI explanations, sharing, CLI and MCP.
 - [x] 2. `packages/rules`: rules, verdict, comparison. Verify: `pnpm check`
 - [x] 3. Verdict, finding details, lenses and red threads on the scan page. Verify: `pnpm e2e`
 - [x] 4. Scan again, before and after. Verify: `pnpm e2e`
-- [ ] 5. Real pages, critique. Verify: everything once
+- [x] 5. Real pages, critique. Verify: everything once
 
 ## Decisions
 
