@@ -39,6 +39,8 @@ const quiet = ({ type, method, fromCache, redirectTo }: Request) =>
   fromCache ||
   redirectTo !== null;
 
+const isData = (request?: Request) => /^(?:Fetch|XHR)$/.test(request?.type ?? '');
+
 export const repeatedRequest: Rule = ({ requests }) =>
   [
     ...group(
@@ -48,7 +50,7 @@ export const repeatedRequest: Rule = ({ requests }) =>
   ]
     // Values are masked, so two addresses that look the same may have asked for different things.
     .map((list) => ({ list, sure: !/=\{|\/\{/.test(list[0]?.url ?? '') }))
-    .filter(({ list, sure }) => list.length > (sure ? 1 : 3))
+    .filter(({ list, sure }) => (sure ? list.length > 1 : list.length > 3 && isData(list[0])))
     .map(({ list, sure }) => {
       const [first] = list as [Request];
       return finding({

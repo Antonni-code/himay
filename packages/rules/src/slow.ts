@@ -1,6 +1,6 @@
 import type { Request } from '@himay/schema';
 import { count, time } from '@himay/schema/words';
-import { clamp, finding, names, type Rule, src } from './page.ts';
+import { called, clamp, finding, names, type Rule, src } from './page.ts';
 
 /** Files in the head that keep the screen empty. */
 export const blankScreen: Rule = ({ requests, vitals, arrived, byId }) => {
@@ -81,7 +81,7 @@ export const lateMainPicture: Rule = ({ vitals, byId, pictures, arrived }) => {
       impact: 0.3 + 0.6 * clamp((lcp - 1000) / 4000),
       lens: 'slow',
       title: `The main picture takes ${time(lcp)} to appear.`,
-      detail: `${name} is the largest thing on the first screen. ${why}`,
+      detail: `${called(request.url)} is the largest thing on the first screen. ${why}`,
       requests: [request.id],
       evidence: [
         [request, 'vitals.lcp', lcp],

@@ -46,16 +46,6 @@ main {
   overflow-wrap: anywhere;
   margin: 18px 0 6px;
 }
-.act {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-top: 10px;
-  padding: 0;
-  color: var(--acc);
-  font-weight: 600;
-  text-underline-offset: 4px;
-}
 .stat {
   display: grid;
   gap: 4px;
