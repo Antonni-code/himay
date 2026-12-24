@@ -25,7 +25,7 @@ export function describeRequest(
     initiatorKind: 'other',
     owner: ownerOf(url.hostname, site, null),
     priority: params.request?.initialPriority ?? null,
-    renderBlocking: /^(?:Blocking|InBodyParserBlocking)$/.test(params.renderBlockingBehavior ?? ''),
+    renderBlocking: params.renderBlockingBehavior === 'Blocking',
     status: null,
     protocol: null,
     fromCache: false,
