@@ -1,9 +1,9 @@
 import type { Cookie, Picture, StorageItem, Vitals } from '@himay/schema';
-import type { BrowserContext } from 'playwright-core';
 import { maskText } from './mask.ts';
 import { siteOf } from './owner.ts';
 import type { Recorder } from './recorder.ts';
 import type { Message, Send } from './sessions.ts';
+import type { Tab } from './tab.ts';
 
 /** Runs in a world of its own, so the page can neither see it nor lie to it. Reads what the browser kept. */
 const PROBE = `new Promise((done) => {
@@ -99,8 +99,8 @@ export async function measure(
   };
 }
 
-export async function readCookies(context: BrowserContext, site: string): Promise<Cookie[]> {
-  const cookies = (await inTime(context.cookies(), 1500)) ?? [];
+export async function readCookies(tab: Tab, site: string): Promise<Cookie[]> {
+  const cookies = (await inTime(tab.cookies(), 1500)) ?? [];
   const now = Date.now() / 1000;
   return cookies.slice(0, 500).map((cookie) => ({
     name: maskText(cookie.name, 120),

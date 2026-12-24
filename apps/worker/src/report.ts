@@ -65,7 +65,7 @@ export function assemble(parts: Parts): Report {
       viewport: parts.viewport,
       country: process.env.HIMAY_COUNTRY || null,
       consent: 'none given',
-      http3: false,
+      http3: requests.some(({ protocol }) => protocol === 'h3'),
       serviceWorkers: 'blocked',
       durationMs: parts.durationMs,
     },

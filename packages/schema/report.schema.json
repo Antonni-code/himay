@@ -98,8 +98,7 @@
           "const": "none given"
         },
         "http3": {
-          "type": "boolean",
-          "const": false
+          "type": "boolean"
         },
         "serviceWorkers": {
           "type": "string",

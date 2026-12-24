@@ -1,43 +1,14 @@
-import type { FailureReason, Report } from '@himay/schema';
-import { SCHEMA } from '@himay/schema';
+import type { Report } from '@himay/schema';
 import { addEvents, type Db, finishScan, openDb, QUEUE, type ScanJob, startScan, sweep } from '@himay/store';
 import { type Gate, openGate } from './egress.ts';
 import { createBatch } from './events.ts';
+import { failed } from './job.ts';
 import { maskUrl } from './mask.ts';
+import { openTab } from './open-tab.ts';
 import { takeBrowser } from './pool.ts';
 import { MAX_BYTES, SOFT_MS, scan } from './scan.ts';
 
 const HARD_MS = 30_000;
-
-const failed = ({ id, url }: ScanJob, failure: FailureReason): Report => ({
-  schema: SCHEMA,
-  id,
-  url: maskUrl(url),
-  finalUrl: null,
-  scannedAt: new Date().toISOString(),
-  status: 'failed',
-  limits: [],
-  failure,
-  conditions: {
-    lab: true,
-    browser: 'none',
-    viewport: [0, 0],
-    country: null,
-    consent: 'none given',
-    http3: false,
-    serviceWorkers: 'blocked',
-    durationMs: 0,
-  },
-  vitals: null,
-  requests: [],
-  facts: [],
-  cookies: [],
-  storage: [],
-  consoleErrors: [],
-  contacts: [],
-  pictures: [],
-  findings: [],
-});
 
 async function work(db: Db, job: ScanJob): Promise<void> {
   const events = createBatch((from, list) => addEvents(db, job.id, from, list));
@@ -53,7 +24,8 @@ async function work(db: Db, job: ScanJob): Promise<void> {
       const late = new Promise<never>((_, fail) => {
         timer = setTimeout(() => fail(new Error('hard stop')), HARD_MS);
       });
-      const run = scan({ ...job, browser: `ws://${browser.address}:9222/`, emit: events.add, gate });
+      const open = () => openTab(`ws://${browser.address}:9222/`);
+      const run = scan({ ...job, open, emit: events.add, gate });
       run.catch(() => {});
       report = await Promise.race([run, late]);
     } finally {
