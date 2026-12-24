@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Contact, Cookie, Fact, Request, StorageItem, Vitals } from './recording.ts';
+import { Contact, Cookie, Fact, Picture, Request, StorageItem, Vitals } from './recording.ts';
 
 export const SCHEMA = 'himay.report/1';
 
@@ -19,22 +19,31 @@ export const FailureReason = z.enum([
 
 export const Finding = z.object({
   rule: z.string(),
+  /** The same problem on the same file keeps this after a new build, so two scans can be compared. */
   fingerprint: z.string(),
   certainty: z.enum(['confirmed', 'possible']),
   impact: z.number().min(0).max(1),
   lens: z.enum(['slow', 'calls', 'leaks']),
   title: z.string(),
   detail: z.string(),
+  /** Every request it is about, the most telling one first. */
+  requests: z.array(z.string()).min(1),
   evidence: z
     .array(
       z.object({
         request: z.string(),
         field: z.string(),
-        value: z.union([z.string(), z.number(), z.boolean()]),
+        value: z.union([z.string(), z.number(), z.boolean(), z.null()]),
       }),
     )
-    .min(1),
-  fix: z.object({ summary: z.string(), code: z.string().nullable() }),
+    .min(1)
+    .max(40),
+  fix: z.object({
+    summary: z.string(),
+    /** What to change: a selector, a file, a header or a service. */
+    target: z.string(),
+    code: z.string().nullable(),
+  }),
   verify: z.string(),
 });
 
@@ -66,7 +75,8 @@ export const Report = z.object({
   storage: z.array(StorageItem),
   consoleErrors: z.array(z.string().max(300)).max(50),
   contacts: z.array(Contact),
-  /** Empty until rules land in phase 3. */
+  pictures: z.array(Picture),
+  /** Worst first. */
   findings: z.array(Finding),
 });
 
