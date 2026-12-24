@@ -36,6 +36,8 @@ export function createScene() {
       for (const slot of slots.values()) spare.push(slot);
       slots.clear();
       marks = [];
+      // The ball stays where it was. What was around it belongs to the page before.
+      if (placed) placed = { ...placed, ids: [], bundles: [] };
       index = new Map();
       fill();
     },
