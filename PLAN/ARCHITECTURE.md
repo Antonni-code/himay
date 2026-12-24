@@ -55,7 +55,6 @@ Details that are easy to miss:
 - `scans`: id (random, 128 bits), address, status, limits hit, who may read it, expiry.
 - `scan_events`: scan, sequence, event. Deleted once the report exists.
 - `reports`: scan, schema version, JSON.
-- `shares`: random link, what was redacted, expiry.
 
 Report, shortened. The full JSON Schema is generated from `packages/schema` and versioned.
 
@@ -121,7 +120,14 @@ The list view reads the same store as the map, so both always agree.
 
 ## Sharing
 
-Pictures (1080 × 1350) and video (1080 × 1920) are drawn in the visitor's browser by the same map code, stepped frame by frame, and encoded with WebCodecs and Mediabunny (MPL-2.0, usable from MIT). Where a browser cannot encode video, the worker renders it. Shared versions hide paths, parameters and finding values. Hiding the site's name is one switch.
+A picture (1080 × 1350) and a video (1080 × 1920, 30 frames a second), drawn in the visitor's browser by the same code as the map. Nothing is uploaded.
+
+- `forSharing()` in `packages/rules` decides what may be said. Each rule has public words of its own, without file, address, field or place. A rule without them is left out, so a new rule stays silent until someone wrote them.
+- The site's name is hidden until the person switches it on. Until then, services known only by their address become "Service 1", because such an address often holds the site's name.
+- `createFilm()` in `packages/map` tells the load by a clock of its own, frame after frame, so a slow computer makes the same video as a fast one. The picture is its last frame.
+- WebCodecs encodes and Mediabunny (MPL-2.0) writes the file: H.264 in MP4 where the browser may, else WebM. A browser that cannot encode says so and keeps the picture.
+
+There are no public links to a report yet. Himay runs on the person's own machine first, where a link leads nowhere.
 
 ## Agents
 

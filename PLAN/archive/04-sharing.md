@@ -23,10 +23,10 @@ Public links to a report: Himay runs on the person's own machine first, where a 
 
 ## Steps
 
-- [ ] 1. `forSharing()`: what may be said. Verify: `pnpm check`
-- [ ] 2. The film: ball, clock, threads, findings, as a pure drawing over time. Verify: `pnpm check`
-- [ ] 3. Share sheet with preview, picture and video. Verify: `pnpm e2e`
-- [ ] 4. Real pages, critique. Verify: everything once
+- [x] 1. `forSharing()`: what may be said. Verify: `pnpm check`
+- [x] 2. The film: ball, clock, threads, findings, as a pure drawing over time. Verify: `pnpm check`
+- [x] 3. Share sheet with preview, picture and video. Verify: `pnpm e2e`
+- [x] 4. Real pages, critique. Verify: everything once
 
 ## Decisions
 

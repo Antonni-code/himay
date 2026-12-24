@@ -42,6 +42,10 @@ From 900 px wide the map fills the window: words on the left (340 px), details o
 
 Keys on the map: left and right between requests, up and down between owners, Enter opens, Space replays, 1 to 3 change the lens. Escape goes back one step.
 
+## Shared pictures and videos
+
+Same tokens, theme of the person who shares. One headline (29 px at 432 px wide), the map, at most two more findings, the numbers, the name. In a video the clock stands where the headline will be, and nothing to read sits where apps lay their buttons.
+
 ## States
 
 Empty, scanning, result, partial, refused, failed. In refused and failed the object stays whole, because nothing was taken apart. Partial counts only what the scan saw.
