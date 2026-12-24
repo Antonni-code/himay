@@ -1,0 +1,12 @@
+{
+  "name": "@himay/worker",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@himay/schema": "workspace:*",
+    "@himay/store": "workspace:*",
+    "playwright-core": "1.66.1",
+    "third-party-web": "0.30.0",
+    "tldts": "7.6.10"
+  }
+}

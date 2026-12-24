@@ -1,0 +1,8 @@
+{
+  "name": "@himay/egress",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@himay/address": "workspace:*"
+  }
+}

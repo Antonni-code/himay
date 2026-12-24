@@ -1,0 +1,8 @@
+{
+  "name": "@himay/attack",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@himay/schema": "workspace:*"
+  }
+}
