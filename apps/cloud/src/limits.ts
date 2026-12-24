@@ -13,14 +13,20 @@ export const GUARDRAILS = {
 
 /**
  * The same rule once more, inside the browser, redirects included. Chromium spells every address in numbers so that
- * it starts with a digit or a bracket, so only few other requests stop here for a look. WebSockets do not.
+ * it starts with a digit or a bracket, and a user name can hide it. Whole pages stop here too, for a look at where
+ * their name leads. Everything else passes untouched, or it would make the site look slow. WebSockets never stop.
  */
-export const LOOK_AT = [...'0123456789[', ...PRIVATE].flatMap((start) =>
-  ['http', 'https'].map((scheme) => ({ urlPattern: `${scheme}://${start}*` })),
-);
+export const LOOK_AT = [
+  ...[...'0123456789[', '*@', ...PRIVATE].flatMap((start) =>
+    ['http', 'https'].map((scheme) => ({ urlPattern: `${scheme}://${start}*` })),
+  ),
+  { urlPattern: '*', resourceType: 'Document' },
+];
 export function mayOpen(url: string): boolean {
-  const host = new URL(url).hostname.replace(/\.$/, '');
-  return isName(host) && !PRIVATE.some((name) => host === name || host.endsWith(name.replace(/^\*/, '')));
+  const { hostname, username, password } = new URL(url);
+  const host = hostname.replace(/\.$/, '');
+  if (username || password || !isName(host)) return false;
+  return !PRIVATE.some((name) => host === name || host.endsWith(name.replace(/^\*/, '')));
 }
 /** Every name ends with a letter. An address in numbers never does. */
 export const isName = (host: string): boolean => /[a-z]\.?$/.test(host);

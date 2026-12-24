@@ -1,6 +1,7 @@
 import type { Message } from '../../worker/src/sessions.ts';
 import { type BrowserCookie, type Tab, userAgent, VIEWPORT } from '../../worker/src/tab.ts';
 import { createLine } from './cdp.ts';
+import type { Ledger } from './gate.ts';
 import { GUARDRAILS, LOOK_AT, mayOpen } from './limits.ts';
 
 const NO_SERVICE_WORKERS = `if (navigator.serviceWorker) navigator.serviceWorker.register = () => Promise.reject(new Error('blocked'))`;
@@ -11,7 +12,7 @@ const BROWSERS = 'https://browser.run/v1/devtools/browser';
  * A browser of Cloudflare's for one scan, closed again whatever happens: an open one eats the day's minutes. This
  * asks the way Cloudflare's own Puppeteer does, because the local simulator does not know `launch()` yet.
  */
-export async function openCloudTab(browsers: BrowserRun): Promise<Tab> {
+export async function openCloudTab(browsers: BrowserRun, leadsOut: Ledger['leadsOut']): Promise<Tab> {
   const answer = await browsers.fetch(`${BROWSERS}?keep_alive=10000`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -30,14 +31,18 @@ export async function openCloudTab(browsers: BrowserRun): Promise<Tab> {
     });
     if (!webSocket) throw new Error('no line to the browser');
     webSocket.accept();
-    return await prepare(createLine(webSocket), giveBack);
+    return await prepare(createLine(webSocket), giveBack, leadsOut);
   } catch (error) {
     await giveBack();
     throw error;
   }
 }
 
-async function prepare(line: ReturnType<typeof createLine>, giveBack: () => Promise<void>): Promise<Tab> {
+async function prepare(
+  line: ReturnType<typeof createLine>,
+  giveBack: () => Promise<void>,
+  leadsOut: Ledger['leadsOut'],
+): Promise<Tab> {
   const { root } = line;
   const version = String((await root.send('Browser.getVersion')).product).replace(/^.*\//, '');
   const { browserContextId } = await root.send('Target.createBrowserContext');
@@ -50,7 +55,11 @@ async function prepare(line: ReturnType<typeof createLine>, giveBack: () => Prom
     crashed = true;
   };
   root.on('Target.targetCreated', ({ targetInfo }: Message) => {
-    if (targetInfo.type === 'page' && targetInfo.openerId)
+    if (
+      targetInfo.type === 'page' &&
+      targetInfo.browserContextId === browserContextId &&
+      targetInfo.targetId !== targetId
+    )
       void root.send('Target.closeTarget', { targetId: targetInfo.targetId }).catch(() => {});
   });
   root.on('Target.targetCrashed', (params) => params.targetId === targetId && lose());
@@ -59,11 +68,15 @@ async function prepare(line: ReturnType<typeof createLine>, giveBack: () => Prom
   session.on('Page.javascriptDialogOpening', () => {
     void session.send('Page.handleJavaScriptDialog', { accept: false }).catch(() => {});
   });
-  root.on('Fetch.requestPaused', ({ requestId, request }: Message) => {
-    const [method, more] = mayOpen(request.url)
+  root.on('Fetch.requestPaused', async ({ requestId, request, resourceType, frameId }: Message) => {
+    const { hostname } = new URL(request.url);
+    const fine =
+      mayOpen(request.url) &&
+      (resourceType !== 'Document' || (await leadsOut(hostname.replace(/\.$/, ''), frameId === targetId)));
+    const [method, more] = fine
       ? ['Fetch.continueRequest', {}]
       : ['Fetch.failRequest', { errorReason: 'BlockedByClient' }];
-    void root.send(method, { requestId, ...more }).catch(() => {});
+    await root.send(method, { requestId, ...more }).catch(() => {});
   });
   await Promise.all([
     // On the browser and not on the page, so workers and popups cannot get around it.
