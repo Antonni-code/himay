@@ -22,7 +22,7 @@ Never use red for errors, slow requests or destructive buttons. A possible leak 
 
 ## Type
 
-Sans for sentences, mono for measured values. Headline finding 25 px, other findings 19 px, body 15 to 16 px, nothing under 13 px.
+Sans for sentences, mono for measured values. Page heading and headline finding 25 px, other findings 19 px, body 15 to 16 px, nothing under 13 px.
 
 ## Words
 
@@ -32,12 +32,19 @@ Findings are sentences a shop owner understands: "The main picture takes 2.8 s t
 
 - A request leaves the object at the moment it started. An empty mark is still loading, a filled one has arrived.
 - A dot travels along a red thread in the direction the data goes.
+- Past 300 requests, the small ones of one owner share a mark with a ring in it, so it does not pass for one heavy file.
 - Springs, one stiffness family. With reduced motion everything appears in place and nothing travels.
 - Drawing stops when nothing moves.
 
+## Layout
+
+From 900 px wide the map fills the window: words on the left (340 px), details on the right (380 px), lenses and time below. Under that everything stacks and the details come up from the bottom, 58% high at most.
+
+Keys on the map: left and right between requests, up and down between owners, Enter opens, Space replays, 1 to 3 change the lens. Escape goes back one step.
+
 ## States
 
-Empty, scanning, result, partial, blocked, failed. In blocked and failed the object stays whole, because nothing was taken apart. Partial counts only what the scan saw.
+Empty, scanning, result, partial, refused, failed. In refused and failed the object stays whole, because nothing was taken apart. Partial counts only what the scan saw.
 
 ## Never
 

@@ -111,7 +111,7 @@ A rule is `(recording) => Finding[]`: no network, clock or randomness, so the sa
 
 ## Map
 
-Layout is worked out in a web worker with d3-force from a fixed starting order, so the same report always looks the same. The main thread only runs springs and draws. In the prototypes 304 requests took about 2 ms of drawing work a frame, 6 ms at worst, so Canvas 2D is enough and WebGL is not needed. Phone hardware is still untested. Past 300 marks, small requests from one owner merge into one mark that opens on click.
+Layout is worked out in a web worker with d3-force from a fixed starting order, so the same report always looks the same. The main thread only runs springs and draws. 300 requests take about 1 ms of drawing work a frame, 5 to 7 ms at the 99th percentile, so Canvas 2D is enough and WebGL is not needed. Phone hardware is still untested. Past 300 marks, small requests from one owner merge into one mark that opens on click.
 
 The list view reads the same store as the map, so both always agree.
 
