@@ -43,6 +43,7 @@ main {
   color: var(--mute);
 }
 .panel .note {
+  overflow-wrap: anywhere;
   margin: 18px 0 6px;
 }
 .act {

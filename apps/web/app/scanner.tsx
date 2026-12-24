@@ -51,7 +51,7 @@ export function Scanner() {
   );
   const close = useCallback(() => {
     setChoice((old) => ({ ...old, selected: null }));
-    if (before.current instanceof HTMLElement) before.current.focus({ preventScroll: true });
+    if (before.current instanceof HTMLElement) before.current.focus();
   }, []);
   const owner = useCallback(
     (name: string) =>

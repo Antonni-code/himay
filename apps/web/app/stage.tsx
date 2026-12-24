@@ -86,6 +86,8 @@ export function Stage(props: Props) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the panels that cover the canvas come and go with these
   useEffect(() => {
     if (view.current && canvas.current) fit(view.current, canvas.current, known.current);
+    // On a phone the words are below the map, so what was picked there would light up out of sight.
+    if (open && canvas.current?.offsetParent) scrollTo(0, 0);
   }, [phase, open]);
   useEffect(() => view.current?.setState({ phase, time, lens }), [phase, time, lens]);
   useEffect(() => view.current?.setState({ hot, selected, focused }), [hot, selected, focused]);

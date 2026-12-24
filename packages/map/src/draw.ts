@@ -1,5 +1,5 @@
 import type { Labels } from './labels.ts';
-import type { Scene } from './scene.ts';
+import { RESTING, type Scene } from './scene.ts';
 import { type Colours, isWhole, type Lens, type Mark, type Phase } from './types.ts';
 import { size } from './words.ts';
 
@@ -43,7 +43,9 @@ export function draw(
     g.stroke();
     g.globalAlpha = 1;
   };
-  line(resting, c.ink, (whole ? 0.34 : 0.16) * look.rest, whole ? 0.9 : 0.7);
+  // The ball grows paler as it is used up.
+  const left = whole ? 1 : resting.length / RESTING;
+  line(resting, c.ink, (0.16 + 0.18 * left) * look.rest, 0.7 + 0.2 * left);
   if (whole || !scene.placed()) return;
 
   const groups: Record<keyof typeof LINES, number[]> = { inside: [], dim: [], self: [], out: [], hot: [] };
