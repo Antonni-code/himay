@@ -41,7 +41,7 @@ export function useFilm(
       requests: shared.requests,
       bytes: size(shared.bytes),
       services: shared.services,
-      note: shared.cut ? 'Lab value, cut off early' : 'Lab value, one load',
+      note: shared.cut ? 'Measured in a lab, cut off early' : 'Measured once, in a lab',
     };
     return { story, marks: toMarks(list) };
   }, [report, items, named]);
