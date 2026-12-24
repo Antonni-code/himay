@@ -1,15 +1,24 @@
 /* One request in detail and the list view. */
 .sheet {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 64px;
-  width: 380px;
-  padding: 8px 24px 28px;
+  z-index: 2;
+  top: calc(var(--gap) + 52px + 14px);
+  right: var(--gap);
+  width: 404px;
+  max-height: calc(100% - var(--gap) * 2 - 52px - 14px - 76px - 14px);
+  padding: 8px 26px 26px;
   overflow: auto;
-  border-left: 1px solid var(--line);
-  background: var(--sheet);
   scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+@media (min-width: 900px) and (max-width: 1239px) {
+  .sheet {
+    right: auto;
+    left: var(--gap);
+  }
+  [data-open="true"] .panel {
+    display: none;
+  }
 }
 .sheet:focus {
   outline: none;
@@ -37,9 +46,12 @@
 }
 .sheet h2 {
   overflow-wrap: anywhere;
-  font-size: 21px;
-  font-weight: 600;
-  line-height: 1.2;
+  font-size: 27px;
+  font-stretch: 104%;
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
 }
 .sheet h3 {
   margin: 20px 0 4px;
@@ -88,13 +100,17 @@
 }
 .list {
   position: absolute;
-  inset: 0 0 64px;
-  padding: 8px 20px 40px;
+  z-index: 2;
+  top: calc(var(--gap) + 52px + 14px);
+  right: var(--gap);
+  bottom: calc(var(--gap) + 76px + 14px);
+  left: var(--gap);
+  padding: 8px 28px 32px;
   overflow: auto;
-  background: var(--bg);
+  scrollbar-width: thin;
 }
 [data-open="true"] .list {
-  right: 380px;
+  right: calc(var(--gap) * 2 + 404px);
 }
 [data-list="true"] :is(.lens, .panel) {
   display: none;

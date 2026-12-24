@@ -1,65 +1,156 @@
-/* Below 900 px everything stacks: map, time, lenses, words. The details come up from the bottom. */
+/* Below 900 px the map fills the screen and the words scroll over it on glass. Details come up from the bottom. */
 @media (max-width: 899px) {
+  :root {
+    --gap: 10px;
+  }
+  header {
+    display: none;
+  }
+  form {
+    height: 48px;
+  }
+  form,
+  [data-phase="empty"] form {
+    left: var(--gap);
+    width: calc(100vw - var(--gap) * 2);
+  }
+  .panel h1 {
+    font-size: 16px;
+  }
+  .go {
+    min-width: 76px;
+    padding: 0 16px;
+  }
+  [data-phase="empty"] header {
+    display: flex;
+    left: 14px;
+  }
+  [data-phase="empty"] form {
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    height: 60px;
+  }
+  [data-phase="empty"] .field input {
+    padding: 0 22px;
+    font-size: 17px;
+  }
+  [data-phase="empty"] .go {
+    min-width: 88px;
+  }
+  [data-phase="empty"] .panel {
+    bottom: calc(116px + env(safe-area-inset-bottom));
+    left: 20px;
+    width: calc(100vw - 40px);
+  }
+  [data-phase="empty"] .panel h1 {
+    font-size: clamp(38px, 12.6vw, 60px);
+  }
+  [data-phase="empty"] .panel [role="status"] {
+    margin-top: 16px;
+    font-size: 16px;
+  }
   .app[data-live="true"] {
-    display: block;
     height: auto;
+    min-height: 100%;
+    overflow: visible;
+  }
+  .stage {
+    position: fixed;
+    height: 100svh;
   }
   [data-live="true"] main {
     display: flex;
     flex-direction: column;
-    overflow: visible;
+    gap: var(--gap);
+    padding: 54svh var(--gap) var(--gap);
+    pointer-events: none;
   }
-  [data-live="true"] :is(.stage, .time, .lens, .panel, .list) {
+  [data-live="true"] main > * {
+    pointer-events: auto;
+  }
+  [data-live="true"] :is(.time, .lens, .panel, .list, .switch) {
     position: relative;
     inset: auto;
     width: auto;
-  }
-  [data-live="true"] .stage {
-    order: 1;
-    height: 46svh;
+    max-height: none;
   }
   [data-live="true"] .time {
+    order: 1;
+    height: 60px;
+    padding: 0 16px 0 6px;
+  }
+  .track,
+  .track input::-webkit-slider-thumb {
+    height: 40px;
+  }
+  .lens {
     order: 2;
-    height: 56px;
-    padding: 0 16px;
+    margin-right: 86px;
   }
-  [data-live="true"] .lens {
+  .lens button,
+  .drop {
+    width: calc((100% - 8px) / 3);
+  }
+  .lens:has([data-lens="calls"][aria-pressed="true"]) .drop {
+    transform: translateX(100%);
+  }
+  .lens:has([data-lens="leaks"][aria-pressed="true"]) .drop {
+    transform: translateX(200%);
+  }
+  [data-live="true"] .switch {
     order: 3;
-    margin: 8px 16px 0;
-  }
-  .lens button {
-    flex: 1;
+    align-self: flex-end;
+    width: 76px;
+    margin-top: calc(-52px - var(--gap));
     padding: 0;
   }
   [data-live="true"] .panel {
     order: 4;
-    max-height: none;
-    padding: 12px 16px 40px;
+    padding: 20px 20px 18px;
     overflow: visible;
   }
   [data-live="false"]:not([data-phase="empty"]) .panel {
-    right: 16px;
-    left: 16px;
+    top: auto;
+    right: var(--gap);
+    bottom: 14svh;
+    left: var(--gap);
     width: auto;
+  }
+  .findings:not(.brief) li:first-child b {
+    font-size: 30px;
   }
   .sheet {
     position: fixed;
-    z-index: 3;
-    inset: auto 0 0;
+    z-index: 4;
+    top: auto;
+    right: var(--gap);
+    bottom: var(--gap);
+    left: var(--gap);
     width: auto;
-    max-height: 58svh;
-    padding: 0 16px 24px;
-    border: 0;
-    border-top: 1px solid var(--line);
+    max-height: 56svh;
+    padding: 4px 20px 20px;
   }
   [data-live="true"] .list {
-    order: 1;
-    padding: 0 16px 24px;
+    order: 5;
+    padding: 8px 16px 24px;
   }
-  [data-list="true"] :is(.stage, .time) {
+  [data-list="true"] .time,
+  [data-list="true"] .stage {
     display: none;
+  }
+  [data-list="true"][data-live="true"] main {
+    padding-top: 76px;
+  }
+  [data-list="true"] .switch {
+    margin-top: 0;
   }
   .list :is(th, td):is(:nth-child(2), :nth-child(4)) {
     display: none;
+  }
+}
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    .sheet {
+      transform: translateY(28px);
+    }
   }
 }
