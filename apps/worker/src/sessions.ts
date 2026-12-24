@@ -1,8 +1,7 @@
-import type { CDPSession } from 'playwright-core';
-
 // biome-ignore lint/suspicious/noExplicitAny: Chromium's own messages; the recorder reads them defensively.
 export type Message = Record<string, any>;
 export type Send = (method: string, params?: object) => Promise<Message>;
+export type Session = { send: Send; on: (method: string, hear: (params: Message) => void) => unknown };
 export type OnMessage = (method: string, params: Message, send: Send) => void;
 
 const EVENTS = [
@@ -23,12 +22,18 @@ const EVENTS = [
 
 const NETWORK = { maxTotalBufferSize: 60_000_000, maxResourceBufferSize: 5_000_000, maxPostDataSize: 65_536 };
 
+/** Some Chromium versions forget that pauses are skipped when a page moves to a new process. */
+const goOn = (send: Send) => {
+  for (const method of ['Debugger.setSkipAllPauses', 'Debugger.resume'])
+    void send(method, { skip: true }).catch(() => {});
+};
+
 /**
  * Listens to the page and to every frame and worker under it. Playwright shows one session at a time, so children
  * are reached through their parent. Each child waits until we listen, so its first request is not missed.
  */
-export async function listenEverywhere(root: CDPSession, on: OnMessage): Promise<Send> {
-  const sendRoot = root.send.bind(root) as unknown as Send;
+export async function listenEverywhere(root: Session, on: OnMessage): Promise<Send> {
+  const sendRoot = root.send.bind(root);
 
   const open = async (send: Send, isPage: boolean) => {
     const quiet = (method: string, params?: object) => send(method, params).catch(() => ({}));
@@ -71,9 +76,10 @@ export async function listenEverywhere(root: CDPSession, on: OnMessage): Promise
     'Target.receivedMessageFromTarget',
     'Target.detachedFromTarget',
   ] as const) {
-    root.on(method, (params) => void family(method, params as Message));
+    root.on(method, (params) => void family(method, params));
   }
-  for (const method of EVENTS) root.on(method, (params: Message) => on(method, params, sendRoot));
+  root.on('Debugger.paused', () => goOn(sendRoot));
+  for (const method of EVENTS) root.on(method, (params) => on(method, params, sendRoot));
   await open(sendRoot, true);
   return sendRoot;
 }
@@ -101,7 +107,8 @@ function createChild(parent: Send, sessionId: string, on: OnMessage, adopt: Adop
         waiting.delete(message.id);
         if (message.error) reply?.fail(new Error(message.error.message));
         else reply?.done(message.result);
-      } else if (!family(message.method, message.params)) on(message.method, message.params, send);
+      } else if (message.method === 'Debugger.paused') goOn(send);
+      else if (!family(message.method, message.params)) on(message.method, message.params, send);
     },
     end: () => {
       for (const { fail } of waiting.values()) fail(new Error('gone'));

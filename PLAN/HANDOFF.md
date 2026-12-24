@@ -1,11 +1,11 @@
 # Handoff
 
-- Active task: none. All five phases of the brief are built. `PLAN/archive/05-agents.md` is done
-- Branch / last commit: `phase/05-agents`, merged to `main`
-- Verification (2026-12-24): `pnpm check` 179 tests pass · `pnpm e2e` 16 of 16 · `pnpm bench` 10 of 10 within 5 s and 30 s (worst 0.58 s, 3.72 s) · 300 requests: 3.7 ms a frame at the 99th percentile. `pnpm attack` was last run for phase 3: egress, worker and masking have not changed since
+- Active task: Himay on Cloudflare's free plan. Built and tested on a computer, **not online yet**
+- Branch: `phase/07-cloudflare`
+- Verification (2026-12-24): `pnpm check` 187 tests pass · `pnpm e2e` 16 of 16 · `pnpm attack` holds, all rounds · on Cloudflare's local simulator: the demo shop gives the same requests and findings as Docker, plus the `favicon.ico` a full Chromium asks for, and nothing private answered any attack page
 - Broken / mocked / uncommitted: nothing
-- Next step: the owner's choice. Suggested: watch three people use it, then a public server with gVisor
-- Read first: `PLAN/CONTEXT.md`, then the critique below
+- Next step: the owner connects a Cloudflare account (`PLAN/CLOUDFLARE.md`, "Put it online"), then the checks under "Not proven until it is online"
+- Read first: `PLAN/CONTEXT.md`, `PLAN/CLOUDFLARE.md`, then the critique below
 
 ## Not proven yet
 
@@ -15,4 +15,5 @@
 - Safari, Firefox, a real phone, screen readers, gVisor, ARM, macOS, Windows and IPv6 are untested.
 - The MCP server was tested with the official client, not inside every agent.
 - The command line tool runs from this repository. It is not on npm.
-- `ponytail-review`, `security-audit` and the design skills were not run: they are not installed here.
+- Cloudflare: the guardrails, the free plan's computing limits and the real browser. The local simulator has none of them.
+- `ponytail-review`, `security-audit` and the design skills were not run: they are not installed here. The Cloudflare change had a separate security review instead: nothing reportable, two weak spots found and closed.
