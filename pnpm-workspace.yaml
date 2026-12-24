@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools
+  - attack
+minimumReleaseAge: 1440

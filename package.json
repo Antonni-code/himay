@@ -1,0 +1,32 @@
+{
+  "name": "himay",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "check": "pnpm lint && pnpm types && pnpm schema:check && pnpm test",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "types": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json",
+    "test": "vitest run",
+    "schema": "node packages/schema/src/write-json-schema.ts",
+    "schema:check": "node packages/schema/src/write-json-schema.ts --check",
+    "scan": "node tools/src/scan.ts",
+    "demo": "docker compose -f compose.yml -f compose.demo.yml up --build",
+    "attack": "node attack/src/run.ts",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "bench": "node attack/src/bench.ts",
+    "stack": "docker compose -f compose.yml -f compose.demo.yml -f compose.attack.yml up -d --build --wait"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "^24.0.0",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2",
+    "@playwright/test": "1.66.1"
+  }
+}
