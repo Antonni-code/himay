@@ -24,8 +24,8 @@ Publishing to npm. Scanning `localhost`: it would open a hole in the rule that p
 
 - [x] 1. `packages/client` and `apps/cli`. Verify: `pnpm check`, `pnpm e2e`
 - [x] 2. `apps/mcp`. Verify: `pnpm e2e`
-- [ ] 3. README with GIF. Verify: look at it
-- [ ] 4. Everything once, critique, "done means"
+- [x] 3. README with GIF. Verify: look at it
+- [x] 4. Everything once, critique, "done means"
 
 ## Decisions
 

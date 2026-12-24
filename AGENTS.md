@@ -21,7 +21,7 @@ One `docker compose up` starts everything. No paid service is required, and no A
 - `apps/browser`: starts one Chromium for one scan. `apps/demo`: our own shop and hostile pages.
 - `packages/address`: which addresses are public. `packages/store`: database and queue.
 - `attack`: `pnpm attack` and `pnpm bench`. `e2e`: `pnpm e2e`. Both need `pnpm stack` running.
-- `apps/cli`, `apps/mcp`: thin wrappers around the same packages.
+- `apps/cli`, `apps/mcp`: thin wrappers around `packages/client`, which talks to a running Himay. Text from a page goes through `plain` or `clean` before it reaches a terminal or an agent.
 - Source files: 200 lines or fewer (generated files, migrations, fixtures and lockfiles excepted).
 - New dependency: state why, its size and its licence first. It must be compatible with MIT.
 
