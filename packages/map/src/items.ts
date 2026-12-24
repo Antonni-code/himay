@@ -1,13 +1,8 @@
 import type { LiveEvent, Report, Request } from '@himay/schema';
 import type { Item, Leak } from './types.ts';
+import { nameOf } from './words.ts';
 
 type Started = Extract<LiveEvent, { type: 'request' }>['request'];
-
-const last = (url: string): string => {
-  const [path = '', query] = url.replace(/^\w+:\/\//, '').split('?');
-  const parts = path.split('/').filter(Boolean);
-  return parts.length > 1 ? (parts.at(-1) as string) : query ? `${path}?…` : path;
-};
 
 const personal = (sent: Started['sent']): boolean =>
   sent.some(({ kind }) => kind === 'email' || kind === 'phone');
@@ -18,7 +13,7 @@ const leakOf = (request: Pick<Started, 'owner' | 'sent'>): Leak =>
 
 const base = (request: Started | Request): Item => ({
   id: request.id,
-  name: request.id === 'r0' ? 'The page itself' : last(request.url),
+  name: request.id === 'r0' ? 'The page itself' : nameOf(request.url),
   url: request.url,
   type: request.type,
   initiator: request.initiator,
@@ -40,24 +35,31 @@ export function addEvent(items: Map<string, Item>, event: LiveEvent): void {
   if (item) items.set(event.id, { ...item, end: event.at, bytes: event.bytes, failed: event.failed });
 }
 
-/** Keys that are often public by design are only a possible leak. */
-const OFTEN_PUBLIC = new Set(['Google API key', 'signed token']);
+/** The findings that are drawn as a thread to somewhere. The others are about the page as a whole. */
+const DRAWN = new Set([
+  'exposed-key',
+  'hidden-service',
+  'personal-data',
+  'token-in-address',
+  'tracker-before-choice',
+]);
+const SLOW = new Set(['blank-screen', 'late-main-picture', 'heavy-picture']);
 
 export function itemsOf(report: Report): Item[] {
-  const keys = new Map<string, Leak>();
-  for (const { kind, request, detail } of report.facts) {
-    if (kind !== 'exposed-key' || keys.get(request) === 'confirmed') continue;
-    keys.set(request, OFTEN_PUBLIC.has(detail) ? 'possible' : 'confirmed');
+  const leaks = new Map<string, Leak>();
+  const slow = new Set([report.vitals?.lcpRequest]);
+  for (const { rule, certainty, requests } of report.findings) {
+    for (const id of requests) {
+      if (SLOW.has(rule)) slow.add(id);
+      if (DRAWN.has(rule) && leaks.get(id) !== 'confirmed') leaks.set(id, certainty);
+    }
   }
-  return report.requests.map((request) => {
-    const item = base(request);
-    return {
-      ...item,
-      bytes: request.bytes,
-      end: request.timing.end,
-      failed: request.failure !== null,
-      leak: item.leak ?? keys.get(request.id) ?? null,
-      slow: request.renderBlocking || request.id === report.vitals?.lcpRequest,
-    };
-  });
+  return report.requests.map((request) => ({
+    ...base(request),
+    bytes: request.bytes,
+    end: request.timing.end,
+    failed: request.failure !== null,
+    leak: leaks.get(request.id) ?? null,
+    slow: slow.has(request.id),
+  }));
 }

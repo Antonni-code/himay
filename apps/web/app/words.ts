@@ -53,6 +53,3 @@ export const KNOWN: Record<string, string> = {
   'third-party-web': 'public list of services',
   unknown: 'owner not known',
 };
-
-export const count = (many: number, one: string, more = `${one}s`): string =>
-  `${many.toLocaleString('en')} ${many === 1 ? one : more}`;

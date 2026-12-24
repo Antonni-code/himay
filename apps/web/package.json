@@ -11,6 +11,7 @@
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@himay/address": "workspace:*",
     "@himay/map": "workspace:*",
+    "@himay/rules": "workspace:*",
     "@himay/schema": "workspace:*",
     "@himay/store": "workspace:*",
     "next": "16.5.3",

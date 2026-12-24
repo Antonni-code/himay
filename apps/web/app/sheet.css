@@ -14,13 +14,26 @@
 .sheet:focus {
   outline: none;
 }
-.sheet .top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-right: -14px;
+.sheet .close {
+  padding: 0;
   color: var(--mute);
-  font-size: 14px;
+}
+.sheet .kind {
+  margin: 6px 0 4px;
+  font-size: 15px;
+}
+.sheet .kind:not(.bad) {
+  color: var(--mute);
+}
+.sheet h2 + p {
+  margin-top: 10px;
+}
+.sheet pre {
+  margin-top: 12px;
+  padding: 12px 0;
+  overflow-x: auto;
+  border-block: 1px solid var(--line);
+  font: 13px / 1.55 var(--mono);
 }
 .sheet h2 {
   overflow-wrap: anywhere;
