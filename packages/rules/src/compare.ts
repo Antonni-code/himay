@@ -7,7 +7,14 @@ export type Change = {
   after: number;
   real: boolean;
 };
-export type Comparison = { fixed: Finding[]; still: Finding[]; fresh: Finding[]; changes: Change[] };
+export type Comparison = {
+  fixed: Finding[];
+  still: Finding[];
+  fresh: Finding[];
+  changes: Change[];
+  /** False when the second scan stopped earlier than the first: then nothing can be called fixed. */
+  whole: boolean;
+};
 
 const outside = ({ requests }: Report): number =>
   new Set(requests.filter(({ owner }) => owner.via !== 'same-site').map(({ owner }) => owner.name)).size;
@@ -55,6 +62,7 @@ export function compare(before: Report, after: Report): Comparison {
   const moved = new Set(changes.filter(({ real }) => real).map(({ name }) => name));
   const told = ({ rule }: Finding) => TIMED[rule] === undefined || moved.has(TIMED[rule]);
   return {
+    whole,
     fixed: whole ? gone.filter(told) : [],
     still: after.findings.filter(({ fingerprint }) => then.has(fingerprint)),
     fresh: after.findings.filter(({ fingerprint }) => !then.has(fingerprint)).filter(told),

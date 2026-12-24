@@ -13,14 +13,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": [
-    "packages/*/src",
-    "packages/*/test",
-    "apps/*/src",
-    "apps/*/test",
-    "tools/src",
-    "attack/src",
-    "e2e"
-  ],
+  "include": ["packages/*/src", "packages/*/test", "apps/*/src", "apps/*/test", "attack/src", "e2e"],
   "exclude": ["apps/web"]
 }

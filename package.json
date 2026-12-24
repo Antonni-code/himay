@@ -15,7 +15,7 @@
     "test": "vitest run",
     "schema": "node packages/schema/src/write-json-schema.ts",
     "schema:check": "node packages/schema/src/write-json-schema.ts --check",
-    "scan": "node tools/src/scan.ts",
+    "himay": "node apps/cli/src/main.ts",
     "demo": "docker compose -f compose.yml -f compose.demo.yml up --build",
     "attack": "node attack/src/run.ts",
     "e2e": "playwright test -c e2e/playwright.config.ts",
@@ -24,9 +24,10 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@playwright/test": "1.66.1",
     "@types/node": "^24.0.0",
     "typescript": "7.1.2",
-    "vitest": "5.1.2",
-    "@playwright/test": "1.66.1"
+    "vitest": "5.1.2"
   }
 }
