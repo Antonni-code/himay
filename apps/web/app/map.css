@@ -1,9 +1,4 @@
-/* The canvas and what lies on it: words on the left, lenses and time below. */
-main {
-  position: relative;
-  min-height: 0;
-  overflow: hidden;
-}
+/* The canvas under everything, and what floats over it: words on the left, lenses above, time below. */
 .stage,
 .stage canvas {
   position: absolute;
@@ -13,54 +8,82 @@ main {
   height: 100%;
 }
 .stage canvas {
-  outline-offset: -3px;
+  outline-offset: -4px;
+}
+.stage .flat {
   touch-action: pan-y;
+  user-select: none;
+}
+[data-flat="true"] .deep {
+  display: none;
+}
+/* Behind the list the map is only a blur. Its names would lie on top of the words. */
+[data-list="true"] .flat {
+  visibility: hidden;
 }
 .panel {
   position: absolute;
-  top: 8px;
-  left: 20px;
-  width: 340px;
-  max-height: calc(100% - 88px);
-  padding: 4px;
+  z-index: 2;
+  top: calc(var(--gap) + 52px + 14px);
+  left: var(--gap);
+  width: 384px;
+  max-height: calc(100% - var(--gap) * 2 - 52px - 14px - 76px - 14px);
+  padding: 22px 24px 14px;
   overflow: auto;
   scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 .panel h1 {
   overflow-wrap: anywhere;
-  font-size: 25px;
-  font-weight: 600;
-  line-height: 1.15;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.25;
   text-wrap: balance;
 }
+[data-phase="scanning"] .panel h1,
+[data-phase="refused"] .panel h1,
+[data-phase="failed"] .panel h1 {
+  font-size: 32px;
+  font-stretch: 106%;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
 .panel h2 {
-  margin-top: 22px;
-  font-size: 16px;
-  font-weight: 600;
+  margin-top: 18px;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.3;
 }
 .panel [role="status"] {
-  margin-top: 8px;
+  margin-top: 5px;
   color: var(--mute);
+  font-size: 15px;
 }
 .panel .note {
   overflow-wrap: anywhere;
-  margin: 18px 0 6px;
+  margin: 16px 0 6px;
 }
 .stat {
   display: grid;
-  gap: 4px;
-  margin-top: 18px;
+  gap: 2px;
+  margin: 14px 0 6px;
 }
 .stat div {
   display: flex;
   flex-direction: row-reverse;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 14px;
   align-items: baseline;
 }
+.stat dt {
+  color: var(--mute);
+}
 .stat dd {
-  min-width: 62px;
-  font: 14px / 1.6 var(--mono);
+  font: 16px / 1.7 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.stat div {
+  flex-direction: row;
 }
 .owners li + li {
   border-top: 1px solid var(--line);
@@ -72,7 +95,7 @@ main {
   gap: 14px;
   width: 100%;
   padding: 6px 0;
-  border-radius: 0;
+  border-radius: 4px;
   text-align: left;
 }
 .owners button span:first-child {
@@ -81,108 +104,74 @@ main {
 .owners .n {
   flex: none;
   max-width: 55%;
+  color: var(--mute);
 }
 .owners [aria-pressed="true"] span:first-child {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
-.lens {
+.lens,
+.switch {
   position: absolute;
-  right: 20px;
-  bottom: 76px;
+  z-index: 3;
+  top: var(--gap);
+  height: 52px;
+}
+.switch {
+  right: var(--gap);
+  padding: 0 22px;
+}
+.switch[aria-pressed="true"] {
+  color: var(--acc);
+  font-weight: 650;
+}
+.lens {
+  right: calc(var(--gap) + 86px);
   display: flex;
   margin: 0;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--bg);
+  padding: 4px;
+  border: 0;
 }
 .lens button {
-  padding: 0 18px;
+  position: relative;
+  width: 78px;
+  padding: 0;
+  border-radius: 22px;
+  transition:
+    color 160ms ease,
+    transform 160ms var(--out);
 }
 .lens [aria-pressed="true"] {
-  background: var(--acc);
   color: var(--on);
 }
-.lens [data-lens="leaks"][aria-pressed="true"] {
+/* One drop that flows from lens to lens. */
+.drop {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 78px;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--acc);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%);
+  opacity: 0;
+}
+.lens:has([aria-pressed="true"]) .drop {
+  opacity: 1;
+}
+.lens:has([data-lens="calls"][aria-pressed="true"]) .drop {
+  transform: translateX(78px);
+}
+.lens:has([data-lens="leaks"][aria-pressed="true"]) .drop {
   background: var(--leak);
+  transform: translateX(156px);
 }
-.time {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 64px;
-  padding: 0 20px;
-  border-top: 1px solid var(--line);
-  background: var(--bg);
-}
-.play {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  padding: 0;
-}
-.play svg,
-.track svg {
-  fill: currentColor;
-}
-.track {
-  position: relative;
-  flex: 1;
-  height: 44px;
-}
-.track svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.track path {
-  opacity: 0.6;
-}
-.track .leak {
-  fill: var(--leak);
-}
-/* Covers what has not happened yet. */
-.ahead {
-  position: absolute;
-  inset: 0 0 0 auto;
-  background: color-mix(in srgb, var(--bg) 70%, transparent);
-}
-.track input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  appearance: none;
-  background: none;
-  cursor: ew-resize;
-}
-.track input:disabled {
-  cursor: default;
-}
-.track input::-webkit-slider-thumb {
-  width: 3px;
-  height: 44px;
-  border-radius: 2px;
-  appearance: none;
-  background: var(--acc);
-}
-.track input::-moz-range-thumb {
-  width: 3px;
-  height: 44px;
-  border: 0;
-  border-radius: 2px;
-  background: var(--acc);
-}
-.now {
-  min-width: 64px;
-  font: 15px var(--mono);
-  text-align: right;
+@media (prefers-reduced-motion: no-preference) {
+  .lens:has([aria-pressed="true"]) .drop {
+    transition:
+      transform 320ms var(--flow),
+      background 200ms ease,
+      opacity 120ms ease;
+  }
 }

@@ -2,7 +2,7 @@
 .since {
   margin-top: 16px;
   padding: 2px 0 12px;
-  border-block: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 .since h2 {
   margin-top: 10px;
@@ -39,7 +39,7 @@
   display: block;
   width: 100%;
   padding: 14px 0;
-  border-radius: 0;
+  border-radius: 4px;
   line-height: 1.4;
   text-align: left;
 }
@@ -47,8 +47,9 @@
   display: block;
   overflow-wrap: anywhere;
   font-size: 19px;
-  font-weight: 600;
-  line-height: 1.22;
+  font-weight: 620;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
   text-wrap: balance;
 }
 .brief b {
@@ -62,8 +63,11 @@
   text-underline-offset: 4px;
 }
 .findings:not(.brief) li:first-child b {
-  font-size: 25px;
-  line-height: 1.14;
+  font-size: 33px;
+  font-stretch: 104%;
+  font-weight: 660;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
 }
 .findings :is(span, i) {
   display: block;

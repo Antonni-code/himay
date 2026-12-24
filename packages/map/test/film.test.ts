@@ -2,7 +2,17 @@ import { expect, it } from 'vitest';
 import { type Colours, createFilm, type Mark, SHAPES, type Shape } from '../src/index.ts';
 import { layout } from '../src/layout.ts';
 
-const colours: Colours = { bg: 'b', ink: 'i', mute: 'm', acc: 'a', leak: 'l', sans: 's', mono: 'o' };
+const colours: Colours = {
+  bg: 'b',
+  ink: 'i',
+  mute: 'm',
+  acc: 'a',
+  leak: 'l',
+  yarn: 'y',
+  sheet: 'h',
+  sans: 's',
+  mono: 'o',
+};
 const marks = Array.from({ length: 30 }, (_, n): Mark => {
   const self = n % 3 === 0;
   return {

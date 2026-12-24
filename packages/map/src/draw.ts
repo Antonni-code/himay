@@ -1,7 +1,7 @@
 import type { Labels } from './labels.ts';
+import { names } from './names.ts';
 import { RESTING, type Scene } from './scene.ts';
 import { type Colours, isWhole, type Lens, type Mark, type Phase } from './types.ts';
-import { size } from './words.ts';
 
 export type Look = {
   phase: Phase;
@@ -9,7 +9,7 @@ export type Look = {
   lens: Lens;
   /** Marks to bring forward. Null means nothing is singled out. */
   hot: Set<string> | null;
-  /** How visible the strands of the untouched ball are, from 0 to 1. */
+  /** How present the strands of the untouched ball are, from 0 to 1. */
   rest: number;
   /** Seconds, for the dots that travel along red threads. Null when nothing may travel. */
   clock: number | null;
@@ -27,7 +27,7 @@ const LINES = {
  * Possible leaks turn red only while someone looks at leaks, or a busy page would be red all over. What is slow is
  * shown in the accent colour, also when the same file leaks.
  */
-const isRed = (mark: Mark, look: Look): boolean =>
+export const isRed = (mark: Mark, look: Look): boolean =>
   look.lens === 'slow' && look.hot?.has(mark.id)
     ? false
     : mark.leak === 'confirmed' || (mark.leak !== null && look.lens === 'leaks');
@@ -56,7 +56,7 @@ export function draw(
   };
   // The ball grows paler as it is used up.
   const left = whole ? 1 : resting.length / RESTING;
-  line(resting, c.ink, (0.16 + 0.18 * left) * look.rest, 0.7 + 0.2 * left);
+  line(resting, c.yarn, (0.24 + 0.22 * left) * Math.max(0.6, look.rest), 0.8 + 0.3 * left);
   if (whole || !scene.placed()) return;
 
   const groups: Record<keyof typeof LINES, number[]> = { inside: [], dim: [], self: [], out: [], hot: [] };
@@ -84,7 +84,7 @@ export function draw(
   marks.forEach((mark, at) => {
     if (mark.start <= look.time && isRed(mark, look)) leak(g, scene, look, c, mark, at);
   });
-  owners(scene, look, c, labels);
+  names(scene, look, c, labels);
 }
 
 /** An empty mark is still loading, a filled one has arrived. */
@@ -146,28 +146,4 @@ function leak(
     g.fill();
   }
   g.globalAlpha = 1;
-}
-
-function owners(scene: Scene, look: Look, c: Colours, labels: Labels): void {
-  const marks = scene.marks();
-  const placed = scene.placed();
-  if (!placed) return;
-  // The owners with most to say get their name first; the rest only where there is room.
-  const told = placed.bundles
-    .map((bundle) => {
-      const seen = bundle.marks.map((at) => marks[at] as Mark).filter((mark) => mark.start <= look.time);
-      const bytes = seen.reduce((sum, mark) => sum + mark.bytes, 0);
-      const count = seen.reduce((sum, mark) => sum + mark.members.length, 0);
-      return { bundle, seen, bytes, count, bad: seen.some((mark) => mark.leak === 'confirmed') };
-    })
-    .filter(({ seen }) => seen.length)
-    .sort((a, b) => Number(b.bad) - Number(a.bad) || b.count - a.count);
-  const most = placed.core.unit < 0.72 ? 6 : 24;
-  for (const { bundle } of told) labels.avoid(bundle.edges);
-  for (const { bundle, seen, bytes, count, bad } of told.slice(0, most)) {
-    const { x, y, align } = bundle.label;
-    const faded = look.hot && !seen.some((mark) => look.hot?.has(mark.id));
-    const name = bundle.owner.length > 26 ? `${bundle.owner.slice(0, 25)}…` : bundle.owner;
-    labels.write(name, `${count} · ${size(bytes)}`, x, y, align, bad ? c.leak : c.ink, faded ? 0.35 : 1);
-  }
 }

@@ -13,7 +13,7 @@ export const List = memo(function List({
   onPick: (id: string) => void;
 }) {
   return (
-    <section className="list" aria-label="All requests as a list">
+    <section className="list" data-glass="list" aria-label="All requests as a list">
       {owners.map((owner) => (
         <table key={owner.name}>
           <caption>

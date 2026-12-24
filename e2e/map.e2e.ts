@@ -91,7 +91,8 @@ test('three hundred requests stay smooth, and drawing stops when nothing moves',
   await finished(page);
   await page.getByRole('button', { name: 'Replay the load' }).click();
   await expect(page.getByRole('button', { name: 'Replay the load' })).toBeVisible({ timeout: 12_000 });
-  const cost = (await frames(page)).sort((a, b) => a - b);
+  // The first picture belongs to opening the page: it sets everything up before there is a request.
+  const cost = (await frames(page)).slice(1).sort((a, b) => a - b);
   const p99 = cost[Math.floor(cost.length * 0.99)] ?? 0;
   console.log(`drawing 300 requests: ${cost.length} frames, p50 ${cost[cost.length >> 1]} ms, p99 ${p99} ms`);
   expect(p99).toBeLessThan(8);
