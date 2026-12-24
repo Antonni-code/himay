@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { attack } from './attack.ts';
 import { startNames } from './names.ts';
-import { app, home, picture, tag } from './pages.ts';
+import { app, crowd, home, picture, tag } from './pages.ts';
 
 const hero = picture(1600, 800, true);
 const logo = picture(80, 40, true);
@@ -16,6 +16,8 @@ const files: Record<string, Reply> = {
     body: home,
     headers: { 'set-cookie': 'seen=1; Max-Age=31536000' },
   },
+  '/crowd': { type: 'text/html', body: crowd(300) },
+  '/crowd/more': { type: 'text/html', body: crowd(900) },
   '/base.css': {
     type: 'text/css',
     body: '@import "/theme.css"; body { font: 18px system-ui; margin: 40px }',

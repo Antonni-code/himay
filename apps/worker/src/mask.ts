@@ -97,7 +97,7 @@ const describe = (place: Sent['place'], name: string, value: string): Sent => ({
   name: maskName(name),
   place,
   kind: kindOf(value),
-  length: value.length,
+  length: decode(value).length,
 });
 
 /** What an address and a body carried, by name and kind. */
@@ -106,7 +106,7 @@ export function describeSent(raw: string, body: string | undefined): Sent[] {
   const url = URL.parse(raw);
   for (const segment of url?.pathname.split('/') ?? []) {
     const kind = /^\{(\w+)\}$/.exec(maskSegment(segment))?.[1];
-    if (kind) sent.push({ name: 'path', place: 'path', kind: kind as Kind, length: segment.length });
+    if (kind) sent.push({ name: 'path', place: 'path', kind: kind as Kind, length: decode(segment).length });
   }
   for (const [name, value] of pairs(url?.search.slice(1) ?? '')) sent.push(describe('query', name, value));
   if (body) sent.push(...describeBody(body));

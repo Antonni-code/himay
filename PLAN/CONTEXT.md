@@ -24,6 +24,8 @@ Himay turns one page load into a map: what loads, what it calls, what it leaks, 
 - A scan's browser is thrown away by letting its container exit and Docker restart it. The worker therefore never needs the Docker socket, which would be root on the host.
 - The API sits in front of Next.js in `apps/web/server.ts`, because it needs the caller's real address and long-lived streams.
 - A scan is private by a key: a cookie in browsers, a bearer token elsewhere. Without it the answer is 404.
+- Chromium says which script made a picture only while its debugger is on, and tracking pixels are pictures. So the recorder turns it on and tells it never to pause.
+- The map lays itself out in a second thread. While scanning it starts from where things are; the final report is laid out from a fixed start, so it always looks the same.
 - The demo shop borrows public-looking addresses on a closed Docker network, so no safety rule has a "test mode".
 
 ## Learned from trial loads (2026-12-24, five public pages)
@@ -42,7 +44,7 @@ Himay turns one page load into a map: what loads, what it calls, what it leaks, 
 
 ## Folder map
 
-`apps/web` (screens, API) · `apps/worker` (records, masks) · `apps/browser` (starts Chromium) · `apps/egress` (way out) · `apps/demo` (our shop and hostile pages) · `packages/schema` · `packages/address` (which addresses are public) · `packages/store` (database, queue) · `attack` (attack tests, benchmark) · `e2e` · `docker` · `tools` · `PLAN`. Not yet: `apps/cli`, `apps/mcp`, `packages/rules`, `packages/map`.
+`apps/web` (screens, API) · `apps/worker` (records, masks) · `apps/browser` (starts Chromium) · `apps/egress` (way out) · `apps/demo` (our shop and hostile pages) · `packages/schema` · `packages/map` (layout, springs, drawing) · `packages/address` (which addresses are public) · `packages/store` (database, queue) · `attack` (attack tests, benchmark) · `e2e` · `docker` · `tools` · `PLAN`. Not yet: `apps/cli`, `apps/mcp`, `packages/rules`.
 
 ## Off-limits
 

@@ -1,0 +1,113 @@
+import { expect, type Page, test } from '@playwright/test';
+
+const SHOP = 'http://shop.himay.test/';
+let visitors = 0;
+const status = (page: Page) => page.getByRole('status');
+const map = (page: Page) => page.getByRole('application');
+const phase = (page: Page) => page.locator('.app').getAttribute('data-phase');
+const frames = (page: Page) =>
+  page.evaluate(() => (window as unknown as { himayFrames: number[] }).himayFrames.slice());
+
+async function scan(page: Page, url: string): Promise<void> {
+  await page.setExtraHTTPHeaders({ 'x-forwarded-for': `203.0.114.${++visitors}` });
+  await page.goto('/');
+  await page.getByLabel('Web address').fill(url);
+  await page.keyboard.press('Enter');
+}
+
+const finished = (page: Page) => expect(status(page)).toContainText('in our lab', { timeout: 40_000 });
+
+test('a person sees the page being taken apart, then the result', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await scan(page, '192.168.1.1');
+  await expect(status(page)).toContainText('private network');
+  await page.getByRole('button', { name: 'Try another address' }).click();
+  await page.getByLabel('Web address').fill(SHOP);
+  await page.keyboard.press('Enter');
+  await expect(status(page)).toContainText('coming in', { timeout: 5000 });
+  await expect(status(page)).toContainText('17 requests', { timeout: 20_000 });
+  await expect(status(page)).toContainText('in our lab');
+  await expect(page.getByRole('link', { name: 'Open the report as JSON' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a reload in the middle of a scan, or after it, loses nothing', async ({ page }) => {
+  await scan(page, 'http://trap40.test/attack/busy');
+  await expect(status(page)).toContainText('coming in');
+  await page.waitForTimeout(2000);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Taking trap40.test apart' })).toBeVisible();
+  const seen = async () => Number(await page.locator('.stat dd').first().textContent());
+  await expect.poll(seen).toBeGreaterThan(5);
+  await expect(status(page)).toContainText('Stopped early', { timeout: 40_000 });
+  const words = await status(page).textContent();
+  await page.reload();
+  await expect(status(page)).toHaveText(words ?? '');
+  await page.goto('/?s=AAAAAAAAAAAAAAAAAAAAAA');
+  await expect(status(page)).toContainText('not here');
+});
+
+test('the keyboard reaches everything', async ({ page }) => {
+  await scan(page, SHOP);
+  await finished(page);
+  await map(page).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.stage [aria-live]')).toContainText('The page itself. Page.');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('.stage [aria-live]')).toContainText(/metrics|helper|Google/);
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Selected request')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByLabel('Selected request')).toBeHidden();
+  await expect(map(page)).toBeFocused();
+  await page.keyboard.press('3');
+  await expect(page.getByRole('button', { name: 'Leaks' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /collect/ }).press('Enter');
+  await expect(page.getByLabel('Selected request')).toContainText(
+    'em an email address, 24 characters, in the address',
+  );
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Leaks' })).toHaveAttribute('aria-pressed', 'false');
+  const clock = page.getByLabel('Moment in the load');
+  await clock.focus();
+  await page.keyboard.press('Home');
+  await expect(clock).toHaveValue('0');
+  await page.getByRole('button', { name: 'List' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'app.js (leak)' })).toBeVisible();
+  await expect(page.locator('.list tbody tr')).toHaveCount(17);
+});
+
+test('three hundred requests stay smooth, and drawing stops when nothing moves', async ({ page }) => {
+  await scan(page, `${SHOP}crowd`);
+  await finished(page);
+  await page.getByRole('button', { name: 'Replay the load' }).click();
+  await expect(page.getByRole('button', { name: 'Replay the load' })).toBeVisible({ timeout: 12_000 });
+  const cost = (await frames(page)).sort((a, b) => a - b);
+  const p99 = cost[Math.floor(cost.length * 0.99)] ?? 0;
+  console.log(`drawing 300 requests: ${cost.length} frames, p50 ${cost[cost.length >> 1]} ms, p99 ${p99} ms`);
+  expect(p99).toBeLessThan(8);
+  await page.waitForTimeout(3000);
+  const { length } = await frames(page);
+  await page.waitForTimeout(700);
+  expect((await frames(page)).length).toBe(length);
+});
+
+test('with reduced motion everything is simply there', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await scan(page, SHOP);
+  await finished(page);
+  await page.getByRole('button', { name: 'Leaks' }).click();
+  await page.waitForTimeout(400);
+  const { length } = await frames(page);
+  await page.waitForTimeout(500);
+  expect((await frames(page)).length).toBe(length);
+});
+
+test('a page that failed keeps its ball whole and says why', async ({ page }) => {
+  await scan(page, 'http://nobody.himay-nowhere.test/');
+  await expect.poll(() => phase(page), { timeout: 30_000 }).toBe('failed');
+  await expect(status(page)).toContainText('No site answers to that name');
+  await expect(page.getByRole('button', { name: 'Try another address' })).toBeVisible();
+});
