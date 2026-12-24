@@ -1,0 +1,14 @@
+{
+  "name": "@himay/store",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@himay/schema": "workspace:*",
+    "pg": "8.23.1",
+    "pg-boss": "12.43.0"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
+  }
+}
