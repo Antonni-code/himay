@@ -1,0 +1,130 @@
+# Architecture
+
+## The parts
+
+```
+person ─► web (Next.js) ◄──── events ──── PostgreSQL ◄── worker ──CDP──► browser (Chromium)
+agent ──► cli / mcp ─┘        jobs ──────►    │                              │ only route out
+                                          reports                         egress ─► internet
+```
+
+| Part         | Does                                                       | Can reach                                |
+| ------------ | ---------------------------------------------------------- | ---------------------------------------- |
+| `web`        | screens, API, live stream                                  | PostgreSQL                               |
+| `worker`     | takes a job, drives the browser, masks, runs rules, stores | PostgreSQL, browser, egress control port |
+| `browser`    | opens the page                                             | egress only                              |
+| `egress`     | checks every connection, then opens it                     | internet, not our other parts            |
+| `PostgreSQL` | jobs (pg-boss), events, reports                            | nothing                                  |
+
+Web and worker are separate because one opens hostile pages and the other serves people.
+
+## One scan
+
+1. `POST /api/scans {url}`. Web parses the address, applies the rate limit, stores the scan and queues a job.
+2. A warm worker takes it. A clean browser container is already waiting, which is how first nodes fit in 5 seconds. When the scan ends the container exits and Docker starts it again, empty.
+3. The worker listens to Chromium's network, page, log and performance events and turns them into small recording events. Values are masked here, before anything is stored.
+4. Events are saved in batches every 100 ms and announced with `NOTIFY`. Web forwards them over Server-Sent Events. A dropped connection resumes from the last event id, so a reload mid-scan loses nothing.
+5. Quiet for 2 seconds after load, or 25 seconds passed: the worker stops the page, runs the rules, stores the report. Hard stop at 30 seconds. A scan that was cut is `partial`, never `done`.
+
+## Keeping it from attacking anyone
+
+Checking an address in the app and then letting the browser look it up again is the classic hole: the name can answer differently the second time. So the check and the connection happen in one place.
+
+1. **Address rules.** http and https, ports 80 and 443, no user names in the URL. Friendly error, not the real defence.
+2. **Egress proxy.** Looks the name up once, refuses if _any_ answer is not a public address, then connects to that exact answer. This covers redirects, subresources, WebSockets and rebinding, because everything is a connection. Blocked: private, loopback, link-local, carrier NAT, multicast, reserved, cloud metadata, and IPv6 forms that hide an IPv4 address.
+3. **No other route.** The browser sits on an internal Docker network with egress as its only neighbour. If it ignores the proxy, the connection fails.
+4. **Firewall under the proxy.** nftables in the egress container drops the same ranges, so a bug in the proxy is not enough.
+
+Details that are easy to miss:
+
+- Chromium skips its proxy for localhost and link-local addresses, which includes the cloud metadata address. `--proxy-bypass-list=<-loopback>` turns that off ([docs](https://chromium.googlesource.com/chromium/src/+/HEAD/net/docs/proxy.md)).
+- QUIC and direct WebRTC are disabled. Both would go around the proxy, or fail and slow the page. HTTP/3 sites are therefore measured over HTTP/2, and the report says so.
+- Docker Engine 26.0.0, 25.0.4, 23.0.11 or newer. Older ones let internal networks send DNS out ([CVE-2024-29018](https://nvd.nist.gov/vuln/detail/CVE-2024-29018)).
+- The proxy tunnels TLS without opening it. It knows host, address and bytes, never contents.
+
+**Browser.** One container per scan, then destroyed. Not root, Chromium's own sandbox on with the seccomp profile that needs, read-only disk, no capabilities, 1 GB memory, 2 CPUs, process limit. Playwright says its own image is not meant for untrusted sites ([docs](https://playwright.dev/docs/docker)), so we build ours. A public server should add gVisor.
+
+**Limits per scan.** 30 s, 50 MB down, 3,000 requests, 1 tab. Downloads, popups, dialogs and permissions are refused. **Per person.** 5 scans a minute and 1 at a time, counted by a salted hash of the address that expires in a day. **Per target.** 1 at a time, so Himay cannot be used to hammer a site.
+
+**Secrets.** Masking happens place by place, and a second pass removes any private value seen during the scan from whatever is about to be stored. The address as typed waits in the queue and is erased when the worker takes it. Response bodies are read in memory for the key and source-map rules, then dropped. Cookie, header and parameter values are never stored: only name, length and kind. A found key is stored as its type and place.
+
+**Attack tests that must pass before any public deploy:** a name that rebinds from public to private, redirects to private addresses, odd address spellings (decimal, octal, IPv4 inside IPv6), WebSocket and prefetch to private hosts, an endless response, a memory bomb, a page that never goes quiet. `pnpm attack` runs them three times: as shipped, with only the firewall, and with both removed to prove the tests can fail.
+
+## Data
+
+- `scans`: id (random, 128 bits), address, status, limits hit, who may read it, expiry.
+- `scan_events`: scan, sequence, event. Deleted once the report exists.
+- `reports`: scan, schema version, JSON.
+- `shares`: random link, what was redacted, expiry.
+
+Report, shortened. The full JSON Schema is generated from `packages/schema` and versioned.
+
+```json
+{
+  "schema": "himay.report/1",
+  "status": "complete",
+  "conditions": { "viewport": [1366, 850], "country": "…", "protocols": ["h2"], "lab": true },
+  "vitals": { "lcp_ms": 2848, "cls": 0.002, "tbt_ms": 298 },
+  "requests": [
+    {
+      "id": "r56",
+      "url": "https://www.shop.example/files/hero.jpg",
+      "initiator": "r0",
+      "owner": { "name": "This site", "via": "same-site" },
+      "bytes": 349548,
+      "timing": { "asked": 373, "sent": 2075, "end": 2157 }
+    }
+  ],
+  "findings": [
+    {
+      "rule": "slow/late-main-picture",
+      "fingerprint": "9f2c…",
+      "certainty": "confirmed",
+      "impact": 0.71,
+      "lens": "slow",
+      "title": "The main picture takes 2.8 s to appear.",
+      "evidence": [{ "request": "r56", "field": "timing.sent", "value": 2075 }],
+      "fix": {
+        "summary": "Give the picture high priority.",
+        "kind": "html-attribute",
+        "target": "img[src*='hero.jpg']",
+        "change": { "set": { "fetchpriority": "high" } }
+      },
+      "verify": { "request_match": "/files/hero.jpg", "expect": "timing.sent - timing.asked < 200" }
+    }
+  ]
+}
+```
+
+## Rules
+
+A rule is `(recording) => Finding[]`: no network, clock or randomness, so the same recording always gives the same report.
+
+- **Confirmed**: the recording alone proves it. **Possible**: it depends on something we cannot see, such as intent or law.
+- **Impact** is 0 to 1 from a fixed table per rule and the measured size of the problem. The verdict is the top 3, at most 2 from one lens. Ties break by rule name.
+- First set: blocking chains, late main picture, oversized pictures, duplicates, repeated requests, outside-service cost, trackers before consent, personal data in addresses, tokens in addresses, exposed keys, public source maps, outside services behind the site's own name, weak cookie and security headers.
+- Owners: site's own domain, then DNS alias, then `third-party-web`, else "unknown". Never a guess.
+
+**Before and after.** Findings match by fingerprint (rule plus the address without versions and hashes): fixed, still there, new. One load is noisy, so a timing counts as changed only past 10% and 100 ms. `--runs 3` uses the median.
+
+**AI.** Optional. It receives one finding and its evidence and returns an explanation, shown under the finding and labelled. It cannot create, drop or rank.
+
+## Map
+
+Layout is worked out in a web worker with d3-force from a fixed starting order, so the same report always looks the same. The main thread only runs springs and draws. In the prototypes 304 requests took about 2 ms of drawing work a frame, 6 ms at worst, so Canvas 2D is enough and WebGL is not needed. Phone hardware is still untested. Past 300 marks, small requests from one owner merge into one mark that opens on click.
+
+The list view reads the same store as the map, so both always agree.
+
+## Sharing
+
+Pictures (1080 × 1350) and video (1080 × 1920) are drawn in the visitor's browser by the same map code, stepped frame by frame, and encoded with WebCodecs and Mediabunny (MPL-2.0, usable from MIT). Where a browser cannot encode video, the worker renders it. Shared versions hide paths, parameters and finding values. Hiding the site's name is one switch.
+
+## Agents
+
+`himay scan <url> --json`, `himay compare <a> <b>`, `--fail-on` for checks. The MCP server offers `scan_url`, `get_findings` and `compare_scans`, returning the same JSON. `scan_url` returns an id at once and reports progress, so slow scans do not time out. Text taken from a scanned page is marked as untrusted, because a page can try to talk to the agent reading its report.
+
+## Risks
+
+- Many sites block data-centre browsers. The report must say "blocked by the site" and not judge the block page.
+- 30 seconds is not enough for the heaviest pages. Partial results must be good, not an apology.
+- "Tracker before consent" is a legal claim in some countries. We state what was sent and when, never that a law was broken.
