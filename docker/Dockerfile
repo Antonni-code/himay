@@ -11,6 +11,7 @@ COPY apps/worker/package.json apps/worker/
 COPY apps/web/package.json apps/web/
 COPY packages/address/package.json packages/address/
 COPY packages/map/package.json packages/map/
+COPY packages/rules/package.json packages/rules/
 COPY packages/schema/package.json packages/schema/
 COPY packages/store/package.json packages/store/
 
