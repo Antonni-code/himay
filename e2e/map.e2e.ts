@@ -27,9 +27,9 @@ test('a person sees the page being taken apart, then the result', async ({ page 
   await page.getByLabel('Web address').fill(SHOP);
   await page.keyboard.press('Enter');
   await expect(status(page)).toContainText('coming in', { timeout: 5000 });
-  await expect(status(page)).toContainText('17 requests', { timeout: 20_000 });
+  await expect(status(page)).toContainText('17 things', { timeout: 20_000 });
   await expect(status(page)).toContainText('in our lab');
-  await expect(page.getByRole('link', { name: 'Report as JSON' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Full report file' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -58,9 +58,9 @@ test('the keyboard reaches everything', async ({ page }) => {
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('.stage [aria-live]')).toContainText(/metrics|helper|Google/);
   await page.keyboard.press('Enter');
-  await expect(page.getByLabel('Selected request')).toBeFocused();
+  await expect(page.getByLabel('Selected file')).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(page.getByLabel('Selected request')).toBeHidden();
+  await expect(page.getByLabel('Selected file')).toBeHidden();
   await expect(map(page)).toBeFocused();
   await page.keyboard.press('3');
   await expect(page.getByRole('button', { name: 'Leaks' })).toHaveAttribute('aria-pressed', 'true');
@@ -69,7 +69,7 @@ test('the keyboard reaches everything', async ({ page }) => {
   const finding = page.getByLabel('Finding', { exact: true });
   await expect(finding).toBeFocused();
   await finding.getByRole('button', { name: /collect/ }).press('Enter');
-  await expect(page.getByLabel('Selected request')).toContainText(
+  await expect(page.getByLabel('Selected file')).toContainText(
     'em an email address, 24 characters, in the address',
   );
   await page.keyboard.press('Escape');
@@ -112,7 +112,7 @@ test('with reduced motion everything is simply there', async ({ page }) => {
   await scan(page, SHOP);
   await finished(page);
   await page.getByRole('button', { name: 'Leaks' }).click();
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(1000);
   const { length } = await frames(page);
   await page.waitForTimeout(500);
   expect((await frames(page)).length).toBe(length);

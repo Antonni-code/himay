@@ -172,7 +172,7 @@ export function Stage(props: Props) {
         role={live ? 'application' : 'img'}
         aria-label={
           live
-            ? 'Map of the page load. Left and right arrows move between requests, up and down between owners. Enter opens one, Space replays, 1 to 3 change the lens. The list view shows the same requests.'
+            ? 'Map of the page load. Left and right arrows move between files, up and down between owners. Enter opens one, Space replays, 1 to 3 change what you look at. The list shows the same files.'
             : 'A whole ball of thread: a page before it is taken apart'
         }
         onKeyDown={live ? keys : undefined}
