@@ -1,8 +1,8 @@
 # Handoff
 
-- Active task: `PLAN/tasks/12-first-glance.md`. The whole round and why: `PLAN/tasks/README.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
-- Branch: `phase/12-first-glance`. Every merge to `main` goes online
-- Verification (2026-12-25): `pnpm check` 192 tests, `pnpm e2e` 18 of 18 in one run, drawing 300 requests p99 6.7 ms (flat drawing, no graphics card)
+- Active task: `PLAN/tasks/13-plain-words.md`. The whole round and why: `PLAN/tasks/README.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
+- Branch: `phase/13-plain-words`. Every merge to `main` goes online
+- Verification (2026-12-25): `pnpm check` 193 tests, `pnpm e2e` 21 of 21, drawing 300 requests p99 4.4 ms (flat drawing, no graphics card)
 - Broken / mocked / uncommitted: nothing
 - Next step: the first open box in the active task
 - Read first: `PLAN/CONTEXT.md`, `PLAN/CLOUDFLARE.md`, then the critique below
