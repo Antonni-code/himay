@@ -29,7 +29,7 @@ Glass is never decoration. If nothing on it can be read or pressed, it is not th
 
 Light and dark follow the device. The button in the upper right corner changes it, and is forgotten once it says the same as the device again. The new light spreads from the button.
 
-The untouched ball has blue strands in it. Once a page is open, colour means something: blue is what you picked, red leaks. Never use red for errors, slow requests or destructive buttons. A possible leak is dashed, a confirmed one is solid, and words say it too.
+The untouched ball has blue strands in it. Once a page is open, colour means something: blue is what you picked, red leaks. Never use red for errors, slow requests, missing protections or destructive buttons. A possible leak is dashed, a confirmed one is solid, and words say it too.
 
 Text on glass keeps 4.5:1 whatever lies behind it. The shader measures the brightness behind each point and thickens the frost until it is enough (`need` in `gl/glass.ts`).
 
@@ -43,7 +43,9 @@ A ball of yarn with one strand taken out, in the colour of the text, the strand 
 
 ## Words
 
-Findings are sentences a shop owner understands: "The main picture takes 2.8 s to appear", not "LCP exceeds threshold". The exact term belongs in the evidence.
+Findings are sentences a shop owner understands: "The main picture takes 2.8 s to appear", not "LCP exceeds threshold". Each one is told in the same order: what is happening, why it matters, what to do, who does it, how to check. Exact values and the words of the trade wait behind "Exact values" and "Myself". A test keeps them out of everything else.
+
+"Things" and "files", not requests. "Contacts" are the companies a page talks to.
 
 ## Motion
 

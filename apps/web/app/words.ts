@@ -9,8 +9,8 @@ export const VALUES: Record<string, string> = {
   url: 'a web address',
   email: 'an email address',
   phone: 'a phone number',
-  id: 'an identifier',
-  token: 'a secret token',
+  id: 'a number or code for someone',
+  token: 'a long secret-looking value',
   hash: 'a scrambled value',
   json: 'packed data',
 };
@@ -20,7 +20,7 @@ export const PLACES: Record<string, string> = {
   body: 'in the message',
 };
 export const KNOWN: Record<string, string> = {
-  'dns-alias': 'its DNS record points there',
+  'dns-alias': 'its name leads there',
   'third-party-web': 'public list of services',
   unknown: 'owner not known',
 };

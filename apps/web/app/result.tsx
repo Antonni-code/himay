@@ -1,8 +1,9 @@
 import { count, type Item, size, time } from '@himay/map';
-import { type Change, compare, verdict } from '@himay/rules';
+import { type Change, compare, isLeak, prompt, verdict } from '@himay/rules';
 import type { Finding, Report } from '@himay/schema';
 import { useMemo, useState } from 'react';
 import { type Choice, chainOf, type Owner } from './choice.ts';
+import { Copy } from './repair.tsx';
 import type { Scan } from './use-scan.ts';
 
 type Props = {
@@ -14,8 +15,6 @@ type Props = {
   onFind: (fingerprint: string) => void;
 };
 
-const isBad = ({ certainty, lens }: Finding) => certainty === 'confirmed' && lens === 'leaks';
-
 function Findings({
   list,
   choice,
@@ -25,7 +24,7 @@ function Findings({
   return (
     <ol className={brief ? 'findings brief' : 'findings'}>
       {list.map((finding) => (
-        <li key={finding.fingerprint} className={isBad(finding) ? 'bad' : undefined}>
+        <li key={finding.fingerprint} className={isLeak(finding) ? 'bad' : undefined}>
           <button
             type="button"
             aria-pressed={choice.finding === finding.fingerprint}
@@ -55,6 +54,9 @@ export function Result({ scan: { report, before }, owners, choice, onOwner, onFi
       ) : (
         <p className="note">None of our checks found a problem. That is a good sign, not a guarantee.</p>
       )}
+      {report && top.length > 1 && (
+        <Copy text={prompt(top, report)} name={`Copy all ${top.length} fixes for my AI`} />
+      )}
       {rest.length > 0 && (
         <details>
           <summary>{count(rest.length, 'smaller finding')}</summary>
@@ -82,11 +84,11 @@ export function Result({ scan: { report, before }, owners, choice, onOwner, onFi
       </details>
       <dl className="stat">
         <div>
-          <dt>first paint</dt>
+          <dt>first thing on screen</dt>
           <dd>{fcp === null ? 'never' : time(fcp)}</dd>
         </div>
         <div>
-          <dt>largest thing on screen</dt>
+          <dt>main content on screen</dt>
           <dd>{lcp === null ? 'never' : time(lcp)}</dd>
         </div>
       </dl>
@@ -147,7 +149,7 @@ function Since({ before, after }: { before: Report; after: Report }) {
 
 const NONE = {
   slow: 'None of our checks found something slow.',
-  calls: 'None of our checks found a wasted call.',
+  calls: 'None of our checks found a wasted trip.',
   leaks: 'No personal data, key or tracker that our checks know was found.',
 };
 
@@ -178,8 +180,8 @@ export function LensNote({ scan: { items, report }, choice, onPick, onFind }: Pr
       {lens === 'calls' && (
         <>
           <p className="note">
-            Each thread now starts at the file that asked for it. The longest chain is{' '}
-            {count(chain.length, 'request')} long:
+            Each thread now starts at the file that asked for it. The longest chain has{' '}
+            {count(chain.length, 'step')}:
           </p>
           <ul className="owners">
             {chain.map((item) => (

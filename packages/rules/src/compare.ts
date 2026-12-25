@@ -22,9 +22,9 @@ const bytes = ({ requests }: Report): number => requests.reduce((sum, request) =
 
 /** Findings that come and go with the time they are about. */
 const TIMED: Record<string, string> = {
-  'blank-screen': 'first paint',
-  'late-main-picture': 'largest thing on screen',
-  'frozen-page': 'time without answering',
+  'blank-screen': 'first thing on screen',
+  'late-main-picture': 'main content on screen',
+  'frozen-page': 'not reacting to taps',
 };
 
 /**
@@ -53,11 +53,11 @@ export function compare(before: Report, after: Report): Comparison {
       real: unit === 'ms' ? gap > 100 && gap > a * 0.1 : gap > a * 0.01,
     });
   };
-  add('first paint', 'ms', before.vitals?.fcp, after.vitals?.fcp);
-  add('largest thing on screen', 'ms', before.vitals?.lcp, after.vitals?.lcp);
-  add('time without answering', 'ms', before.vitals?.tbt, after.vitals?.tbt);
+  add('first thing on screen', 'ms', before.vitals?.fcp, after.vitals?.fcp);
+  add('main content on screen', 'ms', before.vitals?.lcp, after.vitals?.lcp);
+  add('not reacting to taps', 'ms', before.vitals?.tbt, after.vitals?.tbt);
   add('downloaded', 'bytes', bytes(before), bytes(after));
-  add('requests', 'count', before.requests.length, after.requests.length);
+  add('things loaded', 'count', before.requests.length, after.requests.length);
   add('outside services', 'count', outside(before), outside(after));
   const moved = new Set(changes.filter(({ real }) => real).map(({ name }) => name));
   const told = ({ rule }: Finding) => TIMED[rule] === undefined || moved.has(TIMED[rule]);
