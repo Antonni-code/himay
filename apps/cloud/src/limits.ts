@@ -33,6 +33,9 @@ export const isName = (host: string): boolean => /[a-z]\.?$/.test(host);
 
 /** The free plan gives ten browser minutes a day, one new browser every 20 seconds and three at a time. */
 export const DAY_S = 600;
+/** What one visitor may use of it, and what a turn costs them at least. Three can still use up a day, one cannot. */
+export const SHARE_S = 200;
+export const LEAST_S = 5;
 export const BETWEEN_MS = 21_000;
 /** The longest one scan can keep a browser: 30 seconds, plus starting and closing it. */
 export const SCAN_S = 35;
@@ -40,3 +43,5 @@ export const SCAN_S = 35;
 export const PATIENCE_MS = 65_000;
 export const PER_MINUTE = 5;
 export const KEEP_MS = 30 * 86_400_000;
+/** For reports of more than a million letters. The free plan stores 5 GB, and a page can be built to fill it. */
+export const KEEP_LONG_MS = 3 * 86_400_000;
