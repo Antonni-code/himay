@@ -48,10 +48,12 @@ export function Timeline({ items, hot, length, time, playing, live, onSeek, onPl
           aria-valuetext={words(time)}
           onChange={(event) => onSeek(Number(event.target.value))}
         />
+        <p aria-hidden="true">Each line is one thing loading, from its start to its end</p>
       </div>
-      <span className="now" aria-hidden="true">
+      <p className="now" aria-hidden="true">
         {words(time)}
-      </span>
+        <span>{live ? 'so far' : time < length ? `of ${words(length)}` : 'in all'}</span>
+      </p>
     </div>
   );
 }

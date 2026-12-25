@@ -13,10 +13,12 @@ type Props = {
   report: Report;
   items: Map<string, Item>;
   onPick: (id: string) => void;
+  /** Missing for the example, and when we no longer know the full address. */
+  onRepeat: (() => void) | undefined;
 };
 
 /** One finding: what happens, why it matters, how to fix it, how to check, where it shows. */
-export function Problem({ finding, report, items, onPick }: Props) {
+export function Problem({ finding, report, items, onPick, onRepeat }: Props) {
   const { certainty, title, detail, why, requests, fix, verify, rule } = finding;
   const [all, setAll] = useState(false);
   const found = requests.flatMap((id) => items.get(id) ?? []);
@@ -41,6 +43,11 @@ export function Problem({ finding, report, items, onPick }: Props) {
       <Repair finding={finding} report={report} />
       <h3>How to check it</h3>
       <p>{verify}</p>
+      {onRepeat && (
+        <button type="button" className="act" onClick={onRepeat}>
+          I fixed it, scan again
+        </button>
+      )}
       <h3>Where it shows</h3>
       <Links items={all ? found : found.slice(0, SHOWN)} onPick={onPick} />
       {!all && found.length > SHOWN && (

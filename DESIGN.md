@@ -77,6 +77,14 @@ The panel shows the file itself, as large as the window allows, and the button f
 
 Same thread, same tokens, theme of the person who shares. One headline (29 px at 432 px wide), the map, at most two more findings, the numbers, the name. In a video the clock stands where the headline will be, and nothing to read sits where apps lay their buttons.
 
+## Ways in and ways on
+
+- The first screen has three ways in: an address, an example, and earlier scans of this browser. Only the names of earlier sites are kept, on the device, and "Forget" removes them.
+- Every way out of a panel is a button with a filled shape. Blue is for the one next step, grey for the others.
+- Where a panel goes on below its edge, an arrow says so until somebody scrolls.
+- What was fixed is crossed out with a blue strand, one after the other. That is the whole celebration.
+- Times are in seconds and sizes in KB or MB, nothing smaller.
+
 ## States
 
 Empty, scanning, result, partial, refused, failed. In refused and failed the object stays whole, because nothing was taken apart. Partial counts only what the scan saw.

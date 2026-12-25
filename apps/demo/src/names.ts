@@ -10,7 +10,9 @@ function answers(name: string): { alias?: string; addresses: string[] } | null {
   if (name === 'mixed.himay.test') return { addresses: [SELF, CANARY] };
   if (name === 'rebind.himay.test') return { addresses: [rebinds++ === 0 ? SELF : CANARY] };
   if (name === 'metrics.shop.himay.test') return { alias: 'collect.google-analytics.com', addresses: [SELF] };
-  return /(?:^|\.)(?:himay|metrics|helper|trap\d+)\.test$/.test(name) ? { addresses: [SELF] } : null;
+  return /(?:^|\.)(?:himay|metrics|helper|trap\d+)\.test$|\.example$/.test(name)
+    ? { addresses: [SELF] }
+    : null;
 }
 
 const encode = (name: string) =>

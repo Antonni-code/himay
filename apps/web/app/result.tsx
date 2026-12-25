@@ -99,7 +99,7 @@ export function Result({ scan: { report, before }, owners, choice, onOwner, onFi
 const say = ({ unit }: Change, value: number) =>
   unit === 'ms' ? time(value) : unit === 'bytes' ? size(value) : value.toLocaleString('en');
 
-/** Before and after. Differences that one noisy load could explain are called the same. */
+/** Differences that one noisy load could explain are called the same. */
 function Since({ before, after }: { before: Report; after: Report }) {
   const { fixed, still, fresh, changes } = useMemo(() => compare(before, after), [before, after]);
   const [all, setAll] = useState(false);
@@ -111,7 +111,8 @@ function Since({ before, after }: { before: Report; after: Report }) {
   ].flatMap(([many, word]) => (many ? `${many} ${word}` : []));
   return (
     <section className="since" aria-label="Since the last scan">
-      <h2>Since the last scan: {told.join(', ') || 'nothing to compare'}</h2>
+      <p>Since the last scan</p>
+      <h2>{told.join(', ') || 'Nothing to compare'}</h2>
       {changed.length > 0 && (
         <dl>
           {changed.map((change) => (
@@ -129,7 +130,7 @@ function Since({ before, after }: { before: Report; after: Report }) {
           {(all ? fixed : fixed.slice(0, 3)).map(({ fingerprint, title }) => (
             <li key={fingerprint}>
               <span className="hidden">Fixed: </span>
-              <s>{title}</s>
+              <s data-title={title}>{title}</s>
             </li>
           ))}
         </ul>
@@ -139,10 +140,7 @@ function Since({ before, after }: { before: Report; after: Report }) {
           Show all {fixed.length} fixed
         </button>
       )}
-      <p>
-        {changed.length ? 'Every other number' : 'Every number'} is about the same. One load is noisy, so
-        small differences do not count.
-      </p>
+      <p>{changed.length ? 'Every other' : 'Every'} number is about the same.</p>
     </section>
   );
 }

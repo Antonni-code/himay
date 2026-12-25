@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react';
+import { More } from './more.tsx';
 
 type Props = { label: string; nested: boolean; onBack: () => void; children: ReactNode };
 
@@ -20,6 +21,7 @@ export function Sheet({ label, nested, onBack, children }: Props) {
         {nested && 'Back to the finding'}
       </button>
       {children}
+      <More />
     </aside>
   );
 }
