@@ -133,6 +133,8 @@ A picture (1080 × 1350) and a video (1080 × 1920, 30 frames a second), drawn i
 - `createFilm()` in `packages/map` tells the load by a clock of its own, frame after frame, so a slow computer makes the same video as a fast one. The picture is its last frame.
 - WebCodecs encodes and Mediabunny (MPL-2.0) writes the file: H.264 in MP4 where the browser may, else WebM. A browser that cannot encode says so and keeps the picture.
 
+"See an example" opens `apps/web/public/example.json`, a real recording of `shop.example/market` from `apps/demo`. A test fails when the rules would say something else about it today. Then run `pnpm example`.
+
 There are no public links to a report yet. Himay runs on the person's own machine first, where a link leads nowhere.
 
 ## Agents

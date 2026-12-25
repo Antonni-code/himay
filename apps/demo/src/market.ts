@@ -29,6 +29,12 @@ ${products}
 <script src="http://reviews.example/market/reviews.js"></script>
 <script src="/late.js"></script></body></html>`;
 
+/** The same shop after its owner followed the first three findings. */
+export const marketMended = market
+  .replace('<script src="/market/checkout.js"></script>', '')
+  .replace('<script async src="http://tag.metrics.example/market/tag.js"></script>\n', '')
+  .replace('<img src="/hero.png" width="1200" height="600" alt="Two colours">\n', '');
+
 export const marketFiles = {
   '/market': market,
   '/market/checkout.js': app.replace('//# sourceMappingURL=app.js.map\n', ''),

@@ -1,10 +1,10 @@
 # Handoff
 
-- Active task: `PLAN/tasks/15-flow.md`. The whole round and why: `PLAN/tasks/README.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
-- Branch: `phase/15-flow`. Every merge to `main` goes online
+- Active task: none. The round of four phases is done, see `PLAN/tasks/README.md`. Ideas for a next one: the end of `PLAN/archive/15-flow.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
+- Branch: `main`. Every merge to `main` goes online
 - Verification (2026-12-25): `pnpm check` 232 tests, `pnpm e2e` 24 of 24 in one run, `pnpm attack` all held, drawing 300 requests p99 4.5 ms (flat drawing, no graphics card)
 - Broken / mocked / uncommitted: nothing
-- Next step: the first open box in the active task
+- Next step: the owner's choice
 - Read first: `PLAN/CONTEXT.md`, `PLAN/CLOUDFLARE.md`, then the critique below
 
 ## Not proven yet

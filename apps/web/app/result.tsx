@@ -140,10 +140,7 @@ function Since({ before, after }: { before: Report; after: Report }) {
           Show all {fixed.length} fixed
         </button>
       )}
-      <p>
-        {changed.length ? 'Every other number' : 'Every number'} is about the same. Small differences do not
-        count.
-      </p>
+      <p>{changed.length ? 'Every other' : 'Every'} number is about the same.</p>
     </section>
   );
 }
