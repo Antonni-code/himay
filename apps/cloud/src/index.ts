@@ -2,6 +2,7 @@ import { exports } from 'cloudflare:workers';
 import { checkUrl } from '@himay/address';
 import { getDomain } from 'tldts';
 import { homeOf, readerOf } from '../../web/api/who.ts';
+import { ONWARD } from './check.ts';
 import { isName } from './limits.ts';
 import { CHECK } from './scan.ts';
 
@@ -78,7 +79,7 @@ async function check(request: Request): Promise<Response> {
     target: CHECK,
   });
   if ('refused' in turn) return json(429, { error: turn.refused }, { 'retry-after': '60' });
-  return json(200, await checker.check(turn.starts));
+  return json(200, await checker.check(turn.starts, new URL(request.url).origin));
 }
 
 async function read(request: Request, id: string, events: boolean): Promise<Response> {
@@ -103,6 +104,8 @@ export default {
         return json(415, { error: 'json-only' });
       return work(request);
     }
+    const onward = ONWARD[pathname];
+    if (onward && request.method === 'GET') return Response.redirect(onward, 302);
     const [, id, events] = /^\/api\/scans\/([\w-]{22})(\/events)?$/.exec(pathname) ?? [];
     if (!id || request.method !== 'GET') return json(404, { error: 'not-found' });
     return read(request, id, Boolean(events));

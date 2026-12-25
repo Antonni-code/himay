@@ -1,5 +1,6 @@
 import type { LiveEvent } from '@himay/schema';
 import { afterEach, expect, it, vi } from 'vitest';
+import { judge } from '../src/check.ts';
 import { createLedger } from '../src/gate.ts';
 import { DAY_S, isName, LOOK_AT, mayOpen, SCAN_S } from '../src/limits.ts';
 import { lookUp } from '../src/names.ts';
@@ -135,4 +136,11 @@ it('lets a whole page open only when its name leads somewhere public', async () 
   for (let i = 0; i < 30; i++) await gate.leadsOut(`${i}.example`, false);
   expect(asked.length).toBeLessThan(22);
   expect(await gate.leadsOut('late.example', true)).toBe(false);
+});
+
+it('the self-check only counts a refusal that Cloudflare signed', () => {
+  const signed = { 'CF-Mitigated': 'guardrails', 'cf-brapi-guardrails-reason': 'not-in-allowlist' };
+  expect(judge(403, signed)).toEqual({ as: 'shut', what: 'refused by guardrails: not-in-allowlist' });
+  expect(judge(403, { server: 'inside' }).as).toBe('open');
+  expect(judge(200, signed).as).toBe('open');
 });
