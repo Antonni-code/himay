@@ -8,6 +8,7 @@ export const PROBLEMS: Record<string, string> = {
   'too-many': 'That was five scans in a minute. Wait a minute and try again.',
   'one-at-a-time': 'Your last scan is still running. One at a time, please.',
   busy: 'Too many people are scanning right now. Try again in a minute.',
+  'your-share': 'You have used your part of today’s free scans. It starts again at midnight UTC.',
   spent: 'Today’s free scans are used up. They start again at midnight UTC.',
   'names-only': 'Himay needs a site’s name here, not a number address.',
   gone: 'That scan is not here. It may have been deleted, or it belongs to someone else.',
@@ -30,5 +31,6 @@ export const LIMITS: Record<string, string> = {
   time: 'the page was still working after 25 seconds',
   bytes: 'the page went past 50 MB',
   requests: 'the page made more than 3,000 requests',
+  'report-size': 'its addresses and headers were too long to keep them all',
   'browser-lost': 'the page used up the browser’s memory',
 };

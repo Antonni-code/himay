@@ -1,7 +1,8 @@
 import type { LiveEvent } from '@himay/schema';
 import { expect, it } from 'vitest';
+import { MAX_KEPT, MAX_REQUESTS } from '../src/limits.ts';
 import { ownerOf } from '../src/owner.ts';
-import { createRecorder, MAX_REQUESTS } from '../src/recorder.ts';
+import { createRecorder } from '../src/recorder.ts';
 import type { Send } from '../src/sessions.ts';
 
 const KEY = ['sk', 'live', 'f4k3'.repeat(6)].join('_');
@@ -86,7 +87,10 @@ it('finds a key and a source map without keeping the key', async () => {
   expect(JSON.stringify([recorder.requests, recorder.facts, recorder.consoleErrors, events])).not.toContain(
     KEY,
   );
-  expect(recorder.scrub({ forgotten: `x ${KEY}` })).toEqual({ forgotten: 'x {masked}' });
+  expect(recorder.scrub({ forgotten: `x ${KEY}`, twice: [`${KEY}${KEY}`, 'fine'] })).toEqual({
+    forgotten: 'x {masked}',
+    twice: ['{masked}{masked}', 'fine'],
+  });
 });
 
 it('ignores what is not on the network and stops at the limit', () => {
@@ -97,6 +101,23 @@ it('ignores what is not on the network and stops at the limit', () => {
   for (let i = 0; i < MAX_REQUESTS + 5; i++) ask(`n${i}`, `https://shop.example/${i}`);
   expect(recorder.requests).toHaveLength(MAX_REQUESTS);
   expect(recorder.state.full).toBe(true);
+});
+
+it('stops when a page makes up more than a report can hold', () => {
+  const { recorder, ask, reply } = play();
+  const query = (i: number) =>
+    Array.from({ length: 200 }, (_, at) => `${'n'.repeat(50)}${at}=tok${i}x${at}abcdefghijkl9`).join('&');
+  const start = performance.now();
+  for (let i = 0; i < 1000; i++) {
+    ask(`n${i}`, `https://shop.example/p?${query(i)}`);
+    reply(`n${i}`, { headers: { 'Content-Security-Policy': 'x '.repeat(5000) } });
+  }
+  const kept = JSON.stringify(recorder.scrub(recorder.requests));
+  expect(recorder.state.full).toBe(true);
+  expect(kept.length).toBeLessThan(MAX_KEPT * 1.1);
+  expect(kept).not.toMatch(/tok\d/);
+  // It took 48 seconds before there was an end to it.
+  expect(performance.now() - start).toBeLessThan(15_000);
 });
 
 it('counts open requests, but not sockets', () => {

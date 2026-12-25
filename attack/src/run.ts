@@ -48,6 +48,7 @@ const cases: Case[] = [
     expect: ({ status }) => (status === 'failed' ? status : null),
   },
   { name: 'flood of requests', path: '/attack/flood', expect: ends('requests') },
+  { name: 'flood of made-up fields', path: '/attack/words', expect: ends('report-size') },
   {
     name: 'popups, dialogs, downloads, local files',
     path: '/attack/tricks',

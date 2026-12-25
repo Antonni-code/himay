@@ -40,6 +40,9 @@ p.createDataChannel('x');p.createOffer().then(o=>p.setLocalDescription(o))</scri
   ),
   '/attack/spin': html('<p>Never answers</p><script>addEventListener("load",()=>{for(;;){}})</script>'),
   '/attack/flood': html('<script>for(let i=0;i<9000;i++)fetch("/b?i="+i).catch(()=>{})</script>'),
+  // Made-up fields in every address, so that what is kept about them would fill the memory and never be sorted.
+  '/attack/words': html(`<script>for(let i=0;i<2000;i++)fetch('/b?'+Array.from({length:200},(_,at)=>
+'n'.repeat(50)+at+'=tok'+i+'x'+at+'abcdefghijkl9').join('&')).catch(()=>{})</script>`),
   '/attack/tricks':
     html(`<script>debugger;window.open('/');alert('stuck?');confirm('?');Notification.requestPermission?.();
 navigator.geolocation.getCurrentPosition(()=>{});const a=document.createElement('a');a.href='/attack/file';a.download='x.exe';a.click();
