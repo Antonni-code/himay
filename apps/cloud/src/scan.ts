@@ -3,7 +3,7 @@ import type { LiveEvent, Report } from '@himay/schema';
 import { createBatch } from '../../worker/src/events.ts';
 import { failed, type Job } from '../../worker/src/job.ts';
 import { scan } from '../../worker/src/scan.ts';
-import { check, type Try } from './check.ts';
+import { check, type Result, VERSION } from './check.ts';
 import { hash } from './door.ts';
 import { type Batch, createAudience } from './events.ts';
 import { createLedger } from './gate.ts';
@@ -53,20 +53,21 @@ export class Scan extends DurableObject<Env> {
   }
 
   /** One object does this for everybody, and keeps the answer for an hour. */
-  async check(starts: number): Promise<{ at: string; tries: Try[] }> {
+  async check(starts: number, home: string): Promise<Result> {
     await new Promise((done) => setTimeout(done, starts - Date.now()));
     const start = Date.now();
-    const tries = await check(this.env.BROWSER).finally(() =>
+    const tries = await check(this.env.BROWSER, home).finally(() =>
       exports.Door.getByName('door').leave(CHECK, Math.ceil((Date.now() - start) / 1000)),
     );
     const result = { at: new Date(start).toISOString(), tries };
-    this.ctx.storage.kv.put('check', result);
+    this.ctx.storage.kv.put('check', { result, version: VERSION });
     return result;
   }
 
-  checked(): { at: string; tries: Try[] } | null {
-    const last = this.ctx.storage.kv.get<{ at: string; tries: Try[] }>('check');
-    return last && Date.parse(last.at) > Date.now() - 3_600_000 ? last : null;
+  checked(): Result | null {
+    const last = this.ctx.storage.kv.get<{ result: Result; version: string }>('check');
+    if (last?.version !== VERSION) return null;
+    return Date.parse(last.result.at) > Date.now() - 3_600_000 ? last.result : null;
   }
 
   override async alarm(): Promise<void> {
