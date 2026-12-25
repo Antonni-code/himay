@@ -11,7 +11,7 @@ import {
 } from './types.ts';
 
 /** Strands the ball is made of before we know anything about the page. */
-export const RESTING = 150;
+export const RESTING = 90;
 
 /** Every owner floats at a depth of its own, so turning the map tells its bundles apart. */
 const depthOf = (mark: Mark, r: number): number =>
@@ -46,6 +46,7 @@ export function createScene() {
     marks: () => marks,
     placed: () => placed,
     at: (id: string): number | undefined => index.get(id),
+    spin: () => spin,
     core: () => ({ x: placed?.core.x ?? 0, y: placed?.core.y ?? 0, r: ball }),
 
     /** Starts again with a whole ball. */
@@ -79,7 +80,7 @@ export function createScene() {
       placed = where;
       index = new Map(next.map(({ id }, at) => [id, at]));
       for (const slot of fresh) {
-        strands.loop(slot, String(slot), { ...where.core, r: ball || where.core.r }, 1);
+        strands.wrap(slot, { ...where.core, r: ball || where.core.r }, 1);
         strands.settle(slot);
       }
     },
@@ -89,7 +90,7 @@ export function createScene() {
       spin += by;
       if (!placed) return;
       const scale = ball / placed.core.r;
-      for (const slot of resting) strands.loop(slot, String(slot), placed.core, scale, undefined, spin);
+      for (const slot of resting) strands.wrap(slot, placed.core, scale, spin);
     },
 
     aim(time: number, phase: Phase, lens: Lens, { w, h }: Box) {
@@ -103,7 +104,7 @@ export function createScene() {
           : inside / Math.max(1, marks.length);
       ball = core.r + (core.ball - core.r) * share;
       const scale = ball / core.r;
-      for (const slot of resting) strands.loop(slot, String(slot), core, scale, undefined, spin);
+      for (const slot of resting) strands.wrap(slot, core, scale, spin);
       const [low, narrow] = [isWhole(phase), w < 900];
       strands.thread(
         lead,
@@ -130,7 +131,7 @@ export function createScene() {
         const parent = lens === 'calls' && mark.parent ? index.get(mark.parent) : undefined;
         const asker = parent === undefined ? undefined : marks[parent];
         if (mark.self) strands.loop(slot, mark.id, core, scale, { x: ex, y: ey });
-        else if (!bundle || mark.start > time) strands.loop(slot, mark.id, core, scale);
+        else if (!bundle || mark.start > time) strands.wrap(slot, core, scale, spin);
         else if (parent === undefined || asker?.id === 'r0') {
           const angle = Math.atan2(bundle.y - core.y, bundle.x - core.x) + (chance(mark.id, 6) - 0.5) * 0.5;
           const edge = ball * 0.97;

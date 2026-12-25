@@ -1,5 +1,6 @@
 import type { Camera } from '../camera.ts';
 import { K, type Strands } from '../strands.ts';
+import { BALL, BALL_INK } from './ball.ts';
 import { FULL, GLASS_INK, PANES, TABLE_INK } from './glass.ts';
 import { program, rows, sheet } from './program.ts';
 import { BEAD, BEAD_INK, BEADS, PIECES, SHADOW_INK, STRAND, YARN, YARN_INK } from './yarn.ts';
@@ -9,13 +10,18 @@ export type Frame = {
   strands: Strands;
   camera: Camera;
   ball: number;
+  /** How far the ball has been wound. */
+  spin: number;
+  /** How far the untouched colours show, and how far the ball steps back. */
+  whole: number;
+  quiet: number;
   clock: number;
   threads: { data: Float32Array; count: number };
   beads: { data: Float32Array; count: number };
   /** Middle and half size of every pane, then its corner, accent and presence. */
   panes: { shape: Float32Array; stuff: Float32Array; count: number };
   pointer: readonly [number, number];
-  tones: { paper: Rgb; pane: Rgb; accent: Rgb; dark: boolean };
+  tones: { paper: Rgb; pane: Rgb; accent: Rgb; yarn: Rgb; dark: boolean };
   /** 1 for people who asked for less transparency. */
   solid: number;
 };
@@ -31,6 +37,7 @@ export function createPainter(canvas: HTMLCanvasElement | OffscreenCanvas) {
   if (!gl) return null;
   const yarn = program(gl, YARN, YARN_INK);
   const cast = program(gl, YARN, SHADOW_INK);
+  const wound = program(gl, BALL, BALL_INK);
   const bead = program(gl, BEADS, BEAD_INK);
   const table = program(gl, FULL, TABLE_INK);
   const glass = program(gl, FULL, GLASS_INK);
@@ -52,6 +59,11 @@ export function createPainter(canvas: HTMLCanvasElement | OffscreenCanvas) {
   };
 
   return {
+    /** Waits until everything asked for so far is really drawn. */
+    done() {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    },
     size(width: number, height: number, density: number) {
       [w, h, ratio] = [width, height, density];
       canvas.width = Math.round(w * ratio);
@@ -59,7 +71,7 @@ export function createPainter(canvas: HTMLCanvasElement | OffscreenCanvas) {
       scene.size(canvas.width, canvas.height);
       shadow.size(Math.ceil(w / 3), Math.ceil(h / 3));
     },
-    paint({ strands, camera, ball, clock, tones, panes, pointer, solid, ...what }: Frame) {
+    paint({ strands, camera, ball, spin, clock, tones, panes, pointer, solid, ...what }: Frame) {
       const [yaw, pitch] = camera.angles();
       const dusk = tones.dark ? 1 : 0;
       const stand = (one: ReturnType<typeof program>) => {
@@ -98,6 +110,14 @@ export function createPainter(canvas: HTMLCanvasElement | OffscreenCanvas) {
       table.whole('shadow', 1);
       cover();
       gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+      stand(wound);
+      wound.set('turn', Math.cos(yaw + spin), Math.sin(yaw + spin), Math.cos(pitch), Math.sin(pitch));
+      wound.set('yarn', ...tones.yarn);
+      wound.set('accent', ...tones.accent);
+      wound.set('whole', what.whole);
+      wound.set('quiet', what.quiet);
+      cover();
       gl.bindTexture(gl.TEXTURE_2D, points);
       stand(yarn);
       yarn.set('thrown', 0);
@@ -106,13 +126,12 @@ export function createPainter(canvas: HTMLCanvasElement | OffscreenCanvas) {
         // The drops look through at the thread, so that has to be readable first.
         scene.end(false);
         scene.begin();
-        gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
         stand(bead);
         scene.bind(1);
         bead.whole('behind', 1);
         marks.draw(4, what.beads.count);
-        gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       }
+      gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       gl.disable(gl.DEPTH_TEST);
       scene.end();
 
