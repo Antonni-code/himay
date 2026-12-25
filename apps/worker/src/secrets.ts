@@ -17,7 +17,7 @@ const SHAPES: [kind: string, shape: RegExp][] = [
     /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?):\/\/[\w.%-]{0,64}:[^\s"'`<>${}@/:]{6,128}@(?!localhost\b|127\.|0\.0\.0\.0|host\b|(?:[\w-]+\.)*example\b)[\w-]+\.[\w.-]+/g,
   ],
   ['Anthropic key', /\bsk-ant-[0-9A-Za-z_-]{20,200}/g],
-  ['OpenRouter key', /\bsk-or-v1-[0-9a-f]{64}/g],
+  ['OpenRouter key', /\bsk-or-v1-[0-9a-f]{64}[0-9A-Za-z_-]*/g],
   ['OpenAI key', /\bsk-(?:proj-|svcacct-)?[0-9A-Za-z_-]{32,200}/g],
   ['Groq key', /\bgsk_[0-9A-Za-z]{48,60}\b/g],
   ['xAI key', /\bxai-[0-9A-Za-z]{70,90}\b/g],
@@ -67,5 +67,9 @@ export function findKeys(text: string): Key[] {
   return found;
 }
 
+/** Not worth telling, such as a database on one's own computer, but a password is still never kept. */
+const SIGNED_IN =
+  /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?):\/\/[^\s"'`<>@]{1,400}@/gi;
+
 export const replaceKeys = (text: string): string =>
-  SHAPES.reduce((masked, [, shape]) => masked.replace(shape, '{token}'), text);
+  SHAPES.reduce((masked, [, shape]) => masked.replace(shape, '{token}'), text).replace(SIGNED_IN, '{token}@');

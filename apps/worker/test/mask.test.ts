@@ -168,6 +168,13 @@ it('finds the keys of AI services and databases, and no patterns or examples', (
     ).toEqual([]);
 });
 
+it('never keeps a database password, also where it is no finding', () => {
+  for (const password of ['hunter22', 'p$ss/w0rd', 'x'])
+    expect(maskText(`failed: postgres://admin:${password}@localhost:5432/app`, 300)).toBe(
+      'failed: {token}@localhost:5432/app',
+    );
+});
+
 it('knows a version made for building by what only that version says', () => {
   const kinds = (text: string) => factsIn('r1', text, {}).facts;
   expect(kinds('/**\n * @license React\n * react-dom-client.development.js\n */')).toMatchObject([

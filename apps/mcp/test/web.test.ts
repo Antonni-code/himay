@@ -82,7 +82,8 @@ const post = (body: unknown, headers = {}, method = 'POST') =>
 const call = (method: string) => ({ jsonrpc: '2.0', id: 1, method, params: {} });
 
 test('refuses web pages, long letters, many questions at once and open lines', async () => {
-  expect((await post(call('ping'), { origin: 'https://evil.example' })).status).toBe(403);
+  for (const origin of ['https://evil.example', 'null'])
+    expect((await post(call('ping'), { origin })).status).toBe(403);
   expect((await post(call('ping'), { 'content-type': 'text/plain' })).status).toBe(415);
   expect((await post(`"${'x'.repeat(20_000)}"`)).status).toBe(413);
   expect((await post('{')).status).toBe(400);
