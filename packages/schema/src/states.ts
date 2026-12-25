@@ -19,6 +19,7 @@ export const FAILURES: Record<string, string> = {
   'refused-address': 'That name leads to a private network. Himay opens public pages only.',
   'no-answer': 'The site did not answer.',
   'bad-certificate': 'The site’s security certificate is not valid, so the page was not opened.',
+  'http-only': 'The page is not on https, and the browser here opens https pages only.',
   'blocked-by-site': 'The site turned our browser away, so there is nothing to judge.',
   'error-page': 'The site answered with an error page, so there is nothing to judge.',
   'not-a-page': 'That address is a file, not a page.',

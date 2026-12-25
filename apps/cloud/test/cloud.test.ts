@@ -138,9 +138,10 @@ it('lets a whole page open only when its name leads somewhere public', async () 
   expect(await gate.leadsOut('late.example', true)).toBe(false);
 });
 
-it('the self-check only counts a refusal that Cloudflare signed', () => {
+it('the self-check does not take every 403 for a refusal', () => {
   const signed = { 'CF-Mitigated': 'guardrails', 'cf-brapi-guardrails-reason': 'not-in-allowlist' };
   expect(judge(403, signed)).toEqual({ as: 'shut', what: 'refused by guardrails: not-in-allowlist' });
+  expect(judge(403, {}).as).toBe('shut');
   expect(judge(403, { server: 'inside' }).as).toBe('open');
   expect(judge(200, signed).as).toBe('open');
 });
