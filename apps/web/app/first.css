@@ -41,8 +41,9 @@
 .ways :is(span, .forget) {
   color: var(--mute);
 }
-/* The way in for people who build with AI. */
-.for-ai {
+/* For people who build with AI, and for those who want to read the code first. */
+.for-ai,
+.code {
   position: fixed;
   z-index: 3;
   top: var(--gap);
@@ -54,6 +55,15 @@
   color: inherit;
   font-weight: 600;
   text-decoration: none;
+}
+.code {
+  right: calc(var(--gap) + 52px + 8px + 168px + 8px);
+  gap: 8px;
+}
+.code svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
 }
 [data-phase="empty"] .panel {
   top: auto;

@@ -25,6 +25,17 @@
     display: flex;
     left: 14px;
   }
+  /* No room beside the others, so only its sign, under the switch for light and dark. */
+  .code {
+    top: calc(var(--gap) + 52px + 8px);
+    right: var(--gap);
+    justify-content: center;
+    width: 52px;
+    padding: 0;
+  }
+  .code span {
+    display: none;
+  }
   .ways {
     bottom: calc(var(--gap) + env(safe-area-inset-bottom));
     left: var(--gap);
