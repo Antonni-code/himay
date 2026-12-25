@@ -1,7 +1,7 @@
 # Handoff
 
-- Active task: none. `README.md`, `DISCLAIMER.md`, `SECURITY.md` and `CONTRIBUTING.md` are ready for the first release. Ideas for a next round: the end of `PLAN/archive/15-flow.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
-- Branch: `main`. Every merge to `main` goes online
+- Active task: none. The first release is v0.1.0 (2026-12-25), see Releases on GitHub. Ideas for a next round: the end of `PLAN/archive/15-flow.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
+- Branch: `main`. Every merge to `main` goes online. Its commit ids changed on 2026-12-25, so never merge an older branch into it
 - Verification (2026-12-25): `pnpm check` 243 tests, `pnpm e2e` 28 of 28, drawing 300 requests p99 5.7 ms (flat drawing, no graphics card), `pnpm attack` all held, with a new hostile page
 - Broken / mocked / uncommitted: nothing
 - Next step: the owner's choice
