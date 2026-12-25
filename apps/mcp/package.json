@@ -5,6 +5,9 @@
   "bin": {
     "himay-mcp": "./src/main.ts"
   },
+  "exports": {
+    "./web": "./src/web.ts"
+  },
   "dependencies": {
     "@himay/client": "workspace:*",
     "@himay/rules": "workspace:*",

@@ -7,9 +7,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm install -g pnpm@12.30.1
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/egress/package.json apps/egress/
+COPY apps/mcp/package.json apps/mcp/
 COPY apps/worker/package.json apps/worker/
 COPY apps/web/package.json apps/web/
 COPY packages/address/package.json packages/address/
+COPY packages/client/package.json packages/client/
 COPY packages/map/package.json packages/map/
 COPY packages/rules/package.json packages/rules/
 COPY packages/schema/package.json packages/schema/
@@ -34,6 +36,7 @@ FROM base AS web
 RUN pnpm install --frozen-lockfile --filter @himay/web...
 COPY tsconfig.json ./
 COPY packages packages
+COPY apps/mcp/src apps/mcp/src
 COPY apps/web apps/web
 RUN pnpm --filter @himay/web build
 USER node
