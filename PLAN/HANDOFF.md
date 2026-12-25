@@ -16,5 +16,5 @@
 - Safari, Firefox, a real phone, screen readers, gVisor, ARM, macOS, Windows and IPv6 are untested.
 - `/mcp` was tested with the official client. The lines on `/connect` come from each maker's documentation, only Cursor's from a third-party guide. None was tried inside the tool itself.
 - The command line tool runs from this repository. It is not on npm.
-- Cloudflare: a name that changes its answer in between, and what its network promises about private addresses. The rest was seen on the live address.
+- Cloudflare: what its network promises about private addresses, and a name that turns private while its page is already open. The rest was seen on the live address.
 - `security-audit` was not run: it is not installed here. Two reviews by hand took its place: the Cloudflare change, and in phase 17 everything that is public.

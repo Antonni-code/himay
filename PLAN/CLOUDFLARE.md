@@ -49,7 +49,7 @@ There is no `apps/egress` here. Three things take its place, weakest last:
 
 What this cannot do, and Docker can:
 
-- Pin the checked address. The browser looks the name up again by itself, so a name that changes its answer in between passes 3.
+- Pin the checked address. The browser looks the name up again by itself, so a name that changes its answer in between passes 3. Cloudflare's network then has to stop it, and did when we tried.
 - Stop a picture, script or call to an ordinary name that leads to a private address. It is noticed and its answer is left out of the report, but it was sent. Whether it arrives is up to Cloudflare's network.
 - Stop a WebSocket in the browser. Only 1 covers it.
 
@@ -69,11 +69,12 @@ On 2026-12-25 every private address was shut, typed in, behind a redirect and as
 | The metadata address, names that lead inside | 403 without a single header                            |
 | The same kind of name, public address        | Tried, then reset because the certificate does not fit |
 | WebSockets to private places                 | Closed before an answer                                |
+| A name that turns private after our look     | 403 without a single header, for two private addresses |
 
 - A 403 with any header and without the signature counts as `open`. A WebSocket hides who sent its 403: `1.1.1.1` without guardrails answers 301.
 - `/check/heavy` asks for 3,000 pictures. The scan ended in 6 seconds as partial at our own limit, so the computing limits hold.
 - That the bare 403 comes from Cloudflare's network is our reading. Cloudflare does not document it.
-- Not tried: a name that changes its answer between our look and the browser's.
+- The name that turns private was a real scan, not part of `POST /api/check`. A name that turned to a second public address was reset instead, so the 403 came from the private address. It turned before the browser's first look. One that turns while the page is already open was not tried.
 - A site with a bad certificate ends as `no-answer` here, because Cloudflare resets the connection without a reason.
 
 ## Work on it
