@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { attack } from './attack.ts';
-import { marketFiles } from './market.ts';
+import { market, marketFiles, marketMended } from './market.ts';
 import { startNames } from './names.ts';
 import { afternoon, afternoonApp, app, crowd, home, mended, picture, tag } from './pages.ts';
 
@@ -56,7 +56,8 @@ const files: Record<string, Reply> = {
 const visited = new Set<string>();
 const repair = (path: string): Reply | undefined => {
   if (!path.startsWith('/repair/')) return;
-  const body = visited.has(path) ? mended : home;
+  const [broken, whole] = path.startsWith('/repair/market') ? [market, marketMended] : [home, mended];
+  const body = visited.has(path) ? whole : broken;
   visited.add(path);
   return { type: 'text/html; charset=utf-8', body };
 };
