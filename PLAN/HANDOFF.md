@@ -1,8 +1,8 @@
 # Handoff
 
-- Active task: none. The round of four phases is done, see `PLAN/tasks/README.md`. Ideas for a next one: the end of `PLAN/archive/15-flow.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
+- Active task: none. `README.md`, `DISCLAIMER.md`, `SECURITY.md` and `CONTRIBUTING.md` are ready for the first release. Ideas for a next round: the end of `PLAN/archive/15-flow.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
 - Branch: `main`. Every merge to `main` goes online
-- Verification (2026-12-25): `pnpm check` 235 tests, `pnpm e2e` 27 of 27 in one run, drawing 300 requests p99 4.5 ms (flat drawing, no graphics card). `pnpm attack` held at the end of phase 14; nothing it covers changed since
+- Verification (2026-12-25): `pnpm check` 235 tests, `pnpm e2e` 28 of 28, drawing 300 requests p99 6.1 ms (flat drawing, no graphics card). `pnpm attack` held at the end of phase 14; nothing it covers changed since
 - Broken / mocked / uncommitted: nothing
 - Next step: the owner's choice
 - Read first: `PLAN/CONTEXT.md`, `PLAN/CLOUDFLARE.md`, then the critique below

@@ -60,3 +60,4 @@ One `docker compose up` starts everything. No paid service is required, and no A
 - Branch per phase or task, named `phase/02-live-map`. Commit and push each finished task. When the checks pass and nothing is waiting on the owner, merge to `main` with a pull request (owner, 2026-12-24: no need to ask each time).
 - No GitHub Actions. Run `pnpm check` and `pnpm e2e` yourself before every merge and write the results in the pull request.
 - Message: `Action (Status) : area - short outcome`. No co-author or generated-by lines.
+- Author and committer are the owner, never an AI tool (owner, 2026-12-25). In a fresh clone set `user.name` and `user.email` before the first commit.
