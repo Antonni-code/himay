@@ -5,6 +5,15 @@ import { clamp, finding, group, nameIn, names, type Rule, steady } from './page.
 const PERSONAL = { email: 'An email address', phone: 'A phone number' } as const;
 /** Kinds of key that are meant to be seen by browsers in many products. */
 const OFTEN_PUBLIC = new Set(['Google API key', 'signed token']);
+/** Two kinds of secret do more harm than the rest, and it is worth saying which. */
+const AI = /^(?:Anthropic|OpenAI|OpenRouter|Groq|xAI|Hugging Face|Replicate|Perplexity) /;
+const DATABASE = /^(?:Supabase|database) /;
+const harm = (kind: string): string =>
+  DATABASE.test(kind)
+    ? 'It opens your whole database and ignores every rule in it. Whoever has it can read, change or delete everything.'
+    : AI.test(kind)
+      ? 'Strangers can run their own AI on your bill, until your limit is reached. Programs search the web for such keys all day.'
+      : 'With a secret key, strangers can act as you: read data, spend money or send messages. Programs search the web for such keys all day.';
 const PLAIN: Record<string, string> = { 'signed token': 'a sign-in pass' };
 
 export const exposedKey: Rule = (page) =>
@@ -31,7 +40,7 @@ export const exposedKey: Rule = (page) =>
         detail: `${fact.line === null ? '' : `It is on line ${fact.line}. `}${maybe ? 'Some keys of this kind are meant to be public. Check that it only works from your own site.' : 'Everyone who opens the page can copy and use it.'} Himay keeps the place, not the value.`,
         why: maybe
           ? 'If it works from anywhere, strangers can use it, and you may get the bill.'
-          : 'With a secret key, strangers can act as you: read data, spend money or send messages. Programs search the web for such keys all day.',
+          : harm(fact.detail),
         requests: [request.id],
         evidence: [
           [request, 'facts.detail', fact.detail],

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { factsIn } from '../src/facts.ts';
 import { describeSent, kindOf, maskText, maskUrl } from '../src/mask.ts';
 import { findKeys } from '../src/secrets.ts';
 
@@ -112,4 +113,74 @@ it('stays fast on hostile text', () => {
     );
   }
   expect(performance.now() - start).toBeLessThan(1500);
+});
+
+const jwt = (payload: object) =>
+  ['{"alg":"HS256","typ":"JWT"}', JSON.stringify(payload), 'signature-made-for-a-test']
+    .map((part) => Buffer.from(part).toString('base64url'))
+    .join('.');
+
+it('knows the key that opens every table from the one that is made for the page', () => {
+  const page = jwt({ iss: 'supabase', role: 'anon', exp: 2 });
+  const all = jwt({ iss: 'supabase', role: 'service_role', exp: 2 });
+  expect(findKeys(`a("${page}"); b("${all}")`)).toMatchObject([
+    { kind: 'signed token', open: true },
+    { kind: 'Supabase secret key', open: false },
+  ]);
+  const { facts, values } = factsIn('r1', `a("${page}");\nb("${all}")`, {});
+  expect(facts).toEqual([{ request: 'r1', kind: 'exposed-key', detail: 'Supabase secret key', line: 2 }]);
+  // Not worth telling is not the same as fit to be kept.
+  expect(values).toEqual([page, all]);
+  expect(maskText(`key ${page}`, 300)).toBe('key {token}');
+});
+
+it('finds the keys of AI services and databases, and no patterns or examples', () => {
+  const made = (start: string, size: number) => start + 'aB3'.repeat(40).slice(0, size);
+  const db = ['postgres', '://admin:', 'S3cretWord', '@db.shop.test:5432/main'].join('');
+  const keys: [string, string][] = [
+    ['OpenRouter key', `sk-or-v1-${'0f'.repeat(32)}`],
+    ['OpenAI key', made('sk-proj-', 60)],
+    ['Anthropic key', made('sk-ant-', 60)],
+    ['Groq key', made('gsk_', 52)],
+    ['xAI key', made('xai-', 80)],
+    ['Hugging Face token', made('hf_', 34)],
+    ['Replicate token', made('r8_', 37)],
+    ['Perplexity key', made('pplx-', 48)],
+    ['Supabase secret key', made('sb_secret_', 31)],
+    ['database password', db],
+  ];
+  for (const [kind, value] of keys) {
+    expect(
+      findKeys(`const x = "${value}";`).map((found) => found.kind),
+      kind,
+    ).toEqual([kind]);
+    expect(maskText(`x ${value} y`, 400), kind).not.toContain(value.slice(-12));
+  }
+  for (const text of [
+    made('sb_publishable_', 31),
+    'postgres://user:password@localhost:5432/app',
+    'postgresql://$' + '{user}:$' + '{password}@$' + '{host}/app',
+    'mysql://user:password@example.com/db',
+  ])
+    expect(
+      findKeys(text).filter(({ open }) => !open),
+      text,
+    ).toEqual([]);
+});
+
+it('never keeps a database password, also where it is no finding', () => {
+  for (const password of ['hunter22', 'p$ss/w0rd', 'x'])
+    expect(maskText(`failed: postgres://admin:${password}@localhost:5432/app`, 300)).toBe(
+      'failed: {token}@localhost:5432/app',
+    );
+});
+
+it('knows a version made for building by what only that version says', () => {
+  const kinds = (text: string) => factsIn('r1', text, {}).facts;
+  expect(kinds('/**\n * @license React\n * react-dom-client.development.js\n */')).toMatchObject([
+    { kind: 'dev-build', detail: 'React' },
+  ]);
+  expect(kinds('warn("You are running a development build of Vue.")')).toMatchObject([{ detail: 'Vue' }]);
+  expect(kinds('/**\n * @license React\n * react-dom-client.production.js\n */')).toEqual([]);
+  expect(kinds('if (dev) load("react-dom.development.js")')).toEqual([]);
 });

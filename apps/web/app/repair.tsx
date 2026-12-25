@@ -82,6 +82,11 @@ export function Repair({ finding, report }: { finding: Finding; report: Report }
           <pre className="letter" tabIndex={0}>
             {text}
           </pre>
+          {way === 'ai' && (
+            <a className="act" href="/connect">
+              Let your AI check by itself
+            </a>
+          )}
         </>
       )}
     </div>

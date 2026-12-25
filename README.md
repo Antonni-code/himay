@@ -36,21 +36,26 @@ pnpm -s himay compare before.json after.json --fail-on confirmed
 
 `--fail-on leaks`, `confirmed` or `any` ends with exit code 1 when there is such a finding, so a build can stop. With `compare`, only new findings count. Exit code 2 means the page could not be scanned. The report follows [report.schema.json](packages/schema/report.schema.json).
 
-## With an AI agent
+## With the AI you build with
 
-Himay has an MCP server. In Claude Code:
+Connect it once. In Claude Code:
 
 ```
-claude mcp add himay -- node /path/to/himay/apps/mcp/src/main.ts
+claude mcp add --transport http himay https://himay.wbgkf9bxkm.workers.dev/mcp
 ```
 
-Any other MCP client can start the same command. Then ask: "Scan my staging page with Himay, fix the worst problem, and prove it is fixed."
+[Lines for the Claude app, Cursor, VS Code and Codex](https://himay.wbgkf9bxkm.workers.dev/connect). Then ask: "Is my site ready?"
 
+- `check_before_launch` answers `stop`, `look` or `go`, why, and what to fix first.
 - `scan_url` opens the page and returns the three worst findings, each with evidence, the place to change and a fix.
 - `get_findings` returns all of them, or only one kind.
 - `compare_scans` shows what a change fixed, broke or left.
 
-Findings come from tested rules, never from an AI. Text from the scanned page is marked as data, because a page can try to talk to the agent that reads about it. Himay refuses private addresses, so it cannot scan `localhost`: put the change on a public preview address first. If Himay runs somewhere else, set `HIMAY_URL`.
+To make it a habit, put this into your `AGENTS.md` or `CLAUDE.md`: "Before you tell me that a site is finished or safe, call check_before_launch from Himay with its public address."
+
+The online Himay shares a small free budget among everyone. Your own has none: replace the address with `http://localhost:3000/mcp`, or start `node apps/mcp/src/main.ts`, which reads `HIMAY_URL`.
+
+Findings come from tested rules, never from an AI. Text from the scanned page is marked as data, because a page can try to talk to the agent that reads about it. Himay refuses private addresses, so it cannot scan `localhost`: put the change on a public preview address first.
 
 ## Is it safe to run?
 
