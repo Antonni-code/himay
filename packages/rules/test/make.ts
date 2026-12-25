@@ -12,7 +12,7 @@ export function request(url: string, { timing, owner, ...more }: More = {}): Req
   return {
     id: `r${next++}`,
     url,
-    host: new URL(url).host,
+    host: new URL(url).hostname,
     method: 'GET',
     type: 'Script',
     initiator: 'r0',
