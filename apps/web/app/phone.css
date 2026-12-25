@@ -103,6 +103,9 @@
     margin-top: calc(-52px - var(--gap));
     padding: 0;
   }
+  .app[data-live="true"] .mode {
+    display: none;
+  }
   [data-live="true"] .panel {
     order: 4;
     padding: 20px 20px 18px;
@@ -127,7 +130,7 @@
     left: var(--gap);
     width: auto;
     max-height: 56svh;
-    padding: 4px 20px 20px;
+    padding: 12px 20px 20px;
   }
   [data-live="true"] .list {
     order: 5;
