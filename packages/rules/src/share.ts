@@ -27,6 +27,8 @@ const asIs: Say = ({ title }) => title;
 export const IN_PUBLIC: Record<string, Say> = {
   'blank-screen': asIs,
   'broken-request': asIs,
+  'dev-build': asIs,
+  'direct-database': () => 'The page reads straight from its database.',
   'duplicate-file': asIs,
   'exposed-key': ({ certainty }) =>
     certainty === 'confirmed' ? 'Anyone can read a secret in the code.' : 'A key is readable in the code.',
@@ -39,6 +41,7 @@ export const IN_PUBLIC: Record<string, Say> = {
   'not-encrypted': asIs,
   'not-kept': asIs,
   'outside-weight': asIs,
+  'own-computer': asIs,
   'personal-data': ({ fingerprint }, services) =>
     `${fingerprint.endsWith('phone') ? 'A phone number' : 'An email address'} is sent to ${count(services, 'outside service')}.`,
   'repeated-request': ({ requests }) => `The same thing is asked for ${requests.length} times.`,

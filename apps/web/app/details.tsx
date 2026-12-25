@@ -4,6 +4,12 @@ import { chainOf } from './choice.ts';
 import { story } from './plain.ts';
 import { KNOWN, PLACES, VALUES } from './words.ts';
 
+const FOUND: Record<Report['facts'][number]['kind'], (detail: string) => string> = {
+  'exposed-key': (detail) => `${detail}, value hidden`,
+  'source-map': (detail) => `A pointer to the original code: ${detail}`,
+  'dev-build': (detail) => `${detail}, in the version for building`,
+};
+
 type Props = {
   id: string;
   items: Map<string, Item>;
@@ -89,9 +95,7 @@ function One({ item, report, items, onPick, onFind }: OneProps) {
           <ul className="sent">
             {facts.map(({ kind: what, detail, line }) => (
               <li key={`${detail}${line}`} className={what === 'exposed-key' ? 'bad' : undefined}>
-                {what === 'exposed-key'
-                  ? `${detail}, value hidden`
-                  : `A pointer to the original code: ${detail}`}
+                {FOUND[what](detail)}
                 {line !== null && `, line ${line}`}
               </li>
             ))}
