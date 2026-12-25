@@ -1,12 +1,16 @@
-import { BETWEEN_MS, DAY_S, PATIENCE_MS, PER_MINUTE, SCAN_S } from './limits.ts';
+import { BETWEEN_MS, DAY_S, LEAST_S, PATIENCE_MS, PER_MINUTE, SCAN_S, SHARE_S } from './limits.ts';
 
-export type Refusal = 'too-many' | 'one-at-a-time' | 'busy' | 'spent';
-type Turn = { id: string; who: string; target: string; starts: number; ends: number };
+export type Refusal = 'too-many' | 'one-at-a-time' | 'busy' | 'your-share' | 'spent';
+/** `who` is one home or phone, `line` everything their provider may have given them. */
+type Visit = { id: string; who: string; line: string; target: string };
+type Turn = Visit & { starts: number; ends: number };
 export type Book = {
   day: string;
   salt: string;
   /** Browser time used up today. */
   seconds: number;
+  /** Who used how much of it. */
+  used: Record<string, number>;
   /** When the last browser was started. */
   last: number;
   turns: Turn[];
@@ -17,22 +21,26 @@ export type Book = {
 export function today(kept: Book | undefined, now: number, salt: string): Book {
   const day = new Date(now).toISOString().slice(0, 10);
   const turns = kept?.turns.filter(({ ends }) => ends > now) ?? [];
-  if (kept?.day !== day) return { day, salt, seconds: 0, last: kept?.last ?? 0, turns, asks: [] };
-  // A scan that never said goodbye is counted in full.
-  const lost = kept.turns.length - turns.length;
+  if (kept?.day !== day) return { day, salt, seconds: 0, used: {}, last: kept?.last ?? 0, turns, asks: [] };
   const asks = kept.asks.filter(({ at }) => at > now - 60_000);
-  return { ...kept, seconds: kept.seconds + lost * SCAN_S, turns, asks };
+  const book = { ...kept, used: { ...kept.used }, turns, asks };
+  // A scan that never said goodbye is counted in full.
+  for (const { ends, line } of kept.turns) if (ends <= now) charge(book, line, SCAN_S);
+  return book;
+}
+
+/** A turn without a browser costs the day nothing, but the visitor a little, or one could hold the queue for free. */
+function charge(book: Book, line: string, seconds: number): void {
+  book.seconds += seconds;
+  book.used[line] = (book.used[line] ?? 0) + Math.max(LEAST_S, seconds);
 }
 
 /** Gives a visitor the next free moment and writes it down, or says why not. */
-export function takeTurn(
-  book: Book,
-  visit: { id: string; who: string; target: string },
-  now: number,
-): { starts: number } | { refused: Refusal } {
-  const { who, target } = visit;
+export function takeTurn(book: Book, visit: Visit, now: number): { starts: number } | { refused: Refusal } {
+  const { who, line, target } = visit;
   if (book.turns.some((turn) => turn.who === who)) return { refused: 'one-at-a-time' };
   if (book.asks.filter((ask) => ask.who === who).length >= PER_MINUTE) return { refused: 'too-many' };
+  if ((book.used[line] ?? 0) >= SHARE_S) return { refused: 'your-share' };
   if (book.seconds + (book.turns.length + 1) * SCAN_S > DAY_S) return { refused: 'spent' };
   // One visit to a site at a time, whoever asks for it.
   const sameSite = book.turns.filter((turn) => turn.target === target).map(({ ends }) => ends);
@@ -46,6 +54,8 @@ export function takeTurn(
 
 /** The scan is over and its browser is closed. */
 export function leave(book: Book, id: string, seconds: number): void {
-  book.turns = book.turns.filter((turn) => turn.id !== id);
-  book.seconds += seconds;
+  const turn = book.turns.find((one) => one.id === id);
+  if (!turn) return;
+  book.turns = book.turns.filter((one) => one !== turn);
+  charge(book, turn.line, seconds);
 }

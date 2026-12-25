@@ -1,4 +1,5 @@
 import type { IncomingMessage } from 'node:http';
+import { isIP } from 'node:net';
 
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 
@@ -11,6 +12,23 @@ export function callerAddress(request: IncomingMessage, trust = TRUST_PROXY): st
         ?.trim()
     : '';
   return homeOf(forwarded || request.socket.remoteAddress || 'unknown');
+}
+
+/**
+ * A web page can give its own name the address of this computer and then talk to Himay as if it belonged to it. The
+ * browser still sends that name along. So on your own computer Himay answers only to names nobody can buy.
+ */
+export function isCalledRight({ headers }: IncomingMessage, trust = TRUST_PROXY): boolean {
+  const host =
+    URL.parse(`http://${headers.host}`)
+      ?.hostname.replace(/^\[|\]$/g, '')
+      .replace(/\.$/, '') ?? '';
+  return (
+    trust ||
+    isIP(host) > 0 ||
+    /^[a-z0-9-]+$/.test(host) ||
+    /\.(?:localhost|local|lan|internal|home\.arpa)$/.test(host)
+  );
 }
 
 /** One home or phone usually owns a whole /64, so counting single IPv6 addresses would count nothing. */

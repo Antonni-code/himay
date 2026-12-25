@@ -4,7 +4,7 @@ import { Contact, Cookie, Fact, Picture, Request, StorageItem, Vitals } from './
 export const SCHEMA = 'himay.report/1';
 
 /** Why a scan ended before the page went quiet. */
-export const Limit = z.enum(['time', 'bytes', 'requests', 'browser-lost']);
+export const Limit = z.enum(['time', 'bytes', 'requests', 'report-size', 'browser-lost']);
 
 export const FailureReason = z.enum([
   'not-found',

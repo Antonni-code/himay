@@ -3,6 +3,7 @@ import { createListener, openDb } from '@himay/store';
 import next from 'next';
 import { createAgents } from './api/agents.ts';
 import { createApi } from './api/api.ts';
+import { isCalledRight } from './api/who.ts';
 import { HEADERS } from './headers.ts';
 
 const port = Number(process.env.PORT ?? 3000);
@@ -17,7 +18,9 @@ const screens = app.getRequestHandler();
 
 const server = http.createServer((request, response) => {
   for (const [name, value] of Object.entries(HEADERS)) response.setHeader(name, value);
-  if (request.url?.startsWith('/api/')) void api(request, response);
+  if (!isCalledRight(request))
+    response.writeHead(421).end('Himay answers to localhost here. Behind your own proxy, set TRUST_PROXY=1.');
+  else if (request.url?.startsWith('/api/')) void api(request, response);
   else if (/^\/mcp(?:$|\?)/.test(request.url ?? '')) void agents(request, response);
   else void screens(request, response);
 });

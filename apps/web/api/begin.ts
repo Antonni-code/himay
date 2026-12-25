@@ -2,8 +2,8 @@ import { checkUrl } from '@himay/address';
 import { createScan, type Db, newKey } from '@himay/store';
 import { getDomain } from 'tldts';
 
-/** Shown back to the person and kept in the database: the address without anything that was in its query. */
-const withoutQuery = (url: URL) => `${url.origin}${url.pathname}${url.search ? '?…' : ''}`;
+/** Kept until there is a report. A path can hold a secret as well, such as a link to set a new password. */
+const siteOnly = (url: URL) => (url.href === `${url.origin}/` ? url.href : `${url.origin}/…`);
 
 type Begun = { status: 202 | 422 | 429; reader: string; answer: Record<string, unknown> };
 
@@ -15,7 +15,7 @@ export async function begin(db: Db, asked: unknown, ip: string, known: string | 
   const { url } = checked;
   const result = await createScan(db, {
     url: url.href,
-    masked: withoutQuery(url),
+    masked: siteOnly(url),
     target: getDomain(url.hostname, { allowPrivateDomains: true }) ?? url.hostname,
     ip,
     reader,

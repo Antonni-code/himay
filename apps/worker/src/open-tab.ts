@@ -29,7 +29,9 @@ export async function openTab(endpoint: string): Promise<Tab> {
       open: (url, timeout) => page.goto(url, { waitUntil: 'commit', timeout }),
       cookies: () => context.cookies(),
       lost: () => lost,
-      close: () => browser.close().catch(() => {}),
+      // A busy page can hold this up until the scan counts as broken. Its container ends by itself, so nobody waits.
+      close: () =>
+        Promise.race([browser.close().catch(() => {}), new Promise<void>((done) => setTimeout(done, 1000))]),
     };
   } catch (error) {
     await browser.close().catch(() => {});

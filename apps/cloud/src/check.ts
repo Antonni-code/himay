@@ -41,11 +41,11 @@ export type Result = { at: string; tries: Try[] };
 export const VERSION = JSON.stringify([2, GUARDRAILS, OPEN, SHUT, ONWARD]);
 
 /** Tries Cloudflare's guardrails with every lock of our own left open. The addresses are fixed: nobody can add one. */
-export async function check(browsers: BrowserRun, home: string): Promise<Try[]> {
+export async function check(browsers: BrowserRun, home: string, ticket: string): Promise<Try[]> {
   return withBrowser(browsers, async (line, giveBack) => {
     const all = [
       ...OPEN.map((url) => ({ url, expected: 'open' as const })),
-      ...[...SHUT, ...Object.keys(ONWARD).map((path) => home + path)].map((url) => ({
+      ...[...SHUT, ...Object.keys(ONWARD).map((path) => `${home}${path}?${ticket}`)].map((url) => ({
         url,
         expected: 'shut' as const,
       })),

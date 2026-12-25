@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import { expect, it } from 'vitest';
-import { callerAddress, readerOf } from '../api/who.ts';
+import { callerAddress, isCalledRight, readerOf } from '../api/who.ts';
 
 const from = (remoteAddress: string, headers: Record<string, string> = {}) =>
   ({ socket: { remoteAddress }, headers }) as unknown as IncomingMessage;
@@ -9,6 +9,22 @@ it('believes a forwarded address only behind our own proxy, and only the last on
   const request = from('::ffff:192.0.2.7', { 'x-forwarded-for': '1.1.1.1, 192.0.2.99' });
   expect(callerAddress(request, false)).toBe('192.0.2.7');
   expect(callerAddress(request, true)).toBe('192.0.2.99');
+});
+
+it('on your own computer answers only to names nobody can buy', () => {
+  const called = (host: string, trust = false) => isCalledRight(from('x', { host }), trust);
+  for (const host of [
+    'localhost:3000',
+    '127.0.0.1:3000',
+    '[::1]:3000',
+    '192.168.1.5',
+    'web:3000',
+    'box.local',
+  ])
+    expect(called(host), host).toBe(true);
+  for (const host of ['evil.example', 'evil.example:3000', 'localhost.evil.example', '127.0.0.1.nip.io', ''])
+    expect(called(host), host).toBe(false);
+  expect(called('himay.example', true)).toBe(true);
 });
 
 it('counts a whole IPv6 home as one visitor', () => {

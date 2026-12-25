@@ -11,7 +11,8 @@ export default defineConfig({
     previewUrls: false,
     // Only the API and the address for agents run code. Screens are files, which cost nothing.
     assets: { notFoundHandling: '404-page', runWorkerFirst: ['/api/*', '/mcp'] },
-    observability: { enabled: true, traces: { enabled: false } },
+    // What we write ourselves names nobody. A log of every request would hold the visitor's address.
+    observability: { enabled: true, logs: { invocationLogs: false }, traces: { enabled: false } },
     env: {
       BROWSER: bindings.browser(),
       /** Who answers "where does this name lead?". Local tests use a name server of their own. */

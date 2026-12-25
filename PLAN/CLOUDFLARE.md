@@ -29,7 +29,11 @@ It is online since 2026-12-25 at https://himay.wbgkf9bxkm.workers.dev.
 | 50 calls to the outside per scan                  | At most 42 name lookups. On a page with more hosts, some have no alias and no private-address label    |
 | 10 ms of computing per request                    | The Worker only checks and forwards. `Scan` and `Desk` do the work, with 30 seconds of their own       |
 
-One person may scan five times a minute and one at a time, but can still use up the whole day. Reports are kept for 30 days. Agents that run on their maker's servers, such as the Claude app, share an address there and so share these limits.
+One person may scan five times a minute, one at a time, and use 200 seconds of browser time a day, a third of it. A turn counts as 5 seconds at least, also when no browser was needed. Someone with several internet connections can still use up the day. Agents that run on their maker's servers, such as the Claude app, share an address there and so share these limits.
+
+Reports are kept for 30 days, the few that are longer than a million letters for 3. The free plan's 5 GB and 100,000 requests a day count for a whole Cloudflare account, so Himay is best alone in one. Nothing costs money: at a limit it stops.
+
+Cloudflare's log of every request is off, because it would hold visitors' addresses. What Himay writes to the log itself names nobody.
 
 Browser Run always says that it is a bot, so more sites turn it away than turn away Himay on your own computer.
 
@@ -53,7 +57,7 @@ So on Cloudflare the rule "refused at the network level" is Cloudflare's promise
 
 ## Seen on the live address
 
-The local simulator has no guardrails, so this needs the real thing. Repeat it after changes to `limits.ts` or `tab.ts`: `POST /api/check` with `content-type: application/json`. It opens a fixed list of addresses in one of Cloudflare's browsers with every lock of our own left open, and says for each whether it was `open` or `shut`. It costs one turn, and the answer is kept for an hour or until the rules change.
+The local simulator has no guardrails, so this needs the real thing. Repeat it after changes to `limits.ts` or `tab.ts`: `POST /api/check` with `content-type: application/json`. It opens a fixed list of addresses in one of Cloudflare's browsers with every lock of our own left open, and says for each whether it was `open` or `shut`. It costs one turn, and the answer is kept for a day or until the rules change. The addresses that lead inside answer only while it runs.
 
 On 2026-12-25 every private address was shut, typed in, behind a redirect and as a WebSocket:
 

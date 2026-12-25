@@ -1,9 +1,10 @@
 import type { FailureReason, Limit, LiveEvent, Report } from '@himay/schema';
 import type { EgressResult, Gate } from './egress.ts';
+import { MAX_KEPT, MAX_REQUESTS } from './limits.ts';
 import { maskUrl } from './mask.ts';
 import { measure, readCookies } from './measure.ts';
 import { siteOf } from './owner.ts';
-import { createRecorder, MAX_REQUESTS, type Recorder } from './recorder.ts';
+import { createRecorder, type Recorder } from './recorder.ts';
 import { assemble } from './report.ts';
 import { listenEverywhere, type Send } from './sessions.ts';
 import { type Tab, VIEWPORT } from './tab.ts';
@@ -57,7 +58,8 @@ export async function scan({ id, url, open, emit, gate }: ScanInput): Promise<Re
       if (navigation && !state.main?.status) break;
       const now = performance.now();
       if (state.bytes > MAX_BYTES) limits.add('bytes');
-      if (state.full || recorder.requests.length >= MAX_REQUESTS) limits.add('requests');
+      if (state.kept > MAX_KEPT) limits.add('report-size');
+      else if (state.full || recorder.requests.length >= MAX_REQUESTS) limits.add('requests');
       if (now - start > SOFT_MS) limits.add('time');
       if (limits.size) break;
       const rested = state.loadedAt !== null && now - Math.max(state.loadedAt, state.lastNews) > QUIET_MS;

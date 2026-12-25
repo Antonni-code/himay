@@ -27,7 +27,7 @@ const SHAPES: [kind: string, shape: RegExp][] = [
   ['SendGrid key', /\bSG\.[0-9A-Za-z_-]{22}\.[0-9A-Za-z_-]{43}/g],
   ['npm token', /\bnpm_[0-9A-Za-z]{36}\b/g],
   ['Google API key', /\bAIza[0-9A-Za-z_-]{35}/g],
-  ['signed token', /\beyJ[0-9A-Za-z_-]{8,4000}\.eyJ[0-9A-Za-z_-]{8,8000}\.[0-9A-Za-z_-]{8,2000}/g],
+  ['signed token', /\beyJ[0-9A-Za-z_-]{8,1200}\.eyJ[0-9A-Za-z_-]{8,8000}\.[0-9A-Za-z_-]{8,2000}/g],
 ];
 
 export type Key = {

@@ -20,13 +20,13 @@ const refuse = (status: number, message: string, code = -32600, more = {}) =>
   );
 
 /** What was sent, or nothing once it is longer than any honest question. It never holds more than that. */
-async function short(request: Request): Promise<string | null> {
+export async function short(request: Request, most = MOST): Promise<string | null> {
   const decoder = new TextDecoder();
   let text = '';
   let size = 0;
   for await (const part of request.body ?? []) {
     size += part.byteLength;
-    if (size > MOST) return null;
+    if (size > most) return null;
     text += decoder.decode(part, { stream: true });
   }
   return text + decoder.decode();

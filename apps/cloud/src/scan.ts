@@ -7,7 +7,7 @@ import { check, type Result, VERSION } from './check.ts';
 import { hash } from './door.ts';
 import { type Batch, createAudience } from './events.ts';
 import { createLedger } from './gate.ts';
-import { KEEP_MS } from './limits.ts';
+import { KEEP_LONG_MS, KEEP_MS } from './limits.ts';
 import { lookUp } from './names.ts';
 import { openCloudTab } from './tab.ts';
 
@@ -21,6 +21,7 @@ type About = { id: string; masked: string; reader: string; status: string; ends:
 /** One scan: it does the work, tells whoever is watching, keeps the report for its owner and then forgets it. */
 export class Scan extends DurableObject<Env> {
   readonly #audience = createAudience();
+  #ticket = '';
 
   async begin(ask: {
     id: string;
@@ -52,22 +53,35 @@ export class Scan extends DurableObject<Env> {
     return this.#audience.watch(after, past, status);
   }
 
-  /** One object does this for everybody, and keeps the answer for an hour. */
-  async check(starts: number, home: string): Promise<Result> {
+  /** One object does this for everybody, and keeps the answer for a day. */
+  async check(id: string, starts: number, home: string): Promise<Result> {
     await new Promise((done) => setTimeout(done, starts - Date.now()));
+    const door = exports.Door.getByName('door');
+    // Somebody else may have asked while this one waited.
+    const last = this.checked();
+    if (last) {
+      await door.leave(id, 0);
+      return last;
+    }
     const start = Date.now();
-    const tries = await check(this.env.BROWSER, home).finally(() =>
-      exports.Door.getByName('door').leave(CHECK, Math.ceil((Date.now() - start) / 1000)),
-    );
+    this.#ticket = crypto.randomUUID();
+    const tries = await check(this.env.BROWSER, home, this.#ticket).finally(() => {
+      this.#ticket = '';
+      return door.leave(id, Math.ceil((Date.now() - start) / 1000));
+    });
     const result = { at: new Date(start).toISOString(), tries };
     this.ctx.storage.kv.put('check', { result, version: VERSION });
     return result;
   }
 
+  expects(ticket: string): boolean {
+    return this.#ticket !== '' && ticket === this.#ticket;
+  }
+
   checked(): Result | null {
     const last = this.ctx.storage.kv.get<{ result: Result; version: string }>('check');
     if (last?.version !== VERSION) return null;
-    return Date.parse(last.result.at) > Date.now() - 3_600_000 ? last.result : null;
+    return Date.parse(last.result.at) > Date.now() - 86_400_000 ? last.result : null;
   }
 
   override async alarm(): Promise<void> {
@@ -151,7 +165,7 @@ export class Scan extends DurableObject<Env> {
     const text = JSON.stringify(report);
     for (let at = 0; at < text.length; at += PIECE)
       kv.put(`report ${String(at).padStart(9, '0')}`, text.slice(at, at + PIECE));
-    this.#mark(report.status);
+    this.#mark(report.status, text.length > PIECE ? Date.now() + KEEP_LONG_MS : undefined);
     this.#audience.tell({ from: next, events: [{ type: 'status', status: report.status }] });
     for (const [key] of [...kv.list({ prefix: 'events ' })]) kv.delete(key);
     void this.ctx.storage.setAlarm(kv.get<About>('about')?.ends ?? Date.now());
@@ -161,8 +175,8 @@ export class Scan extends DurableObject<Env> {
     return [...this.ctx.storage.kv.list<string>({ prefix: 'report ' })].map(([, piece]) => piece).join('');
   }
 
-  #mark(status: string): void {
+  #mark(status: string, ends?: number): void {
     const about = this.ctx.storage.kv.get<About>('about');
-    if (about) this.ctx.storage.kv.put<About>('about', { ...about, status });
+    if (about) this.ctx.storage.kv.put<About>('about', { ...about, status, ends: ends ?? about.ends });
   }
 }

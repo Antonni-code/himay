@@ -2,14 +2,12 @@ import type { Fact, LiveEvent, Request } from '@himay/schema';
 import { createComplaints } from './complaints.ts';
 import { factsIn } from './facts.ts';
 import { createInitiators } from './initiators.ts';
+import { MAX_BODIES, MAX_BODY, MAX_KEPT, MAX_REQUESTS } from './limits.ts';
 import { siteOf } from './owner.ts';
 import { describeRequest, describeResponse } from './request.ts';
 import { createScrubber } from './scrub.ts';
 import type { Message, Send } from './sessions.ts';
 
-export const MAX_REQUESTS = 3000;
-const MAX_BODY = 3_000_000;
-const MAX_BODIES = 40_000_000;
 const READ = new Set(['Document', 'Script', 'XHR', 'Fetch']);
 
 type Live = { public: Request; open: boolean; body: boolean };
@@ -31,6 +29,7 @@ export function createRecorder(host: string, emit: (event: LiveEvent) => void) {
   let mainFrame: string | null = null;
   const state = {
     full: false,
+    kept: 0,
     lastNews: performance.now(),
     /** What came in so far. An answer that is still coming counts unpacked, because its real size is told last. */
     bytes: 0,
@@ -41,6 +40,11 @@ export function createRecorder(host: string, emit: (event: LiveEvent) => void) {
   const at = (seconds: number): number => {
     zero ??= seconds;
     return Math.min(120_000, Math.max(0, Math.round((seconds - zero) * 10_000) / 10));
+  };
+  const answered = (request: Request, response: Message) => {
+    describeResponse(request, response, at);
+    state.kept += JSON.stringify(request.headers).length;
+    if (state.kept > MAX_KEPT) request.headers = {};
   };
   const finish = (key: string, time: number | null, failure: string | null) => {
     const entry = live.get(key);
@@ -60,10 +64,8 @@ export function createRecorder(host: string, emit: (event: LiveEvent) => void) {
     from: string | null,
     kind: string,
   ) => {
-    if (requests.length >= MAX_REQUESTS) {
-      state.full = true;
-      return;
-    }
+    state.full ||= requests.length >= MAX_REQUESTS || state.kept > MAX_KEPT;
+    if (state.full) return;
     const asked = at(params.timestamp ?? zero ?? 0);
     const request = describeRequest(`r${requests.length}`, raw, type, params, site, asked);
     if (!request) return;
@@ -71,6 +73,7 @@ export function createRecorder(host: string, emit: (event: LiveEvent) => void) {
     request.initiatorKind = kind;
     scrubber.learn(raw, params.request?.postData);
     requests.push(request);
+    state.kept += JSON.stringify(request).length;
     live.set(key, { public: request, open: true, body: READ.has(type) });
     if (raw.length < 8000) byRaw.set(raw, request.id);
     const { id, host: name, initiator, owner, timing } = request;
@@ -100,7 +103,7 @@ export function createRecorder(host: string, emit: (event: LiveEvent) => void) {
         let from = initiators.of(params);
         let kind = String(params.initiator?.type ?? 'other');
         if (params.redirectResponse && entry) {
-          describeResponse(entry.public, params.redirectResponse, at);
+          answered(entry.public, params.redirectResponse);
           entry.public.bytes = Math.max(0, Math.round(params.redirectResponse.encodedDataLength ?? 0));
           finish(key, at(params.timestamp), null);
           from = entry.public.id;
@@ -127,7 +130,7 @@ export function createRecorder(host: string, emit: (event: LiveEvent) => void) {
         return;
       case 'Network.responseReceived':
         if (!entry) return;
-        describeResponse(entry.public, params.response, at);
+        answered(entry.public, params.response);
         rawHeaders.set(key, params.response.headers ?? {});
         return;
       case 'Network.requestServedFromCache':

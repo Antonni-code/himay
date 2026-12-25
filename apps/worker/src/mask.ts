@@ -40,11 +40,15 @@ export function kindOf(raw: string): Kind {
   return /^[\p{L}\d_.-]{1,40}$/u.test(text) ? 'word' : 'text';
 }
 
+/** One line, and nothing a person cannot see: hidden characters could carry words for an AI that reads the report. */
+const visible = (text: string): string =>
+  text.replace(/[\p{Cc}\p{Z}]+/gu, ' ').replace(/[\p{Cf}\p{DI}]/gu, '');
+
 /** For names, console lines and headers: readable, minus anything that looks like a value about someone. */
 export function maskText(text: string, max: number): string {
   // A key cut in half would no longer look like one, so a cut text loses its last word.
   const whole = text.length > max * 4 ? text.slice(0, max * 4).replace(/\S*$/, '') : text;
-  const addressed = whole.replace(/\b(?:https?|wss?):\/\/[^\s"'`<>)\]]+/gi, (url) => maskUrl(url));
+  const addressed = visible(whole).replace(/\b(?:https?|wss?):\/\/[^\s"'`<>)\]]+/gi, (url) => maskUrl(url));
   const masked = replaceKeys(addressed)
     .replace(EMAILS, '{email}')
     .replace(/\+?\d[\d\s().-]{7,18}\d/g, '{number}')
@@ -62,9 +66,10 @@ function maskSegment(raw: string): string {
   return opaque(text, 24) ? '{token}' : raw;
 }
 
+/** A field has a name of one word. A sentence in its place is a value, or a page that talks to whoever reads this. */
 const maskName = (raw: string): string => {
   const name = decode(raw);
-  return kindOf(name) === 'word' || !/[@\d]/.test(name) ? maskText(name, 80) : `{${kindOf(name)}}`;
+  return kindOf(name) === 'word' || !/[@\d\s]/.test(name) ? maskText(name, 80) : `{${kindOf(name)}}`;
 };
 
 const pairs = (query: string): [string, string][] =>

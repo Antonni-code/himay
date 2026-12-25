@@ -1,5 +1,6 @@
 import { exports } from 'cloudflare:workers';
 import { checkUrl } from '@himay/address';
+import { short } from '@himay/mcp/web';
 import { getDomain } from 'tldts';
 import { homeOf, readerOf } from '../../web/api/who.ts';
 import { ONWARD } from './check.ts';
@@ -34,8 +35,11 @@ const readerIn = ({ headers }: Request) =>
   });
 
 async function readBody(request: Request): Promise<{ url?: unknown } | null> {
-  if (Number(request.headers.get('content-length') ?? 0) > 8000) return null;
-  return request.json<{ url?: unknown } | null>().catch(() => null);
+  try {
+    return JSON.parse((await short(request, 8000)) ?? 'null');
+  } catch {
+    return null;
+  }
 }
 
 /** The same API as apps/web/api, so the screens, the CLI and the MCP server work with either. */
@@ -56,7 +60,8 @@ async function start(request: Request, ip: string): Promise<Response> {
   await exports.Scan.getByName(id).begin({
     id,
     url: url.href,
-    masked: `${url.origin}${url.pathname}${url.search ? '?…' : ''}`,
+    // Until there is a report. A path can hold a secret as well, such as a link to set a new password.
+    masked: url.href === `${url.origin}/` ? url.href : `${url.origin}/…`,
     reader,
     starts: turn.starts,
   });
@@ -73,13 +78,14 @@ async function check(request: Request, ip: string): Promise<Response> {
   const checker = exports.Scan.getByName(CHECK);
   const last = await checker.checked();
   if (last) return json(200, last);
+  const id = newKey();
   const turn = await exports.Door.getByName('door').enter({
-    id: CHECK,
+    id,
     ip,
     target: CHECK,
   });
   if ('refused' in turn) return json(429, { error: turn.refused }, { 'retry-after': '60' });
-  return json(200, await checker.check(turn.starts, new URL(request.url).origin));
+  return json(200, await checker.check(id, turn.starts, new URL(request.url).origin));
 }
 
 async function read(request: Request, id: string, events: boolean): Promise<Response> {
@@ -95,7 +101,7 @@ async function read(request: Request, id: string, events: boolean): Promise<Resp
 
 /** Everything under /api. `ip` comes on its own, because an agent's question arrives here in a request of ours. */
 export async function api(request: Request, ip: string): Promise<Response> {
-  const { pathname } = new URL(request.url);
+  const { pathname, search } = new URL(request.url);
   const work = pathname === '/api/scans' ? start : pathname === '/api/check' ? check : null;
   if (work) {
     if (request.method !== 'POST') return json(405, { error: 'post-only' });
@@ -105,7 +111,9 @@ export async function api(request: Request, ip: string): Promise<Response> {
     return work(request, ip);
   }
   const onward = ONWARD[pathname];
-  if (onward && request.method === 'GET') return Response.redirect(onward, 302);
+  // Only for the self-check while it runs. Left open, others could use this address to send a server of someone else inside.
+  if (onward && (await exports.Scan.getByName(CHECK).expects(search.slice(1))))
+    return Response.redirect(onward, 302);
   const [, id, events] = /^\/api\/scans\/([\w-]{22})(\/events)?$/.exec(pathname) ?? [];
   if (!id || request.method !== 'GET') return json(404, { error: 'not-found' });
   return read(request, id, Boolean(events));
