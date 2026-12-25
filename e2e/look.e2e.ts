@@ -36,3 +36,14 @@ test('the tab, the home screen and shared links have a picture', async ({ reques
     expect(answer.status()).toBe(200);
   }
 });
+
+test('what you may scan is said before the first scan, and makes room for a result', async ({ page }) => {
+  for (const path of ['/', '/connect']) {
+    await page.goto(path);
+    await expect(page.getByText('Scan only sites you may scan.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', /DISCLAIMER\.md$/);
+  }
+  await page.goto('/?s=example');
+  await expect(page.getByRole('status')).toContainText('in our lab');
+  await expect(page.getByText('Scan only sites you may scan.')).toBeHidden();
+});

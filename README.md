@@ -4,9 +4,17 @@ Paste a URL. See what your site is really doing.
 
 ![Himay takes a demo shop apart, finds a key anyone can read, hands over the fix, and after the repair crosses out what is gone](docs/himay.gif)
 
-**[Try it](https://himay.wbgkf9bxkm.workers.dev)**, or [see an example](https://himay.wbgkf9bxkm.workers.dev/?s=example) first.
+**[Try it](https://himay.wbgkf9bxkm.workers.dev)**, or [see an example](https://himay.wbgkf9bxkm.workers.dev/?s=example) first. New versions are under [Releases](https://github.com/Antonni-code/himay/releases).
 
 Himay opens a page once in a real browser and only watches: what loads, what it calls, what it sends and to whom. It never signs in, clicks or submits anything.
+
+## What you get
+
+- **The three findings that matter most**, out of 22 checks for leaks, speed and settings. Each one shows its evidence on the map, why it matters and what to do.
+- **A fix you can hand over** three ways: a prompt for the AI you build with, a message for your developer, or the exact change for yourself. Scan again to see what is fixed.
+- **A picture or a short video to share**, made on your own device. It leaves out file names, addresses and private values, and hides the site's name unless you switch it on.
+
+Scan only sites that are yours or that you may scan. A result is one visit in a lab, not a guarantee. Both are explained in the [disclaimer](DISCLAIMER.md).
 
 ## Run it
 
@@ -21,10 +29,6 @@ Open http://localhost:3000. No account, no paid service, no AI key.
 To scan our own demo shops, which have problems planted on purpose, run `pnpm demo` and scan `http://shop.himay.test/` or `http://shop.example/market`, the one in the picture above.
 
 It also runs on Cloudflare's free plan, for about 20 full scans a day and with a weaker lock on private addresses. See [PLAN/CLOUDFLARE.md](PLAN/CLOUDFLARE.md).
-
-The result starts with the three findings that matter most. Each one shows its evidence on the map why it matters and what to do, and hands the fix over three ways: a prompt for the AI you build with, a message for your developer, or the exact change for yourself. Scan again to see what is fixed.
-
-"Share" makes a picture or a short video of the result on your own device. It leaves out file names, addresses and private values, and hides the site's name unless you switch it on.
 
 ## In a terminal or a build
 
@@ -65,8 +69,16 @@ A scanner opens strangers' pages, so it is built to be attacked. The browser run
 
 By default Himay listens on your own machine only. Before you put it on a public server, set `POSTGRES_PASSWORD`, set `TRUST_PROXY=1` behind your own reverse proxy, and add [gVisor](https://gvisor.dev). Some Linux systems forbid the sandbox Chromium builds for itself; scans then fail instead of running without it.
 
+Found a hole? Tell us in private: [SECURITY.md](SECURITY.md).
+
 ## Work on it
 
 `pnpm check` for lint, types and tests. `pnpm stack`, then `pnpm e2e`, `pnpm attack` and `pnpm bench`. Start with [AGENTS.md](AGENTS.md).
 
-MIT. The fonts are Mona Sans and JetBrains Mono (OFL-1.1). `docker/seccomp.json` is Docker's default profile (Apache-2.0) with four calls added.
+Ideas and mistakes go into [issues](https://github.com/Antonni-code/himay/issues). Everyone may suggest a change, only the owner merges one: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License and disclaimer
+
+[MIT](LICENSE): use it, change it, share it, at your own risk and without a warranty. What that means for scans and for the online Himay is in the [disclaimer](DISCLAIMER.md).
+
+The fonts are Mona Sans and JetBrains Mono (OFL-1.1). `docker/seccomp.json` is Docker's default profile (Apache-2.0) with four calls added.
