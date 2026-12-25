@@ -1,6 +1,7 @@
 'use client';
 import { useState, useSyncExternalStore } from 'react';
 import { Copy } from '../repair.tsx';
+import { RULES } from '../words.ts';
 import { HABIT, TOOLS } from './tools.ts';
 
 const never = () => () => {};
@@ -49,6 +50,9 @@ export function Connect() {
           your host works too. An address that starts with localhost exists only on your own computer.
         </p>
         <p>Himay only looks. It never signs in, clicks or sends a form, and it changes nothing.</p>
+        <p className="fair">
+          Scan only sites you may scan. <a href={RULES}>Terms</a>
+        </p>
       </li>
     </ol>
   );

@@ -24,3 +24,5 @@ export const KNOWN: Record<string, string> = {
   'third-party-web': 'public list of services',
   unknown: 'owner not known',
 };
+/** What people agree to and what is kept, in one place for the code and for Himay online. */
+export const RULES = 'https://github.com/Antonni-code/himay/blob/main/DISCLAIMER.md';
