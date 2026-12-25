@@ -76,3 +76,14 @@
   margin-top: 26px;
   font-size: 18px;
 }
+/* The one condition, said before the first scan. The link is as tall as a finger. */
+.fair {
+  margin-top: 4px;
+  color: var(--mute);
+}
+.fair a {
+  display: inline-block;
+  padding: 11px 0;
+  color: inherit;
+  text-underline-offset: 3px;
+}
