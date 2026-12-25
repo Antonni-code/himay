@@ -3,6 +3,7 @@ import { checkUrl } from '@himay/address';
 import { getDomain } from 'tldts';
 import { homeOf, readerOf } from '../../web/api/who.ts';
 import { isName } from './limits.ts';
+import { CHECK } from './scan.ts';
 
 export { Door } from './door.ts';
 export { Scan } from './scan.ts';
@@ -37,9 +38,6 @@ async function readBody(request: Request): Promise<{ url?: unknown } | null> {
 
 /** The same API as apps/web/api, so the screens, the CLI and the MCP server work with either. */
 async function start(request: Request): Promise<Response> {
-  // Another site's form cannot send JSON without asking first, so it cannot start scans for its visitors.
-  if (!request.headers.get('content-type')?.startsWith('application/json'))
-    return json(415, { error: 'json-only' });
   const body = await readBody(request);
   const checked = checkUrl(typeof body?.url === 'string' ? body.url : '');
   if ('problem' in checked) return json(422, { error: checked.problem });
@@ -69,6 +67,20 @@ async function start(request: Request): Promise<Response> {
   );
 }
 
+/** Shows whether Cloudflare's guardrails hold. It costs a turn like any scan, so it cannot be used to get more. */
+async function check(request: Request): Promise<Response> {
+  const checker = exports.Scan.getByName(CHECK);
+  const last = await checker.checked();
+  if (last) return json(200, last);
+  const turn = await exports.Door.getByName('door').enter({
+    id: CHECK,
+    ip: homeOf(request.headers.get('cf-connecting-ip') ?? 'unknown'),
+    target: CHECK,
+  });
+  if ('refused' in turn) return json(429, { error: turn.refused }, { 'retry-after': '60' });
+  return json(200, await checker.check(turn.starts));
+}
+
 async function read(request: Request, id: string, events: boolean): Promise<Response> {
   const reader = readerIn(request);
   if (!reader) return json(404, { error: 'not-found' });
@@ -83,8 +95,14 @@ async function read(request: Request, id: string, events: boolean): Promise<Resp
 export default {
   async fetch(request): Promise<Response> {
     const { pathname } = new URL(request.url);
-    if (pathname === '/api/scans')
-      return request.method === 'POST' ? start(request) : json(405, { error: 'post-only' });
+    const work = pathname === '/api/scans' ? start : pathname === '/api/check' ? check : null;
+    if (work) {
+      if (request.method !== 'POST') return json(405, { error: 'post-only' });
+      // Another site's form cannot send JSON without asking first, so it cannot start scans for its visitors.
+      if (!request.headers.get('content-type')?.startsWith('application/json'))
+        return json(415, { error: 'json-only' });
+      return work(request);
+    }
     const [, id, events] = /^\/api\/scans\/([\w-]{22})(\/events)?$/.exec(pathname) ?? [];
     if (!id || request.method !== 'GET') return json(404, { error: 'not-found' });
     return read(request, id, Boolean(events));
