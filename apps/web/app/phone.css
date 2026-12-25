@@ -25,8 +25,18 @@
     display: flex;
     left: 14px;
   }
+  .ways {
+    bottom: calc(var(--gap) + env(safe-area-inset-bottom));
+    left: var(--gap);
+    max-width: calc(100vw - var(--gap) * 2);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ways :is(.earlier + .earlier, .earlier span) {
+    display: none;
+  }
   [data-phase="empty"] form {
-    bottom: calc(24px + env(safe-area-inset-bottom));
+    bottom: calc(62px + env(safe-area-inset-bottom));
     height: 60px;
   }
   [data-phase="empty"] .field input {
@@ -37,7 +47,7 @@
     min-width: 88px;
   }
   [data-phase="empty"] .panel {
-    bottom: calc(116px + env(safe-area-inset-bottom));
+    bottom: calc(142px + env(safe-area-inset-bottom));
     left: 20px;
     width: calc(100vw - 40px);
   }
@@ -79,8 +89,18 @@
     padding: 0 16px 0 6px;
   }
   .track,
+  .time .track input,
   .track input::-webkit-slider-thumb {
     height: 40px;
+  }
+  .track p {
+    display: none;
+  }
+  .track > div {
+    inset: 0;
+  }
+  .time .track input {
+    inset: 0;
   }
   .lens {
     order: 2;

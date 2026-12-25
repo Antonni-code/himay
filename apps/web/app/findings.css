@@ -5,11 +5,45 @@
   border-bottom: 1px solid var(--line);
 }
 .since h2 {
-  margin-top: 10px;
+  margin-top: 0;
+  font-size: 27px;
+  font-stretch: 104%;
+  line-height: 1.15;
+  letter-spacing: -0.028em;
 }
 .since li {
-  margin-top: 6px;
+  margin-top: 8px;
   color: var(--mute);
+}
+/* What was fixed is crossed out with a strand of the same yarn, one after the other. */
+.since s {
+  position: relative;
+  display: inline-block;
+  text-decoration: none;
+}
+.since s::after {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  text-decoration: line-through 3px var(--acc);
+  text-decoration-skip-ink: none;
+  content: attr(data-title) / "";
+}
+@media (prefers-reduced-motion: no-preference) {
+  .since s::after {
+    animation: strand 560ms var(--out) 700ms backwards;
+  }
+  .since li:nth-child(2) s::after {
+    animation-delay: 1000ms;
+  }
+  .since li:nth-child(3) s::after {
+    animation-delay: 1300ms;
+  }
+  @keyframes strand {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+  }
 }
 .since p {
   margin-top: 8px;
@@ -90,11 +124,32 @@
   align-items: center;
   min-height: 44px;
   margin-top: 10px;
-  padding: 0;
-  color: var(--acc);
+  padding: 0 18px;
+  border-radius: 22px;
+  background: var(--line);
+  color: inherit;
   font-weight: 600;
-  text-underline-offset: 4px;
+  text-decoration: none;
 }
-.act + .act {
-  margin-left: 22px;
+.panel > .act {
+  margin: 10px 0 14px;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 8px;
+}
+.acts:empty {
+  display: none;
+}
+.acts .act {
+  margin: 0;
+}
+.example {
+  margin-top: 12px;
+}
+.example .main {
+  display: block;
+  margin-top: 12px;
 }

@@ -29,7 +29,7 @@ test('a person sees the page being taken apart, then the result', async ({ page 
   await expect(status(page)).toContainText('coming in', { timeout: 5000 });
   await expect(status(page)).toContainText('17 things', { timeout: 20_000 });
   await expect(status(page)).toContainText('in our lab');
-  await expect(page.getByRole('link', { name: 'Full report file' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Save the report' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

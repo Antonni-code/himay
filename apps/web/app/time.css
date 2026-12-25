@@ -26,11 +26,20 @@
 .track {
   position: relative;
   flex: 1;
-  height: 52px;
+  height: 60px;
+}
+.track p {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  color: var(--mute);
+  font-size: 13px;
+  line-height: 18px;
+  pointer-events: none;
 }
 .track > div {
   position: absolute;
-  inset: 0;
+  inset: 0 0 20px;
 }
 .track svg {
   position: absolute;
@@ -59,9 +68,9 @@
 }
 .track input {
   position: absolute;
-  inset: 0;
+  inset: -2px 0 auto;
   width: 100%;
-  height: 100%;
+  height: 44px;
   margin: 0;
   appearance: none;
   background: none;
@@ -72,20 +81,25 @@
 }
 .track input::-webkit-slider-thumb {
   width: 4px;
-  height: 52px;
+  height: 44px;
   border-radius: 2px;
   appearance: none;
   background: var(--acc);
 }
 .track input::-moz-range-thumb {
   width: 4px;
-  height: 52px;
+  height: 44px;
   border: 0;
   border-radius: 2px;
   background: var(--acc);
 }
 .now {
   min-width: 74px;
-  font: 17px var(--mono);
+  font: 17px / 1.25 var(--mono);
   text-align: right;
+}
+.now span {
+  display: block;
+  color: var(--mute);
+  font: 13px / 1.4 var(--sans);
 }

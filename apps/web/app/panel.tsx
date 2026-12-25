@@ -1,7 +1,9 @@
 import { count, type Item, size, time } from '@himay/map';
 import { memo } from 'react';
 import type { Choice, Owner } from './choice.ts';
+import { More } from './more.tsx';
 import { LensNote, Result } from './result.tsx';
+import { EXAMPLE, reportAt } from './shelf.ts';
 import type { Scan } from './use-scan.ts';
 import { FAILURES, LIMITS, PROBLEMS } from './words.ts';
 
@@ -14,6 +16,7 @@ type Props = {
   onFind: (fingerprint: string) => void;
   onAgain: () => void;
   onShare: () => void;
+  onOpen: (id: string) => void;
   /** Missing when we no longer know the full address. */
   onRepeat: (() => void) | undefined;
 };
@@ -35,7 +38,7 @@ export function sentence({ phase, problem, items, report }: Scan, owners: Owner[
 }
 
 export const Panel = memo(function Panel(props: Props) {
-  const { scan, owners, choice, onAgain, onRepeat, onShare } = props;
+  const { scan, owners, choice, onAgain, onOpen, onRepeat, onShare } = props;
   const { phase, host, report } = scan;
   const title = {
     empty: 'See what your site is really doing',
@@ -49,29 +52,45 @@ export const Panel = memo(function Panel(props: Props) {
     <section className="panel" aria-label="Result" data-glass={phase === 'empty' ? undefined : 'panel'}>
       <h1>{title}</h1>
       <p role="status">{sentence(scan, owners)}</p>
+      {report?.id === EXAMPLE && (
+        <p className="example">
+          This is a recording of our own demo shop, with mistakes planted on purpose.
+          <button type="button" className="main" onClick={onAgain}>
+            Scan your own site
+          </button>
+        </p>
+      )}
       {phase === 'scanning' && <Counting scan={scan} owners={owners} />}
       {(phase === 'done' || phase === 'partial') &&
         (choice.lens ? <LensNote {...props} /> : <Result {...props} />)}
-      {(phase === 'failed' || phase === 'refused') && (
-        <button type="button" className="act" onClick={onAgain}>
-          Try another address
-        </button>
-      )}
-      {(phase === 'done' || phase === 'partial') && (
-        <button type="button" className="act" onClick={onShare}>
-          Share
-        </button>
-      )}
-      {report && onRepeat && (
-        <button type="button" className="act" onClick={onRepeat}>
-          Scan again
-        </button>
-      )}
-      {report && (
-        <a className="act" href={`/api/scans/${scan.id}`} download="himay-report.json">
-          Full report file
-        </a>
-      )}
+      <div className="acts">
+        {(phase === 'failed' || phase === 'refused') && (
+          <button type="button" className="main" onClick={onAgain}>
+            Try another address
+          </button>
+        )}
+        {phase === 'refused' && (
+          <button type="button" className="act" onClick={() => onOpen(EXAMPLE)}>
+            See an example
+          </button>
+        )}
+        {(phase === 'done' || phase === 'partial') && (
+          <button type="button" className="act" onClick={onShare}>
+            Share
+          </button>
+        )}
+        {report && onRepeat && (
+          <button type="button" className="act" onClick={onRepeat}>
+            Scan again
+          </button>
+        )}
+        {report && (
+          <a className="act" href={reportAt(report.id)} download="himay-report.json">
+            Save the report
+          </a>
+        )}
+      </div>
+      {phase !== 'empty' && <More />}
     </section>
   );
 });

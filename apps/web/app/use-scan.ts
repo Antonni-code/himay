@@ -2,6 +2,7 @@
 import { addEvent, type Item, itemsOf, type Phase } from '@himay/map';
 import type { LiveEvent, Report } from '@himay/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { forget, keep, reportAt } from './shelf.ts';
 
 export type Scan = {
   /** Goes up with every new scan, so the map knows when to start over. */
@@ -30,7 +31,7 @@ const remember = (id: string | null, before?: string) =>
     '',
     id ? `?${new URLSearchParams({ s: id, ...(before && { before }) })}` : location.pathname,
   );
-const load = async (id: string): Promise<Response> => fetch(`/api/scans/${encodeURIComponent(id)}`);
+const load = async (id: string): Promise<Response> => fetch(reportAt(id));
 
 export function useScan() {
   const [scan, setScan] = useState<Scan>({ run: 0, phase: 'empty', host: '', items: [] });
@@ -53,11 +54,13 @@ export function useScan() {
       last.current?.url === report.url && last.current.id !== report.id ? last.current : undefined;
     if (phase !== 'failed') last.current = report;
     remember(id, before?.id);
+    const host = hostOf(report.finalUrl ?? report.url);
+    keep(report, host);
     setScan({
       run: mine,
       phase,
       id,
-      host: hostOf(report.finalUrl ?? report.url),
+      host,
       items,
       report,
       ...(before && phase !== 'failed' && { before }),
@@ -130,30 +133,40 @@ export function useScan() {
     begin({ phase: 'empty', host: '' });
   }, [begin]);
 
-  // A reload in the middle of a scan, or after it, lands on the same scan.
-  useEffect(() => {
-    const asked = new URLSearchParams(location.search);
-    const id = asked.get('s');
-    if (id) {
+  /** A scan that was already made: an earlier one, the example, or the one from before a reload. */
+  const open = useCallback(
+    (id: string, before: string | null = null) => {
       const mine = begin({ phase: 'scanning', host: '', id });
-      const resume = async () => {
-        const earlier = asked.get('before');
-        const old = earlier
-          ? await load(earlier).then((response) => (response.ok ? response.json() : null))
+      const fetchIt = async () => {
+        const old = before
+          ? await load(before).then((response) => (response.ok ? response.json() : null))
           : null;
         const response = await load(id);
         if (mine !== run.current) return;
-        if (!response.ok) return void begin({ phase: 'refused', problem: 'gone', host: '' });
-        if (old?.schema) last.current = old;
+        if (!response.ok) {
+          forget(id);
+          return void begin({ phase: 'refused', problem: 'gone', host: '' });
+        }
+        last.current = old?.schema ? old : undefined;
         const known = await response.json();
         if (known.schema) return finish(id, mine, known);
         setScan((scan) => ({ ...scan, host: hostOf(known.url) }));
         watch(id, mine);
       };
-      resume().catch(() => mine === run.current && begin({ phase: 'refused', problem: 'offline', host: '' }));
-    }
-    return () => source.current?.close();
-  }, [begin, finish, watch]);
+      fetchIt().catch(
+        () => mine === run.current && begin({ phase: 'refused', problem: 'offline', host: '' }),
+      );
+    },
+    [begin, finish, watch],
+  );
 
-  return { scan, start, clear };
+  // A reload in the middle of a scan, or after it, lands on the same scan.
+  useEffect(() => {
+    const asked = new URLSearchParams(location.search);
+    const id = asked.get('s');
+    if (id) open(id, asked.get('before'));
+    return () => source.current?.close();
+  }, [open]);
+
+  return { scan, start, clear, open };
 }

@@ -1,12 +1,12 @@
+/** Two units for sizes and one for time, so nobody has to know what a B or an ms is. */
 export const size = (bytes: number): string =>
   bytes < 1000
-    ? `${Math.round(bytes)} B`
+    ? `${bytes > 0 ? Math.max(0.1, bytes / 1000).toFixed(1) : 0} KB`
     : bytes < 1e6
       ? `${Math.round(bytes / 1000)} KB`
       : `${(bytes / 1e6).toFixed(1)} MB`;
 
-export const time = (ms: number): string =>
-  ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
+export const time = (ms: number): string => `${(ms / 1000).toFixed(ms < 1000 ? 2 : 1)} s`;
 
 const KINDS: Record<string, string> = {
   Document: 'Page',

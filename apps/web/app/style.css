@@ -86,7 +86,9 @@ button:disabled {
   cursor: default;
 }
 @media (hover: hover) {
-  .act:hover,
+  .act:hover {
+    background: color-mix(in srgb, var(--ink) 22%, transparent);
+  }
   .links button:hover {
     text-decoration: underline;
     text-underline-offset: 4px;
