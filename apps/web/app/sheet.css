@@ -6,8 +6,9 @@
   right: var(--gap);
   width: 404px;
   max-height: calc(100% - var(--gap) * 2 - 52px - 14px - 76px - 14px);
-  padding: 8px 26px 26px;
+  padding: 16px 26px 26px;
   overflow: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
@@ -23,12 +24,42 @@
 .sheet:focus {
   outline: none;
 }
-.sheet .close {
-  padding: 0;
+.sheet :is(.close, .back) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 14px 0 0;
   color: var(--mute);
 }
+.sheet .close {
+  float: right;
+  flex: none;
+  justify-content: center;
+  width: 44px;
+  margin: 0 -12px 0 8px;
+  padding: 0;
+  border-radius: 22px;
+}
+.sheet .back {
+  margin: -6px 0 4px -6px;
+}
+.sheet :is(.close, .back) svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (hover: hover) {
+  .sheet .close:hover {
+    background: var(--line);
+    color: var(--ink);
+  }
+}
 .sheet .kind {
-  margin: 6px 0 4px;
+  margin: 10px 0 4px;
   font-size: 15px;
 }
 .sheet .kind:not(.bad) {

@@ -3,6 +3,7 @@ import {
   createFilm,
   type Item,
   type Placed,
+  SCALE,
   SHAPES,
   type Shape,
   type Story,
@@ -11,7 +12,7 @@ import {
 } from '@himay/map';
 import { forSharing } from '@himay/rules';
 import type { Report } from '@himay/schema';
-import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, useEffect, useMemo, useState } from 'react';
 import { colours, solver, wish } from './canvas.ts';
 
 /** One drawing surface for every film: browsers allow only a few, and the map on the page needs its own. */
@@ -23,15 +24,15 @@ const deep = () => {
 };
 
 export type Making =
-  { state: 'idle' | 'unable' | 'failed' } | { state: 'busy'; share: number } | { state: 'made'; file: File };
+  { state: 'unable' | 'failed' } | { state: 'busy'; share: number } | { state: 'made'; file: File };
 
-/** Draws a preview, and turns the same drawing into a file. Nothing leaves this device. */
+/** Draws the picture or the video where one can watch, and hands over the file. Nothing leaves this device. */
 export function useFilm(
   preview: RefObject<HTMLCanvasElement | null>,
   { report, items, shape, named }: { report: Report; items: Map<string, Item>; shape: Shape; named: boolean },
 ) {
-  const [making, setMaking] = useState<Making>({ state: 'idle' });
-  const job = useRef<AbortController | null>(null);
+  const [making, setMaking] = useState<Making>({ state: 'busy', share: 0 });
+  const [tries, setTries] = useState(0);
 
   const { story, marks } = useMemo(() => {
     const { owners, ...shared } = forSharing(report, named);
@@ -53,73 +54,40 @@ export function useFilm(
     return { story, marks: toMarks(list) };
   }, [report, items, named]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `tries` starts it once more
   useEffect(() => {
     const canvas = preview.current as HTMLCanvasElement;
     const { solve, stop } = solver<Placed>();
-    let frame = 0;
-    let gone = false;
-    setMaking({ state: 'idle' });
-    const show = async () => {
-      await document.fonts.ready;
-      const film = await createFilm(canvas, {
-        shape,
-        marks,
-        story,
-        colours: colours(canvas),
-        solve,
-        ...deep(),
-      });
-      if (gone) return;
-      if (shape === 'picture' || matchMedia('(prefers-reduced-motion: reduce)').matches) film.end();
-      else {
-        let last = performance.now();
-        frame = requestAnimationFrame(function next(now) {
-          const more = film.step(Math.min(0.034, Math.max(0.001, (now - last) / 1000)));
-          last = now;
-          if (more) frame = requestAnimationFrame(next);
-        });
-      }
-      if (shape === 'video') return;
-      const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
-      if (blob && !gone)
-        setMaking({ state: 'made', file: new File([blob], 'himay.png', { type: blob.type }) });
-    };
-    show().catch(() => !gone && setMaking({ state: 'failed' }));
-    return () => {
-      gone = true;
-      cancelAnimationFrame(frame);
-      job.current?.abort();
-      stop();
-    };
-  }, [preview, shape, marks, story]);
-
-  const make = async () => {
     const mine = new AbortController();
-    job.current = mine;
-    const { solve, stop } = solver<Placed>();
+    const { signal } = mine;
     setMaking({ state: 'busy', share: 0 });
-    try {
-      const canvas = document.createElement('canvas');
-      const near = preview.current as HTMLCanvasElement;
-      const film = await createFilm(canvas, {
-        shape,
-        marks,
-        story,
-        colours: colours(near),
-        solve,
-        ...deep(),
-      });
-      const { makeVideo } = await import('./make-video.ts');
-      const blob = await makeVideo(canvas, film, (share) => setMaking({ state: 'busy', share }), mine.signal);
-      if (mine.signal.aborted) return;
+    const film = () =>
+      createFilm(canvas, { shape, marks, story, colours: colours(canvas), solve, ...deep() });
+    const draw = async () => {
+      if (shape === 'video') {
+        const { makeVideo } = await import('./make-video.ts');
+        // The preview is what is being filmed, so making it is also the first time it is shown.
+        [canvas.width, canvas.height] = [SHAPES.video.w * SCALE, SHAPES.video.h * SCALE];
+        const told = (share: number) => setMaking({ state: 'busy', share });
+        return makeVideo({ canvas, film, told, signal });
+      }
+      (await film()).end();
+      return new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+    };
+    const make = async () => {
+      await document.fonts.ready;
+      signal.throwIfAborted();
+      const blob = await draw();
+      signal.throwIfAborted();
       if (!blob) return setMaking({ state: 'unable' });
-      const name = blob.type === 'video/mp4' ? 'himay.mp4' : 'himay.webm';
+      const name = `himay.${blob.type.split('/')[1]}`;
       setMaking({ state: 'made', file: new File([blob], name, { type: blob.type }) });
-    } catch {
-      if (!mine.signal.aborted) setMaking({ state: 'failed' });
-    } finally {
-      stop();
-    }
-  };
-  return { making, make, ratio: SHAPES[shape].w / SHAPES[shape].h };
+    };
+    make()
+      .catch(() => signal.aborted || setMaking({ state: 'failed' }))
+      .finally(stop);
+    return () => mine.abort();
+  }, [preview, shape, marks, story, tries]);
+
+  return { making, again: () => setTries((old) => old + 1), ratio: SHAPES[shape].w / SHAPES[shape].h };
 }
