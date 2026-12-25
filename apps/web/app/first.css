@@ -1,7 +1,7 @@
 /* Before the first scan: the words on the left, the ball on the right, and the field laid over both. */
 [data-phase="empty"] form {
   top: auto;
-  bottom: clamp(40px, 11vh, 120px);
+  bottom: clamp(64px, 11vh, 120px);
   left: clamp(24px, 5.5vw, 96px);
   width: min(1060px, 70vw);
   height: 72px;
@@ -16,6 +16,30 @@
 [data-phase="empty"] .go {
   min-width: 132px;
   font-size: 18px;
+}
+/* Other ways in, under the field. */
+.ways {
+  position: fixed;
+  z-index: 3;
+  bottom: calc(clamp(64px, 11vh, 120px) - 56px);
+  left: clamp(24px, 5.5vw, 96px);
+  display: flex;
+  max-width: 52vw;
+  padding: 0 6px;
+}
+.ways button {
+  flex: none;
+  overflow: hidden;
+  max-width: 260px;
+  border-radius: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ways b {
+  font-weight: 600;
+}
+.ways :is(span, .forget) {
+  color: var(--mute);
 }
 /* The way in for people who build with AI. */
 .for-ai {
@@ -33,7 +57,7 @@
 }
 [data-phase="empty"] .panel {
   top: auto;
-  bottom: calc(clamp(40px, 11vh, 120px) + 108px);
+  bottom: calc(clamp(64px, 11vh, 120px) + 108px);
   left: clamp(24px, 5.5vw, 96px);
   width: min(44vw, 660px);
   max-height: none;

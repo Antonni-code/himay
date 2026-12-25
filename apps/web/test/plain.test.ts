@@ -39,13 +39,13 @@ const item = { id: 'r1', start: 100, end: 300, type: 'Script' } as Parameters<ty
 it('tells one file as a story, and does not praise what never came', () => {
   const [first, weight] = story(item, request({}));
   expect(first).toBe(
-    'The page asked for it after 100 ms, waited 80 ms for an answer, and had all of it at 300 ms.',
+    'The page asked for it after 0.10 s, waited 0.08 s for an answer, and had all of it at 0.30 s.',
   );
   expect(weight).toBe('It weighs 1 KB, packed. Opened it is 5 KB.');
   const gone = story(item, request({ status: 404 })).join(' ');
   expect(gone).toContain('nothing at this address');
   expect(gone).not.toMatch(/weighs|Browsers/);
   expect(story({ ...item, end: null }, undefined)).toEqual([
-    'The page asked for it after 100 ms. The answer is still on its way.',
+    'The page asked for it after 0.10 s. The answer is still on its way.',
   ]);
 });

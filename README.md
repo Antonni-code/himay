@@ -2,7 +2,9 @@
 
 Paste a URL. See what your site is really doing.
 
-![Himay opens a demo shop, finds a leaked key, a leaked email address and a heavy picture, shows the fix, and after the repair shows all three gone](docs/himay.gif)
+![Himay takes a demo shop apart, finds a key anyone can read, hands over the fix, and after the repair crosses out what is gone](docs/himay.gif)
+
+**[Try it](https://himay.wbgkf9bxkm.workers.dev)**, or [see an example](https://himay.wbgkf9bxkm.workers.dev/?s=example) first.
 
 Himay opens a page once in a real browser and only watches: what loads, what it calls, what it sends and to whom. It never signs in, clicks or submits anything.
 
@@ -16,7 +18,7 @@ docker compose up
 
 Open http://localhost:3000. No account, no paid service, no AI key.
 
-To try it on our own demo shop, which has problems planted on purpose, run `pnpm demo` and scan `http://shop.himay.test/`. That is the page in the picture above.
+To scan our own demo shops, which have problems planted on purpose, run `pnpm demo` and scan `http://shop.himay.test/` or `http://shop.example/market`, the one in the picture above.
 
 It also runs on Cloudflare's free plan, for about 20 full scans a day and with a weaker lock on private addresses. See [PLAN/CLOUDFLARE.md](PLAN/CLOUDFLARE.md).
 

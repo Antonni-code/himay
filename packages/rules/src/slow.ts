@@ -149,7 +149,7 @@ export const frozenPage: Rule = ({ vitals, requests, main }) => {
         target: scripts[0] ? `script[src*="${src(scripts[0])}"]` : 'script',
         code: 'for (const item of items) {\n  render(item);\n  await scheduler.yield();\n}',
       },
-      verify: `Scan again. The page is held up for less than 300 ms. It was ${time(tbt)}.`,
+      verify: `Scan again. The page is held up for less than 0.3 s. It was ${time(tbt)}.`,
     }),
   ];
 };
