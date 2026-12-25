@@ -2,7 +2,10 @@
   "name": "@himay/client",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./connect": "./src/connect.ts"
+  },
   "dependencies": {
     "@himay/schema": "workspace:*"
   }

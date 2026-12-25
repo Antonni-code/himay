@@ -43,10 +43,15 @@ const connect = async (more: Partial<Himay> = {}) => {
   return client;
 };
 
-test('offers three tools that say what they do and that they only look', async () => {
+test('offers four tools that say what they do and that they only look', async () => {
   const client = await connect();
   const { tools } = await client.listTools();
-  expect(tools.map(({ name }) => name)).toEqual(['scan_url', 'get_findings', 'compare_scans']);
+  expect(tools.map(({ name }) => name)).toEqual([
+    'scan_url',
+    'get_findings',
+    'compare_scans',
+    'check_before_launch',
+  ]);
   for (const { annotations, outputSchema } of tools) {
     expect(annotations?.readOnlyHint).toBe(true);
     expect(outputSchema).toBeDefined();

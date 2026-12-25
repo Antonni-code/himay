@@ -9,8 +9,8 @@ export default defineConfig({
     compatibilityDate: '2026-12-17',
     workersDev: true,
     previewUrls: false,
-    // Only the API runs code. Screens are files, which cost nothing.
-    assets: { notFoundHandling: '404-page', runWorkerFirst: ['/api/*'] },
+    // Only the API and the address for agents run code. Screens are files, which cost nothing.
+    assets: { notFoundHandling: '404-page', runWorkerFirst: ['/api/*', '/mcp'] },
     observability: { enabled: true, traces: { enabled: false } },
     env: {
       BROWSER: bindings.browser(),
@@ -18,6 +18,7 @@ export default defineConfig({
       NAMES: bindings.text(process.env.HIMAY_NAMES ?? 'https://cloudflare-dns.com/dns-query'),
     },
     exports: {
+      Desk: exports.durableObject({ storage: 'sqlite' }),
       Scan: exports.durableObject({ storage: 'sqlite' }),
       Door: exports.durableObject({ storage: 'sqlite' }),
     },
