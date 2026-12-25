@@ -4,6 +4,7 @@ A second way to run Himay, on Cloudflare's free plan and its own browser, Browse
 
 ```
 person ─► screens (files)
+agent ──► Worker /mcp ─► Desk (one per question, keeps nothing) ─► the same API
       └─► Worker /api ─► Door (one for all): turns, day's budget
                     └──► Scan (one per scan): drives the browser, masks, runs rules, stores, streams
                               └──CDP──► Browser Run ─► internet
@@ -26,9 +27,9 @@ It is online since 2026-12-25 at https://himay.wbgkf9bxkm.workers.dev.
 | 10 browser minutes a day                          | About 17 long scans or 60 short ones, for everyone together. Then "used up" until midnight UTC         |
 | One new browser every 20 seconds, three at a time | `Door` starts scans 21 seconds apart. Nobody waits longer than 65 seconds, they are asked to come back |
 | 50 calls to the outside per scan                  | At most 42 name lookups. On a page with more hosts, some have no alias and no private-address label    |
-| 10 ms of computing per request                    | The Worker only checks and forwards. `Scan` does the work, with 30 seconds of its own                  |
+| 10 ms of computing per request                    | The Worker only checks and forwards. `Scan` and `Desk` do the work, with 30 seconds of their own       |
 
-One person may scan five times a minute and one at a time, but can still use up the whole day. Reports are kept for 30 days.
+One person may scan five times a minute and one at a time, but can still use up the whole day. Reports are kept for 30 days. Agents that run on their maker's servers, such as the Claude app, share an address there and so share these limits.
 
 Browser Run always says that it is a bot, so more sites turn it away than turn away Himay on your own computer.
 

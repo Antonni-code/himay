@@ -34,6 +34,7 @@ export const app = request(`${shop}/app.js`);
 const twin = [1, 2].map((n) => request(`${shop}/i${n}.png`, { type: 'Image', decodedBytes: 5000 }));
 const heavy = (name: string, category?: string) =>
   outside(`https://${name}.example/x.js`, name, category, { bytes: 500_000 });
+const guard = outside('https://guard.example/g.js', 'Guard', 'utility');
 const alias = (host: string) =>
   request(`https://${host}/b`, { owner: { name: 'Tracker', via: 'dns-alias', alias: 'x.tracker.example' } });
 export const key = (detail: string) => ({
@@ -96,6 +97,19 @@ export const CASES: Record<string, [speaks: Recording, silent: Recording]> = {
   'weak-cookie': [
     page([], { cookies: [cookie({ httpOnly: false })] }),
     page([], { cookies: [cookie({}), cookie({ name: 'theme', httpOnly: false })] }),
+  ],
+  'own-computer': [
+    page([request('http://localhost:3001/api/items', { type: 'Fetch', status: null, failure: 'refused' })]),
+    // A security service that knocks on every visitor's computer is not the owner's mistake.
+    page([guard, request('http://127.0.0.1:5939/', { initiator: guard.id, status: null })]),
+  ],
+  'dev-build': [
+    page([app], { facts: [{ request: app.id, kind: 'dev-build', detail: 'React', line: null }] }),
+    page([request(`${shop}/assets/vite-client.js`)]),
+  ],
+  'direct-database': [
+    page([request('https://abc.supabase.co/rest/v1/orders?select={text}', { type: 'Fetch' })]),
+    page([request('https://abc.supabase.co/rest/v1/orders?select={text}', { type: 'Fetch', status: 401 })]),
   ],
   'missing-headers': [page([], {}, { headers: { 'content-encoding': 'br' } }), page()],
 };

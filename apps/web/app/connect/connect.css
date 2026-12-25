@@ -1,0 +1,157 @@
+/* The page that connects an AI: what it answers on the left, and the way there along one thread on the right. */
+.connect {
+  --thread: 22px;
+  min-height: 100%;
+}
+.connect .logo {
+  min-height: 44px;
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+.connect main {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(40px, 7vw, 120px);
+  width: min(1240px, 100% - clamp(48px, 11vw, 192px));
+  margin: 0 auto;
+  padding: clamp(110px, 15vh, 170px) 0 96px;
+}
+.connect .lead {
+  position: sticky;
+  top: clamp(110px, 15vh, 170px);
+  align-self: start;
+}
+.connect h1 {
+  font-size: clamp(38px, 5vw, 72px);
+  font-stretch: 108%;
+  font-weight: 640;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.connect .sub {
+  max-width: 30em;
+  margin-top: 24px;
+  font-size: 18px;
+  text-wrap: pretty;
+}
+.connect dl {
+  margin-top: 28px;
+}
+.connect dl div {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 12px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.connect dt {
+  font-size: 21px;
+  font-stretch: 108%;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.connect dd {
+  color: var(--mute);
+}
+/* Three knots on one thread. */
+.steps li {
+  position: relative;
+  padding: 0 0 52px calc(var(--thread) + 26px);
+}
+.steps li::before {
+  position: absolute;
+  top: 16px;
+  bottom: -16px;
+  left: calc(var(--thread) / 2 - 1.5px);
+  width: 3px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    -58deg,
+    var(--yarn) 0 3px,
+    color-mix(in srgb, var(--yarn) 62%, var(--bg)) 3px 5px
+  );
+  content: "";
+}
+.steps li:last-child {
+  padding-bottom: 0;
+}
+.steps li:last-child::before {
+  bottom: 0;
+  mask-image: linear-gradient(#000 40%, transparent);
+}
+.steps li::after {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: var(--thread);
+  height: var(--thread);
+  box-sizing: border-box;
+  border: 5px solid var(--acc);
+  border-radius: 50%;
+  background: var(--bg);
+  content: "";
+}
+.steps h2 {
+  font-size: 27px;
+  font-stretch: 104%;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.028em;
+}
+.steps p {
+  max-width: 36em;
+  margin-top: 10px;
+}
+.steps pre {
+  margin: 12px 0 0;
+  padding: 16px 18px;
+  overflow: auto;
+  border-radius: 14px;
+  background: var(--line);
+  font: 14px / 1.55 var(--mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.steps .main {
+  margin-top: 12px;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 14px 0 0 -14px;
+  padding: 0;
+  border: 0;
+}
+.tools button {
+  border-radius: 22px;
+}
+.tools [aria-pressed="true"] {
+  background: var(--acc);
+  color: var(--on);
+}
+@media (max-width: 899px) {
+  .connect header {
+    position: absolute;
+    left: 14px;
+    display: flex;
+  }
+  .connect main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+    width: calc(100% - 40px);
+    padding: 92px 0 56px;
+  }
+  .connect .lead {
+    position: static;
+  }
+  .tools {
+    margin-left: 0;
+  }
+  .steps li {
+    padding-left: calc(var(--thread) + 16px);
+  }
+}

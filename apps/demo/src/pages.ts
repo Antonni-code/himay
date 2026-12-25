@@ -86,6 +86,27 @@ export const crowd = (requests: number): string => {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Crowd</title><h1>Crowd</h1>${images.join('')}</html>`;
 };
 
+const part = (text: string) => Buffer.from(text).toString('base64url');
+const signed = (role: string) =>
+  [
+    part('{"alg":"HS256","typ":"JWT"}'),
+    part(JSON.stringify({ iss: 'supabase', role })),
+    part('made for the demo'),
+  ].join('.');
+
+/** Made in an afternoon with an AI: the test version went online, with the wrong key and the maker's own computer in it. */
+export const afternoon = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Afternoon app</title>
+<meta name="viewport" content="width=device-width"><body><h1>Afternoon app</h1><p>Orders will show here.</p>
+<script src="/afternoon.js"></script></body></html>`;
+export const afternoonApp = `/**
+ * @license React
+ * react-dom-client.development.js
+ */
+const visitor = '${signed('anon')}';
+const database = '${signed('service_role')}';
+fetch('http://localhost:3001/api/orders').catch(() => {});
+`;
+
 export const app = `document.cookie = 'cart=${PLANTED.cookie}; path=/';
 localStorage.setItem('last-seen', '${PLANTED.token}');
 window.payments = '${PLANTED.key}';

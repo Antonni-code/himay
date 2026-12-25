@@ -55,7 +55,7 @@ export const Request = z.object({
 /** Something found inside a response body, which is read in memory and dropped. */
 export const Fact = z.object({
   request: id,
-  kind: z.enum(['exposed-key', 'source-map']),
+  kind: z.enum(['exposed-key', 'source-map', 'dev-build']),
   detail: z.string().max(80),
   line: z.number().int().nullable(),
 });

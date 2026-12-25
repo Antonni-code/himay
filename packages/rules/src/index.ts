@@ -5,9 +5,11 @@ import { exposedKey, hiddenService, personalData, tokenInAddress, trackerBeforeC
 import { type Recording, type Rule, readPage } from './page.ts';
 import { blankScreen, frozenPage, lateMainPicture } from './slow.ts';
 import { heavyPicture, notCompressed, notKept } from './weight.ts';
+import { devBuild, directDatabase, ownComputer } from './workshop.ts';
 
 export { type Change, type Comparison, compare } from './compare.ts';
 export { handoff, message, prompt } from './handoff.ts';
+export { type Launch, launch } from './launch.ts';
 export type { Recording } from './page.ts';
 export { forSharing, type Shared } from './share.ts';
 export { isLeak, verdict } from './verdict.ts';
@@ -15,6 +17,8 @@ export { isLeak, verdict } from './verdict.ts';
 export const RULES: Rule[] = [
   blankScreen,
   brokenRequest,
+  devBuild,
+  directDatabase,
   duplicateFile,
   exposedKey,
   frozenPage,
@@ -26,6 +30,7 @@ export const RULES: Rule[] = [
   notEncrypted,
   notKept,
   outsideWeight,
+  ownComputer,
   personalData,
   repeatedRequest,
   sourceMap,

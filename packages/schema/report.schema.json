@@ -527,7 +527,8 @@
             "type": "string",
             "enum": [
               "exposed-key",
-              "source-map"
+              "source-map",
+              "dev-build"
             ]
           },
           "detail": {

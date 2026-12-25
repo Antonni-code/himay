@@ -221,6 +221,9 @@ importers:
       '@himay/address':
         specifier: workspace:*
         version: link:../../packages/address
+      '@himay/mcp':
+        specifier: workspace:*
+        version: link:../mcp
       '@himay/schema':
         specifier: workspace:*
         version: link:../../packages/schema
@@ -278,6 +281,9 @@ importers:
       '@himay/map':
         specifier: workspace:*
         version: link:../../packages/map
+      '@himay/mcp':
+        specifier: workspace:*
+        version: link:../mcp
       '@himay/rules':
         specifier: workspace:*
         version: link:../../packages/rules

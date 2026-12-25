@@ -1,30 +1,19 @@
-import { type Client, clean, createClient, judged } from '@himay/client';
+import { type Client, judged } from '@himay/client/connect';
 import { compare } from '@himay/rules';
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
+import { answer, follow, Id, problem } from './answer.ts';
+import { registerLaunch } from './launch.ts';
 import { Compared, compared, entry, Found, NOTE, Scanned, scanned } from './shapes.ts';
 
 const INSTRUCTIONS = `Himay opens a public web page once in a real browser and reports what it loads, calls and leaks, and why it is slow.
+Before you tell someone that a site is finished, live or safe, call check_before_launch with its address.
 To repair a page: scan_url, change the code as the fix says, deploy, scan_url again, then compare_scans with both ids. A finding is repaired when its fingerprint is under "fixed".
 "confirmed" means the recording proves it. "possible" means check first.
 Himay only looks. It never signs in, sends forms or clicks. It cannot open localhost or private networks.
 ${NOTE}`;
 
-/** Clients commonly give up after 60 seconds, so a slow scan answers "running" before that. */
-const PATIENCE = 45_000;
-
-const Id = z.string().regex(/^[\w-]{22}$/, 'A scan id has 22 characters. scan_url returns it.');
-
-const answer = (value: Record<string, unknown>) => {
-  const structuredContent = clean(value);
-  return { structuredContent, content: [{ type: 'text' as const, text: JSON.stringify(structuredContent) }] };
-};
-const problem = (error: unknown) => ({
-  isError: true,
-  content: [{ type: 'text' as const, text: (error as Error).message }],
-});
-
-export function createServer(client: Client = createClient()): McpServer {
+export function createServer(client: Client): McpServer {
   const server = new McpServer({ name: 'himay', version: '0.1.0' }, { instructions: INSTRUCTIONS });
   const looks = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 
@@ -38,19 +27,11 @@ export function createServer(client: Client = createClient()): McpServer {
       outputSchema: Scanned,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    async ({ url }, { mcpReq: { signal, _meta, notify } }) => {
+    async ({ url }, context) => {
       try {
-        const id = await client.start(url, signal);
-        const progressToken = _meta?.progressToken;
-        let progress = 0;
-        const onStatus = (message: string) => {
-          if (progressToken === undefined) return;
-          const params = { progressToken, progress: ++progress, message };
-          // A client that stopped listening is no reason to lose the scan.
-          notify({ method: 'notifications/progress', params }).catch(() => {});
-        };
-        const report = await client.wait(id, { signal, onStatus, most: PATIENCE });
-        if (report) return answer(scanned(judged(report)));
+        const id = await client.start(url, context.mcpReq.signal);
+        const report = await follow(client, id, context);
+        if (report) return answer({ ...scanned(judged(report)), scan_id: id });
         const summary = 'Still running. Call get_findings with this id in a few seconds.';
         return answer({
           scan_id: id,
@@ -123,5 +104,6 @@ export function createServer(client: Client = createClient()): McpServer {
     },
   );
 
+  registerLaunch(server, client);
   return server;
 }
