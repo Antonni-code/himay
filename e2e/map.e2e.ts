@@ -8,9 +8,10 @@ const phase = (page: Page) => page.locator('.app').getAttribute('data-phase');
 const frames = (page: Page) =>
   page.evaluate(() => (window as unknown as { himayFrames: number[] }).himayFrames.slice());
 
-async function scan(page: Page, url: string): Promise<void> {
+async function scan(page: Page, url: string, opened?: () => Promise<void>): Promise<void> {
   await page.setExtraHTTPHeaders({ 'x-forwarded-for': `203.0.114.${++visitors}` });
   await page.goto('/');
+  await opened?.();
   await page.getByLabel('Web address').fill(url);
   await page.keyboard.press('Enter');
 }
@@ -87,12 +88,16 @@ test('the keyboard reaches everything', async ({ page }) => {
 });
 
 test('three hundred requests stay smooth, and drawing stops when nothing moves', async ({ page }) => {
-  await scan(page, `${SHOP}crowd`);
+  // Opening the page sets everything up and finds out what this computer can draw. That is not what is measured here.
+  let from = 0;
+  await scan(page, `${SHOP}crowd`, async () => {
+    await page.waitForTimeout(2500);
+    from = (await frames(page)).length;
+  });
   await finished(page);
   await page.getByRole('button', { name: 'Replay the load' }).click();
   await expect(page.getByRole('button', { name: 'Replay the load' })).toBeVisible({ timeout: 12_000 });
-  // The first picture belongs to opening the page: it sets everything up before there is a request.
-  const cost = (await frames(page)).slice(1).sort((a, b) => a - b);
+  const cost = (await frames(page)).slice(from).sort((a, b) => a - b);
   const p99 = cost[Math.floor(cost.length * 0.99)] ?? 0;
   console.log(`drawing 300 requests: ${cost.length} frames, p50 ${cost[cost.length >> 1]} ms, p99 ${p99} ms`);
   expect(p99).toBeLessThan(8);

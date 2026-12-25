@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="1 0 32 32">
+  <title>Himay</title>
+  <style>.ball{fill:#17150f}.loose{stroke:#1d47c4}@media(prefers-color-scheme:dark){.ball{fill:#f3efe6}.loose{stroke:#a9bdff}}</style>
+  <mask id="gaps" maskUnits="userSpaceOnUse" x="0" y="0" width="34" height="34">
+    <path fill="#fff" d="M0 0h34v34H0z"/>
+    <path d="M5 9C10 5.5 16 3.5 23 3.5M15.5 27C17.5 19.5 22 14.5 29 12" fill="none" stroke="#000" stroke-width="1.7"/>
+    <path d="M25.5 7.5C15.5 9.5 8 15 6.3 21.5C5 27 10.5 29 16.5 29C21.5 29 26.5 28.2 30 26" fill="none" stroke="#000" stroke-width="6.2" stroke-linecap="round"/>
+  </mask>
+  <circle class="ball" cx="16" cy="13.5" r="11.5" mask="url(#gaps)"/>
+  <path class="loose" d="M25.5 7.5C15.5 9.5 8 15 6.3 21.5C5 27 10.5 29 16.5 29C21.5 29 26.5 28.2 30 26" fill="none" stroke-width="3" stroke-linecap="round"/>
+</svg>

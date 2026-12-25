@@ -54,6 +54,7 @@ export function draw(
     g.stroke();
     g.globalAlpha = 1;
   };
+  body(g, scene, c);
   // The ball grows paler as it is used up.
   const left = whole ? 1 : resting.length / RESTING;
   line(resting, c.yarn, (0.24 + 0.22 * left) * Math.max(0.6, look.rest), 0.8 + 0.3 * left);
@@ -85,6 +86,23 @@ export function draw(
     if (mark.start <= look.time && isRed(mark, look)) leak(g, scene, look, c, mark, at);
   });
   names(scene, look, c, labels);
+}
+
+/** Light from the upper left, so that the flat map shows a ball too, and not a tangle. */
+function body(g: CanvasRenderingContext2D, scene: Scene, c: Colours): void {
+  const { x, y, r } = scene.core();
+  if (r < 1) return;
+  const light = g.createRadialGradient(x - r * 0.38, y - r * 0.45, r * 0.1, x, y, r);
+  light.addColorStop(0, 'transparent');
+  light.addColorStop(1, c.yarn);
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.fillStyle = c.bg;
+  g.fill();
+  g.fillStyle = light;
+  g.globalAlpha = 0.34;
+  g.fill();
+  g.globalAlpha = 1;
 }
 
 /** An empty mark is still loading, a filled one has arrived. */

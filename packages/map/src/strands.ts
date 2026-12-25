@@ -4,6 +4,14 @@ import { chance } from './types.ts';
 export const K = 18;
 /** Numbers per point as the graphics card reads them. */
 const FOUR = 4;
+/** How wide a thread is on a ball with a radius of 1. */
+export const THREAD = 0.05;
+/** Windings that lie side by side. */
+const SIDE = 6;
+/** Which winding lies over which, in thicknesses. The core of the ball is at 0. */
+export const levelOf = (slot: number): number => 1 + ((Math.floor(slot / SIDE) * 5) % 17) * 1.3;
+/** What the site itself loads lies over every winding. */
+export const TOP = 25;
 
 export type Point = readonly [x: number, y: number, z: number];
 export type Core = { x: number; y: number; r: number };
@@ -29,6 +37,40 @@ export function createStrands() {
     return [now[j] as number, now[j + 1] as number, now[j + 2] as number];
   };
 
+  /** A circle around the ball. `beside` moves it sideways, as a parallel on a globe lies beside the equator. */
+  const ring = (
+    slot: number,
+    core: Core,
+    r: number,
+    u: Point,
+    across: Point,
+    beside: number,
+    spin: number,
+  ) => {
+    const [ux, uy, uz] = u;
+    const [ax, ay, az] = across;
+    let [qx, qy, qz] = [uy * az - uz * ay, uz * ax - ux * az, ux * ay - uy * ax];
+    const long = Math.hypot(qx, qy, qz) || 1;
+    [qx, qy, qz] = [qx / long, qy / long, qz / long];
+    const [px, py, pz] = [uy * qz - uz * qy, uz * qx - ux * qz, ux * qy - uy * qx];
+    const [cos, sin] = [Math.cos(spin), Math.sin(spin)];
+    const [wide, off] = [r * Math.cos(beside), r * Math.sin(beside)];
+    for (let k = 0; k < K; k++) {
+      const t = (k / (K - 1)) * Math.PI * 2;
+      const [c, s] = [Math.cos(t) * wide, Math.sin(t) * wide];
+      const j = (slot * K + K - 1 - k) * FOUR;
+      const [x, z] = [ux * c + qx * s + px * off, uz * c + qz * s + pz * off];
+      goal[j] = core.x + x * cos + z * sin;
+      goal[j + 1] = core.y + uy * c + qy * s + py * off;
+      goal[j + 2] = z * cos - x * sin;
+    }
+  };
+
+  const isClosed = (j: number) =>
+    [0, 1, 2].every(
+      (i) => Math.abs((goal[j + i] as number) - (goal[j + (K - 1) * FOUR + i] as number)) < 0.5,
+    );
+
   return {
     /** Every point as x, y, z and a spare, strand after strand. */
     points: () => now,
@@ -37,30 +79,26 @@ export function createStrands() {
       if ((size + 1) * K * FOUR > now.length) grow(Math.max(160, size * 2));
       return size++;
     },
-    /** A ring around the ball, seen at an angle, that passes through the given point of it. */
-    loop(slot: number, name: string, core: Core, scale: number, at?: { x: number; y: number }, spin = 0) {
-      // No two rings are quite as wide, or the ball would look machined.
-      const radius = core.r * scale * (at ? 1 : 0.9 + 0.1 * chance(name, 7));
-      const turn = chance(name, 2) * Math.PI * 2;
-      const far = Math.sqrt(chance(name, 3)) * 0.97;
-      const ux = at ? (at.x - core.x) / core.r : Math.cos(turn) * far;
-      const uy = at ? (at.y - core.y) / core.r : Math.sin(turn) * far;
+    /** A ring around the ball that passes through the given point of it. */
+    loop(slot: number, name: string, core: Core, scale: number, at: { x: number; y: number }) {
+      const [ux, uy] = [(at.x - core.x) / core.r, (at.y - core.y) / core.r];
       const uz = Math.sqrt(Math.max(0, 1 - ux * ux - uy * uy));
       const lean = chance(name, 4) * Math.PI * 2;
-      const [ax, ay, az] = [Math.cos(lean), Math.sin(lean), chance(name, 5) - 0.5];
-      let [qx, qy, qz] = [uy * az - uz * ay, uz * ax - ux * az, ux * ay - uy * ax];
-      const long = Math.hypot(qx, qy, qz) || 1;
-      [qx, qy, qz] = [qx / long, qy / long, qz / long];
-      const [cos, sin] = [Math.cos(spin), Math.sin(spin)];
-      for (let k = 0; k < K; k++) {
-        const t = (k / (K - 1)) * Math.PI * 2;
-        const [c, s] = [Math.cos(t) * radius, Math.sin(t) * radius];
-        const j = (slot * K + K - 1 - k) * FOUR;
-        const [x, z] = [ux * c + qx * s, uz * c + qz * s];
-        goal[j] = core.x + x * cos + z * sin;
-        goal[j + 1] = core.y + uy * c + qy * s;
-        goal[j + 2] = z * cos - x * sin;
-      }
+      const across = [Math.cos(lean), Math.sin(lean), chance(name, 5) - 0.5] as const;
+      ring(slot, core, core.r * scale * 1.006, [ux, uy, uz], across, 0, 0);
+    },
+    /** One winding of the ball. A hand lays a few side by side before it turns the ball, and the next ones go over them. */
+    wrap(slot: number, core: Core, scale: number, spin = 0) {
+      const band = `band${Math.floor(slot / SIDE)}`;
+      const [turn, tilt] = [chance(band, 2) * Math.PI * 2, chance(band, 3) * 2 - 1];
+      const wide = Math.sqrt(1 - tilt * tilt);
+      const from = [Math.cos(turn) * wide, tilt, Math.sin(turn) * wide] as const;
+      const lean = chance(band, 4) * Math.PI * 2;
+      const across = [Math.cos(lean), Math.sin(lean), chance(band, 5) - 0.5] as const;
+      // No hand is exact, so neighbours lie a little closer or further apart.
+      const beside = ((slot % SIDE) - SIDE / 2 + chance(String(slot), 6) * 0.3) * THREAD * 0.98;
+      const radius = core.r * scale * (0.974 + 0.016 * chance(band, 7));
+      ring(slot, core, radius, from, across, beside + (chance(band, 8) - 0.5) * 0.5, spin);
     },
     /** A curve from one point to another, bent through a third. */
     thread(slot: number, from: Point, bend: Point, to: Point) {
@@ -84,10 +122,13 @@ export function createStrands() {
     step(seconds: number, poke: Poke | null = null): boolean {
       const h = seconds / 2;
       let most = 0;
+      let closed = false;
       for (let pass = 0; pass < 2; pass++) {
         for (let point = 0; point < size * K; point++) {
           const j = point * FOUR;
-          const pull = 70 + (90 * (point % K)) / (K - 1);
+          // The free end of a thread leads. A winding has none, so it moves as one.
+          if (point % K === 0) closed = isClosed(point * FOUR);
+          const pull = closed ? 110 : 70 + (90 * (point % K)) / (K - 1);
           const drag = 1.55 * Math.sqrt(pull);
           let away = 0;
           if (poke) {
