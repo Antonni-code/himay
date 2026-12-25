@@ -3,6 +3,7 @@ import type { LiveEvent, Report } from '@himay/schema';
 import { createBatch } from '../../worker/src/events.ts';
 import { failed, type Job } from '../../worker/src/job.ts';
 import { scan } from '../../worker/src/scan.ts';
+import { check, type Try } from './check.ts';
 import { hash } from './door.ts';
 import { type Batch, createAudience } from './events.ts';
 import { createLedger } from './gate.ts';
@@ -10,6 +11,7 @@ import { KEEP_MS } from './limits.ts';
 import { lookUp } from './names.ts';
 import { openCloudTab } from './tab.ts';
 
+export const CHECK = 'check';
 const HARD_MS = 30_000;
 /** Storage takes 8 MB at a time, and a page can be built to make a longer report. */
 const PIECE = 1_000_000;
@@ -48,6 +50,23 @@ export class Scan extends DurableObject<Env> {
       });
     const past = [...kv.list<Batch>({ prefix: 'events ' })].map(([, batch]) => batch);
     return this.#audience.watch(after, past, status);
+  }
+
+  /** One object does this for everybody, and keeps the answer for an hour. */
+  async check(starts: number): Promise<{ at: string; tries: Try[] }> {
+    await new Promise((done) => setTimeout(done, starts - Date.now()));
+    const start = Date.now();
+    const tries = await check(this.env.BROWSER).finally(() =>
+      exports.Door.getByName('door').leave(CHECK, Math.ceil((Date.now() - start) / 1000)),
+    );
+    const result = { at: new Date(start).toISOString(), tries };
+    this.ctx.storage.kv.put('check', result);
+    return result;
+  }
+
+  checked(): { at: string; tries: Try[] } | null {
+    const last = this.ctx.storage.kv.get<{ at: string; tries: Try[] }>('check');
+    return last && Date.parse(last.at) > Date.now() - 3_600_000 ? last : null;
   }
 
   override async alarm(): Promise<void> {
