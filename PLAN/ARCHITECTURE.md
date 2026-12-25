@@ -46,9 +46,11 @@ Details that are easy to miss:
 
 **Browser.** One container per scan, then destroyed. Not root, Chromium's own sandbox on with the seccomp profile that needs, read-only disk, no capabilities, 1 GB memory, 2 CPUs, process limit. Playwright says its own image is not meant for untrusted sites ([docs](https://playwright.dev/docs/docker)), so we build ours. A public server should add gVisor.
 
-**Limits per scan.** 30 s, 50 MB down, 3,000 requests, 1 tab. Downloads, popups, dialogs and permissions are refused. **Per person.** 5 scans a minute and 1 at a time, counted by a salted hash of the address that expires in a day. **Per target.** 1 at a time, so Himay cannot be used to hammer a site.
+**Limits per scan.** 30 s, 50 MB down, 3,000 requests, 4 million letters of recording, 1 tab. Downloads, popups, dialogs and permissions are refused. **Per person.** 5 scans a minute and 1 at a time, counted by a salted hash of the address that expires in a day. **Per target.** 1 at a time, so Himay cannot be used to hammer a site.
 
 **Secrets.** Masking happens place by place, and a second pass removes any private value seen during the scan from whatever is about to be stored. The address as typed waits in the queue and is erased when the worker takes it. Response bodies are read in memory for the key and source-map rules, then dropped. Cookie, header and parameter values are never stored: only name, length and kind. A found key is stored as its type and place.
+
+**Words from a page.** Every name is put on one line and loses characters nobody can see, and a name with spaces becomes `{text}`: a page may try to talk to the AI that reads its report. Online, only the scripts that were in the screens when they were built may run (`apps/cloud/vite.config.ts`). At home, Himay answers only when it is called by an address or a name nobody can buy, so a web page cannot pretend to be it.
 
 **Attack tests that must pass before any public deploy:** a name that rebinds from public to private, redirects to private addresses, odd address spellings (decimal, octal, IPv4 inside IPv6), WebSocket and prefetch to private hosts, an endless response, a memory bomb, a page that never goes quiet. `pnpm attack` runs them three times: as shipped, with only the firewall, and with both removed to prove the tests can fail.
 
