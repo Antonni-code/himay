@@ -40,7 +40,7 @@ test('a finding is printed with its fix and place, and only fails a build when a
   expect(broken.findings.length).toBeGreaterThan(0);
   const { code, said } = await go(['scan', 'https://shop.example'], broken);
   expect(code).toBe(0);
-  expect(said).toMatch(/1\. .+\n.+\n {3}Fix: .+\n {3}Where: .*gone\.js/);
+  expect(said).toMatch(/1\. .+\n.+\n {3}Why: .+\n {3}Fix: .+\n {3}Where: .*gone\.js/);
   expect((await go(['scan', 'https://shop.example', '--fail-on', 'any'], broken)).code).toBe(1);
   expect((await go(['scan', 'https://shop.example', '--fail-on', 'leaks'], broken)).code).toBe(0);
 });

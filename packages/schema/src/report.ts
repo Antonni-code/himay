@@ -25,8 +25,11 @@ export const Finding = z.object({
   certainty: z.enum(['confirmed', 'possible']),
   impact: z.number().min(0).max(1),
   lens: z.enum(['slow', 'calls', 'leaks']),
+  /** Title, detail, why, fix.summary and verify are for anyone. A test keeps technical words out of them. */
   title: z.string(),
   detail: z.string(),
+  /** What it means for the owner or the visitors. Empty in reports from before 2026-12-25, like `exact`. */
+  why: z.string().default(''),
   /** Every request it is about, the most telling one first. */
   requests: z.array(z.string()).min(1),
   evidence: z
@@ -41,6 +44,8 @@ export const Finding = z.object({
     .max(40),
   fix: z.object({
     summary: z.string(),
+    /** The same for someone who writes the code, in the words of the trade. */
+    exact: z.string().default(''),
     /** What to change: a selector, a file, a header or a service. */
     target: z.string(),
     code: z.string().nullable(),

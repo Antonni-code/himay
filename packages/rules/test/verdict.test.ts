@@ -55,8 +55,8 @@ it('compares two scans, and does not take noise or a cut-off scan for progress',
   expect(still).toEqual([]);
   expect(fresh.map(({ rule }) => rule)).toEqual(['broken-request']);
   const change = (name: string) => changes.find((one) => one.name === name);
-  expect(change('first paint')?.real).toBe(false);
-  expect(change('largest thing on screen')).toMatchObject({ before: 300, after: 900, real: true });
+  expect(change('first thing on screen')?.real).toBe(false);
+  expect(change('main content on screen')).toMatchObject({ before: 300, after: 900, real: true });
   expect(change('outside services')).toMatchObject({ before: 1, after: 0, real: true });
   const slower = (fcp: number) =>
     report([request('https://shop.example/a.css', { renderBlocking: true, timing: { end: fcp } })], {

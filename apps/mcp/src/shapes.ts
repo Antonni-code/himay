@@ -14,6 +14,7 @@ export const Entry = z.object({
   certainty: Finding.shape.certainty,
   problem: z.string(),
   detail: z.string(),
+  why: z.string().describe('What it means for the owner or the visitors, in plain words'),
   evidence: z
     .array(z.object({ address: z.string(), field: z.string(), value: z.unknown() }))
     .describe('The most telling ten. The report has all'),
@@ -64,7 +65,10 @@ export const Compared = z.object({
 });
 
 export const entry = (finding: Finding, report: Report): z.infer<typeof Entry> => {
-  const { rule, fingerprint, certainty, problem, detail, evidence, fix, verify } = handoff(finding, report);
+  const { rule, fingerprint, certainty, problem, detail, why, evidence, fix, verify } = handoff(
+    finding,
+    report,
+  );
   return {
     fingerprint,
     rule,
@@ -72,6 +76,7 @@ export const entry = (finding: Finding, report: Report): z.infer<typeof Entry> =
     certainty,
     problem,
     detail,
+    why,
     evidence: evidence.slice(0, 10),
     fix,
     verify,
