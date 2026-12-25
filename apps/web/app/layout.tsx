@@ -10,6 +10,7 @@ import './map.css';
 import './time.css';
 import './findings.css';
 import './sheet.css';
+import './list.css';
 import './mode.css';
 import './share.css';
 import './phone.css';

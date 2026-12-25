@@ -95,9 +95,6 @@ button:disabled {
   .go:hover:not(:disabled) {
     filter: brightness(1.08);
   }
-  .mode:hover svg {
-    transform: scale(1.12);
-  }
 }
 button:active:not(:disabled) {
   transform: scale(0.97);

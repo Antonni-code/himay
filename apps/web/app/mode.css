@@ -35,6 +35,11 @@
   transform: scale(0.4) rotate(-40deg);
   opacity: 0;
 }
+@media (hover: hover) {
+  .mode:hover svg {
+    transform: scale(1.12);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .disc,
   .bite,

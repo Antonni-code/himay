@@ -30,7 +30,7 @@ test('a result becomes a picture and a video, and nothing is uploaded', async ({
   expect([picture.bytes.readUInt32BE(16), picture.bytes.readUInt32BE(20)]).toEqual([1080, 1350]);
 
   await expect(sheet).not.toContainText('Revoke the key first');
-  await page.getByLabel("Show the site’s name").check();
+  await page.getByLabel('Show the site’s name').check();
   await expect(sheet).toContainText('Revoke the key first');
   expect((await saved(page, 'Save the picture')).bytes.equals(picture.bytes)).toBe(false);
 
