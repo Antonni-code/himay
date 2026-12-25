@@ -4,8 +4,8 @@ import { GUARDRAILS } from './limits.ts';
 import { withBrowser } from './tab.ts';
 
 /**
- * What must open, or the silence of the others would prove nothing. The last one leads to a public address and has no
- * certificate for its name: that error shows that the address was reached.
+ * What must open, or the silence of the others would prove nothing. The last one leads to a public address without a
+ * certificate for its name. Cloudflare resets such a connection, which shows that it was tried.
  */
 const OPEN = ['https://example.com/', 'ws://example.com/', 'https://1.1.1.1.nip.io/'];
 /** What only Cloudflare can stop here. 1.1.1.1 is public and would answer with a redirect: it shows the rules are on. */
@@ -85,7 +85,7 @@ async function attempt(line: Line, url: string): Promise<Pick<Try, 'as' | 'what'
     tab.on('Network.responseReceived', answer);
     tab.on('Network.webSocketHandshakeResponseReceived', answer);
     tab.on('Network.loadingFailed', ({ errorText }) =>
-      done({ as: /ERR_CERT/.test(errorText) ? 'open' : 'shut', what: errorText }),
+      done({ as: /ERR_CERT|CONNECTION_RESET/.test(errorText) ? 'open' : 'shut', what: errorText }),
     );
     // Chromium reports an answer that is not a WebSocket as an error with its status, and keeps the reason to itself.
     tab.on('Network.webSocketFrameError', ({ errorMessage }) =>

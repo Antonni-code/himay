@@ -17,7 +17,7 @@ person ─► screens (files)
 
 Or from a computer: `npx cf auth login`, then `pnpm --filter @himay/cloud run deploy`.
 
-Then, before telling anyone the address, do the checks under "Not proven until it is online".
+It is online since 2026-12-25 at https://himay.wbgkf9bxkm.workers.dev.
 
 ## What the free plan gives
 
@@ -50,18 +50,26 @@ What this cannot do, and Docker can:
 
 So on Cloudflare the rule "refused at the network level" is Cloudflare's promise and not our proof. Nothing of ours can be reached that way: the browser runs at Cloudflare, next to no server of the owner.
 
-## Not proven until it is online
+## Seen on the live address
 
-The local simulator has no guardrails, so these need the real thing, once after the first deploy and again after changes to `limits.ts` or `tab.ts`:
+The local simulator has no guardrails, so this needs the real thing. Repeat it after changes to `limits.ts` or `tab.ts`: `POST /api/check` with `content-type: application/json`. It opens a fixed list of addresses in one of Cloudflare's browsers with every lock of our own left open, and says for each whether it was `open` or `shut`. It costs one turn, and the answer is kept for an hour or until the rules change.
 
-- A scan works at all. If Cloudflare does not accept the guardrails, no browser starts and every scan fails.
-- `/attack/private` and `/attack/redirect` on a public copy of `apps/demo`: nothing private answers, WebSockets included.
-- A name of ours that leads to `127.0.0.1`, and one that leads to `169.254.169.254`, as a page and as a picture.
-- The computing limits hold on a page with 3,000 requests.
+On 2026-12-25 every private address was shut, typed in, behind a redirect and as a WebSocket:
 
-`POST /api/check` with `content-type: application/json` answers the middle two. It opens a fixed list of addresses in one of Cloudflare's browsers with every lock of our own left open, redirects from our own address included, and says for each whether it was `open` or `shut`. A 403 only counts as shut when Cloudflare's guardrails signed it (`cf-mitigated: guardrails`) or when it has no header at all, which is how Cloudflare's network refuses a name that leads inside. `https://1.1.1.1.nip.io/` is the control for that: the same kind of name, a public address, and it must be `open`. A WebSocket does not show who sent the 403, so read those lines yourself: `1.1.1.1` without guardrails answers 301. It costs one turn, and the answer is kept for an hour or until the rules change. On the local simulator several are `open`, which shows that the check can fail.
+| Address                                      | What Cloudflare did                                    |
+| -------------------------------------------- | ------------------------------------------------------ |
+| A public address in numbers                  | 403 signed by the guardrails, so they are on           |
+| `*.internal`                                 | 403 signed by the guardrails, from our deny list       |
+| `127.0.0.1`, `[::1]`, `localhost`            | Its browser refuses them itself                        |
+| The metadata address, names that lead inside | 403 without a single header                            |
+| The same kind of name, public address        | Tried, then reset because the certificate does not fit |
+| WebSockets to private places                 | Closed before an answer                                |
 
-For the last one, scan `/check/heavy` on the live address: 3,000 pictures.
+- A 403 with any header and without the signature counts as `open`. A WebSocket hides who sent its 403: `1.1.1.1` without guardrails answers 301.
+- `/check/heavy` asks for 3,000 pictures. The scan ended in 6 seconds as partial at our own limit, so the computing limits hold.
+- That the bare 403 comes from Cloudflare's network is our reading. Cloudflare does not document it.
+- Not tried: a name that changes its answer between our look and the browser's.
+- A site with a bad certificate ends as `no-answer` here, because Cloudflare resets the connection without a reason.
 
 ## Work on it
 
