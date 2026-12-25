@@ -37,6 +37,17 @@ test('the tab, the home screen and shared links have a picture', async ({ reques
   }
 });
 
+test('the code is one press away from the first screen, also on a phone', async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    const code = page.getByRole('link', { name: 'GitHub, read the code of Himay' });
+    await expect(code).toHaveAttribute('href', 'https://github.com/Antonni-code/himay');
+    // Nothing lies on top of it.
+    await code.click({ trial: true });
+  }
+});
+
 test('what you may scan is said before the first scan, and makes room for a result', async ({ page }) => {
   for (const path of ['/', '/connect']) {
     await page.goto(path);
