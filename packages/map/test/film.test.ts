@@ -51,6 +51,8 @@ function canvas() {
         log.push(`${name} ${given.map((one) => (typeof one === 'number' ? one.toFixed(3) : one)).join(' ')}`);
         if (name === 'fillText')
           said.push({ text: given[0] as string, x: given[1] as number, y: given[2] as number });
+        if (name.endsWith('Gradient'))
+          return { addColorStop: (...stop: unknown[]) => log.push(`stop ${stop.join(' ')}`) };
       };
     },
     set: (known, name: string, value) => {

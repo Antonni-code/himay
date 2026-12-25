@@ -1,7 +1,7 @@
 import { isRed, type Look } from './draw.ts';
 import type { Rgb } from './gl/painter.ts';
 import type { Scene } from './scene.ts';
-import { K } from './strands.ts';
+import { K, levelOf, THREAD, TOP } from './strands.ts';
 import { chance, isWhole } from './types.ts';
 
 export type Tones = { paper: Rgb; pane: Rgb; accent: Rgb; leak: Rgb; yarn: Rgb; dark: boolean };
@@ -9,6 +9,8 @@ export type Tones = { paper: Rgb; pane: Rgb; accent: Rgb; leak: Rgb; yarn: Rgb; 
 /** Slot, length, red, green, blue, width, fade, dash, pulse, lift: one row per strand. */
 const ROW = 10;
 const BEAD_ROW = 9;
+/** How far the ball steps back while something on it is picked. Enough to see what is meant, still clearly a ball. */
+const QUIET = 0.2;
 
 /** Decides what every strand and bead wears. Changes flow in, so focus moves like light and not like a switch. */
 export function createDress() {
@@ -17,9 +19,11 @@ export function createDress() {
   let faded = new Float32Array(0);
   let count = 0;
   let known = 0;
+  let ball = { whole: 1, quiet: 0 };
 
   return {
     threads: () => ({ data: threads, count }),
+    ball: () => ball,
     /** Returns false once every colour is what it should be. */
     wear(scene: Scene, look: Look, tones: Tones, seconds: number | null): boolean {
       const { strands, resting } = scene;
@@ -50,15 +54,25 @@ export function createDress() {
       const { r } = scene.core();
       const whole = isWhole(look.phase);
       const marks = scene.marks();
-      const quiet = look.hot || look.lens ? 0.62 : 0;
+      const quiet = look.hot || look.lens ? QUIET : 0;
+      const toward = (from: number, to: number) => (count ? from + (to - from) * ease : to);
+      ball = { whole: toward(ball.whole, whole ? 1 : 0), quiet: toward(ball.quiet, quiet) };
       for (const slot of resting) {
         const seed = chance(String(slot), 11);
         // Some strands of a page nobody has opened yet are blue. Once it is open, colour means something.
         const tone =
           whole && seed > 0.86 ? tones.accent : shade(tones.yarn, 0.82 + 0.36 * chance(String(slot), 12));
-        put(slot, tone, Math.max(1.4, r * (0.036 + 0.014 * seed)), quiet, 0, -1, quiet ? -300 : 0);
+        put(
+          slot,
+          tone,
+          Math.max(1.4, r * THREAD * (0.92 + 0.14 * seed)),
+          quiet,
+          0,
+          -1,
+          levelOf(slot) * r * THREAD,
+        );
       }
-      put(scene.lead, whole ? tones.accent : tones.yarn, Math.max(3, Math.min(13, r * 0.046)), quiet && 0.4);
+      put(scene.lead, whole ? tones.accent : tones.yarn, Math.max(3, Math.min(13, r * 0.046)), quiet);
       const unit = scene.placed()?.core.unit ?? 1;
       const crowd = Math.max(0.42, Math.min(1, Math.sqrt(90 / Math.max(1, marks.length))));
       marks.forEach((mark, at) => {
@@ -70,7 +84,7 @@ export function createDress() {
         const back = look.hot && !hot;
         const width =
           mark.self || !seen
-            ? Math.max(1.2, r * 0.034 * (0.6 + crowd * 0.4))
+            ? Math.max(1.2, r * THREAD * (0.7 + crowd * 0.3))
             : (2 + 7 * heavy + (hot ? 1.6 : 0) + (red ? 0.8 : 0)) * unit * crowd;
         const tone = red ? tones.leak : hot ? tones.accent : tones.yarn;
         const sends = look.clock !== null && red && !mark.self && !back && mark.leak === 'confirmed';
@@ -78,10 +92,10 @@ export function createDress() {
           slot,
           tone,
           width,
-          back ? (red ? 0.6 : 0.8) : 0,
+          back ? (red ? 0.4 : mark.self ? 0.35 : 0.6) : 0,
           red && mark.leak === 'possible' ? 1 : 0,
           sends ? chance(mark.id, 3) : -1,
-          back ? -400 : hot || red ? 60 : 0,
+          (seen ? TOP + (at % 9) + (hot || red ? 12 : 0) : levelOf(slot)) * r * THREAD,
         );
       });
       // Strands nobody uses any more melt into the table.
@@ -105,7 +119,7 @@ export function createDress() {
           if (mark.start > look.time) return;
           const hot = look.hot?.has(mark.id);
           const red = isRed(mark, look);
-          const goal = !look.hot || hot ? 0 : red ? 0.55 : 0.78;
+          const goal = !look.hot || hot ? 0 : red ? 0.4 : 0.55;
           faded[at] = (faded[at] as number) + (goal - (faded[at] as number)) * ease;
           const arrived = mark.end !== null && mark.end <= look.time;
           const tone = red ? tones.leak : hot ? tones.accent : shade(tones.yarn, tones.dark ? 0.95 : 0.8);

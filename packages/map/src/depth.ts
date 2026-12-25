@@ -16,8 +16,14 @@ function rgb(text: string): Rgb {
 export function tonesOf({ bg, acc, leak, yarn, sheet }: Colours): Tones {
   const paper = rgb(bg);
   const dark = paper[0] + paper[1] + paper[2] < 1.5;
-  return { paper, pane: rgb(sheet), accent: rgb(acc), leak: rgb(leak), yarn: rgb(yarn), dark };
+  // As a line on paper thread has to be dark. As a thing in the light it shows its own colour: raw hemp.
+  const [r, g, b] = rgb(yarn);
+  const wool: Rgb = dark ? [r, g, b] : [r * 1.5, g * 1.4, b * 1.25];
+  return { paper, pane: rgb(sheet), accent: rgb(acc), leak: rgb(leak), yarn: wool, dark };
 }
+
+/** Milliseconds for one picture that nobody would call moving. */
+const SLOW = 60;
 
 type Hooks = { onLost: () => void; fixed: boolean };
 
@@ -76,6 +82,8 @@ export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks)
         strands,
         camera,
         ball: Math.max(1, r),
+        spin: scene.spin(),
+        ...dress.ball(),
         clock: look.clock ?? 0,
         threads: dress.threads(),
         beads: dress.beads(scene, look, tones, seconds),
@@ -86,8 +94,13 @@ export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks)
       });
       if (!fixed) {
         const now = pace.pass(gap);
-        if (now === 'flat') onLost();
-        else if (now === 'changed') fit();
+        if (now === 'flat') {
+          // A covered window gets few frames too, however quick the computer is. So look at the work itself.
+          const began = performance.now();
+          painter.done();
+          if (performance.now() - began > SLOW) onLost();
+          else pace = createPace(size[2]);
+        } else if (now === 'changed') fit();
       }
       return turning || flowing || changing;
     },
