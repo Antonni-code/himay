@@ -81,7 +81,7 @@ async function prepare(
       (resourceType !== 'Document' || (await leadsOut(hostname.replace(/\.$/, ''), frameId === targetId)));
     const [method, more] = fine
       ? ['Fetch.continueRequest', {}]
-      : ['Fetch.failRequest', { errorReason: 'BlockedByClient' }];
+      : ['Fetch.failRequest', { errorReason: 'AccessDenied' }];
     await root.send(method, { requestId, ...more }).catch(() => {});
   });
   await Promise.all([
