@@ -1,10 +1,10 @@
 # Handoff
 
-- Active task: none. Himay is online on Cloudflare's free plan: https://himay.wbgkf9bxkm.workers.dev (`PLAN/CLOUDFLARE.md`). The liquid look is done: `PLAN/archive/06-liquid.md`
-- Branch: `phase/11-online`, merged to `main`. Every merge goes online
+- Active task: `PLAN/tasks/12-first-glance.md`. The whole round and why: `PLAN/tasks/README.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
+- Branch: `phase/12-first-glance`. Every merge to `main` goes online
 - Verification (2026-12-25): `pnpm check` 192 tests, `pnpm e2e` 18 of 18 in one run, drawing 300 requests p99 6.7 ms (flat drawing, no graphics card)
 - Broken / mocked / uncommitted: nothing
-- Next step: look at the new screens on a real phone and on a laptop with weak graphics
+- Next step: the first open box in the active task
 - Read first: `PLAN/CONTEXT.md`, `PLAN/CLOUDFLARE.md`, then the critique below
 
 ## Not proven yet
