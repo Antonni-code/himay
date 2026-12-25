@@ -8,7 +8,7 @@ A page starts as one object and comes apart into what it is made of. The object 
 
 ## The three materials
 
-- **Yarn** is what the page is made of. Real twisted strands in space, with light, depth and a shadow on the table. A loose end runs from under the glass to the ball: typing an address tugs at it.
+- **Yarn** is what the page is made of. Real twisted strands in space, round to the eye at any size, with loose hairs, light, depth and a shadow on the table. The ball is wound from bands of the same wool around a closed core: no hole ever shows the inside, and it stays lit while something is picked. All wool gets its light from one place, `gl/wool.ts`. A loose end runs from under the glass to the ball: typing an address tugs at it.
 - **Drops** are the requests: glass beads that bend the thread behind them. Bigger means heavier. A rim alone is still loading, a groove means several small ones together.
 - **Liquid glass** carries every word and every button. It is one body: panes that come close swell together, a pane that leaves stretches a neck before it lets go. The rim bends what is behind it, red a little less than blue. The middle is frosted, and only as thick as the words on it need.
 
@@ -27,6 +27,8 @@ Glass is never decoration. If nothing on it can be read or pressed, it is not th
 | `--acc`   | `#1d47c4` | `#a9bdff` | the one accent: actions, selection |
 | `--leak`  | `#bf1f10` | `#ff7a68` | leaks, and nothing else            |
 
+Light and dark follow the device. The button in the upper right corner changes it, and is forgotten once it says the same as the device again. The new light spreads from the button.
+
 The untouched ball has blue strands in it. Once a page is open, colour means something: blue is what you picked, red leaks. Never use red for errors, slow requests or destructive buttons. A possible leak is dashed, a confirmed one is solid, and words say it too.
 
 Text on glass keeps 4.5:1 whatever lies behind it. The shader measures the brightness behind each point and thickens the frost until it is enough (`need` in `gl/glass.ts`).
@@ -34,6 +36,10 @@ Text on glass keeps 4.5:1 whatever lies behind it. The shader measures the brigh
 ## Type
 
 Mona Sans for sentences, set a little wide (104 to 118%) in headlines; mono with even digits for measured values. The first headline is up to 108 px, the headline finding 33 px, other findings 19 px, body 15 to 17 px, nothing under 13 px.
+
+## Logo
+
+A ball of yarn with one strand taken out, in the colour of the text, the strand in `--acc`. `apps/web/public/himay.svg` is the drawing, `mark.tsx` the same one inside the page, and a test keeps them alike. Never put it on glass of its own, tilt it or fill it with a gradient.
 
 ## Words
 
@@ -64,6 +70,8 @@ It draws with WebGL2 on the graphics card. A slow one gets fewer pixels first (`
 `?draw=full` and `?draw=flat` choose for you, for tests and films.
 
 ## Shared pictures and videos
+
+The panel shows the file itself, as large as the window allows, and the button for it never lies below the edge. A video is made as soon as somebody asks for one, then plays.
 
 Same thread, same tokens, theme of the person who shares. One headline (29 px at 432 px wide), the map, at most two more findings, the numbers, the name. In a video the clock stands where the headline will be, and nothing to read sits where apps lay their buttons.
 

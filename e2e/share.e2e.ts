@@ -30,13 +30,20 @@ test('a result becomes a picture and a video, and nothing is uploaded', async ({
   expect([picture.bytes.readUInt32BE(16), picture.bytes.readUInt32BE(20)]).toEqual([1080, 1350]);
 
   await expect(sheet).not.toContainText('Revoke the key first');
-  await page.getByLabel("Show the site's name").check();
+  await page.getByLabel('Show the site’s name').check();
   await expect(sheet).toContainText('Revoke the key first');
   expect((await saved(page, 'Save the picture')).bytes.equals(picture.bytes)).toBe(false);
 
+  // On a small laptop nothing to press may lie below the edge.
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole('button', { name: 'Video', exact: true }).click();
-  await page.getByRole('button', { name: 'Make the video' }).click();
   await expect(page.getByRole('progressbar', { name: 'Making the video' })).toBeVisible();
+  const button = page.getByRole('button', { name: 'Save the video' });
+  await expect(button).toBeInViewport({ ratio: 1, timeout: 90_000 });
+  // What plays is the file itself.
+  await expect
+    .poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.duration))
+    .toBeGreaterThan(5);
   const video = await saved(page, 'Save the video');
   expect(video.name).toMatch(/^himay\.(?:mp4|webm)$/);
   expect(video.bytes.length).toBeGreaterThan(200_000);
@@ -55,8 +62,28 @@ test('a browser that cannot make videos says so, and still makes the picture', a
   await page.addInitScript(() => Reflect.deleteProperty(window, 'VideoEncoder'));
   await result(page);
   await page.getByRole('button', { name: 'Video', exact: true }).click();
-  await page.getByRole('button', { name: 'Make the video' }).click();
-  await expect(page.getByText('This browser cannot make videos. The picture works here.')).toBeVisible();
+  await expect(page.getByText('This browser cannot make videos. The picture works here')).toBeVisible();
   await page.getByRole('button', { name: 'Picture', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Save the picture' })).toBeVisible();
+});
+
+test('a computer that fails at its first way of making a video finds another', async ({ page }) => {
+  test.setTimeout(150_000);
+  // Says yes to everything and then breaks, as some graphics chips do.
+  await page.addInitScript(() => {
+    const Real = window.VideoEncoder;
+    let first = true;
+    window.VideoEncoder = class extends Real {
+      override configure(config: VideoEncoderConfig) {
+        if (first) {
+          first = false;
+          throw new DOMException('no such chip', 'EncodingError');
+        }
+        super.configure(config);
+      }
+    };
+  });
+  await result(page);
+  await page.getByRole('button', { name: 'Video', exact: true }).click();
+  expect((await saved(page, 'Save the video')).bytes.length).toBeGreaterThan(200_000);
 });

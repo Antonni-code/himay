@@ -24,6 +24,9 @@ void main() {
     dark += textureLod(shadow, uv + vec2(cos(a), sin(a)) * r / room, 3.).r;
   }
   dark /= 12.;
+  // The wound ball is not a strand, so its own shadow is added: soft, and further from the ball than it is wide.
+  float off = length((p - mid - vec2(.2, .425) * ball) / ball);
+  dark = max(dark, .9 * (1. - smoothstep(.35, 1.32, off)));
   float lamp = exp(-dot((p - mid + vec2(.5, .8) * ball) / room, (p - mid + vec2(.5, .8) * ball) / room) * 3.2);
   vec3 seen = paper * mix(mix(.955, 1.02, lamp), mix(.72, 1.75, lamp), dusk);
   seen *= 1. - dark * mix(vec3(.3, .33, .38), vec3(.62), dusk);

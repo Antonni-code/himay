@@ -22,7 +22,9 @@ export function layout({ marks, box, from }: LayoutInput): Placed {
   const bundles = around(marks, { cx, cy, width, height, small });
   const place = new Map(bundles.map((bundle) => [bundle.owner, bundle]));
   const before = new Map(from?.ids.map((id, at) => [id, at]));
-  const home = spread(marks, radius, small * 0.17);
+  // With nobody around it the ball may take the room itself.
+  const alone = bundles.length === 0;
+  const home = spread(marks, radius, small * (alone ? 0.26 : 0.19));
   const nodes = marks.map((mark, at): Node => {
     const [hx, hy] = home.get(at) ?? [0, 0];
     const { x: tx, y: ty } = place.get(mark.owner) ?? { x: cx + hx, y: cy + hy };
@@ -34,7 +36,7 @@ export function layout({ marks, box, from }: LayoutInput): Placed {
     return { x, y, tx, ty, r: radius(mark.bytes), self: mark.self };
   });
 
-  const clear = small * 0.29 + 30 * unit;
+  const clear = small * 0.3 + 32 * unit;
   const pull = (node: Node) => (node.self ? 0.07 : 0.12);
   const simulation = forceSimulation(nodes)
     .stop()
@@ -60,14 +62,14 @@ export function layout({ marks, box, from }: LayoutInput): Placed {
   let inner = 0;
   for (const node of nodes)
     if (node.self) inner = Math.max(inner, Math.hypot(node.x - cx, node.y - cy) + node.r);
-  const core = Math.max(inner + 9 * unit, small * 0.21);
+  const core = Math.max(inner + 9 * unit, small * (alone ? 0.33 : 0.235));
   label(bundles, { x, y, r }, cx, cy, width);
   return {
     ids: marks.map(({ id }) => id),
     x,
     y,
     r,
-    core: { x: cx, y: cy, r: core, unit, ball: Math.max(core, small * 0.38) },
+    core: { x: cx, y: cy, r: core, unit, ball: Math.max(core, small * 0.4) },
     bundles,
   };
 }

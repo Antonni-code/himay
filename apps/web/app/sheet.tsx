@@ -8,8 +8,16 @@ export function Sheet({ label, nested, onBack, children }: Props) {
   useEffect(() => sheet.current?.focus({ preventScroll: true }), []);
   return (
     <aside ref={sheet} className="sheet" data-glass="sheet" tabIndex={-1} aria-label={label}>
-      <button type="button" className="close" onClick={onBack}>
-        {nested ? 'Back to the finding' : 'Close'}
+      <button
+        type="button"
+        className={nested ? 'back' : 'close'}
+        aria-label={nested ? undefined : 'Close'}
+        onClick={onBack}
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d={nested ? 'M12.5 4 6.5 10l6 6' : 'M5 5l10 10M15 5 5 15'} />
+        </svg>
+        {nested && 'Back to the finding'}
       </button>
       {children}
     </aside>
