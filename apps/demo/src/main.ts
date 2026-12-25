@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { attack } from './attack.ts';
 import { startNames } from './names.ts';
-import { app, crowd, home, mended, picture, tag } from './pages.ts';
+import { afternoon, afternoonApp, app, crowd, home, mended, picture, tag } from './pages.ts';
 
 const hero = picture(1600, 800, true);
 const logo = picture(80, 40, true);
@@ -18,6 +18,8 @@ const files: Record<string, Reply> = {
   },
   '/crowd': { type: 'text/html', body: crowd(300) },
   '/crowd/more': { type: 'text/html', body: crowd(900) },
+  '/afternoon': { type: 'text/html', body: afternoon },
+  '/afternoon.js': { type: js, body: afternoonApp },
   '/base.css': {
     type: 'text/css',
     body: '@import "/theme.css"; body { font: 18px system-ui; margin: 40px }',

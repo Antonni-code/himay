@@ -17,6 +17,20 @@
   min-width: 132px;
   font-size: 18px;
 }
+/* The way in for people who build with AI. */
+.for-ai {
+  position: fixed;
+  z-index: 3;
+  top: var(--gap);
+  right: calc(var(--gap) + 52px + 8px);
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 22px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
 [data-phase="empty"] .panel {
   top: auto;
   bottom: calc(clamp(40px, 11vh, 120px) + 108px);

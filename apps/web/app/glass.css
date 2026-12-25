@@ -8,7 +8,7 @@
   box-shadow: var(--rim, none);
   backdrop-filter: var(--frost, none);
 }
-.app[data-soft="true"] {
+[data-soft="true"] {
   --fill: color-mix(in srgb, var(--sheet) 78%, transparent);
   --drop: var(--acc);
   --frost: blur(24px) saturate(1.7);
@@ -76,7 +76,7 @@
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .app[data-soft="true"] {
+  [data-soft="true"] {
     --fill: var(--sheet);
     --frost: none;
   }

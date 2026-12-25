@@ -95,6 +95,11 @@ export function Scanner() {
         </button>
       </header>
       <Mode />
+      {phase === 'empty' && (
+        <a className="for-ai" data-glass="for-ai" href="/connect">
+          Connect your AI
+        </a>
+      )}
       <form ref={form} onSubmit={submit}>
         <div className="field" data-glass="field">
           <input

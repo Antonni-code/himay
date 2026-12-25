@@ -19,6 +19,19 @@ const refuse = (status: number, message: string, code = -32600, more = {}) =>
     { status, headers: { ...HEADERS, ...more } },
   );
 
+/** What was sent, or nothing once it is longer than any honest question. It never holds more than that. */
+async function short(request: Request): Promise<string | null> {
+  const decoder = new TextDecoder();
+  let text = '';
+  let size = 0;
+  for await (const part of request.body ?? []) {
+    size += part.byteLength;
+    if (size > MOST) return null;
+    text += decoder.decode(part, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 /**
  * Nobody signs in here and nothing is remembered between two questions. So every scan gets a key of its own, and the
  * agent carries it as part of the id: "<scan>.<key>". Who does not have it learns nothing, as on the screens.
@@ -61,9 +74,8 @@ export async function serveMcp(request: Request, get: typeof fetch, pause?: numb
   if (request.method !== 'POST') return refuse(405, 'Send a question with POST.', -32000, { allow: 'POST' });
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))
     return refuse(415, 'JSON only.');
-  if (Number(request.headers.get('content-length') ?? 0) > MOST) return refuse(413, 'That is too long.');
-  const text = await request.text();
-  if (text.length > MOST) return refuse(413, 'That is too long.');
+  const text = await short(request);
+  if (text === null) return refuse(413, 'That is too long.');
   let parsedBody: unknown;
   try {
     parsedBody = JSON.parse(text);
