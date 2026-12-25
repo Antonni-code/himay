@@ -2,12 +2,18 @@ import type { LiveEvent } from '@himay/schema';
 import { afterEach, expect, it, vi } from 'vitest';
 import { judge } from '../src/check.ts';
 import { createLedger } from '../src/gate.ts';
-import { DAY_S, isName, LOOK_AT, mayOpen, SCAN_S } from '../src/limits.ts';
+import { DAY_S, isName, LEAST_S, LOOK_AT, mayOpen, SCAN_S, SHARE_S } from '../src/limits.ts';
 import { lookUp } from '../src/names.ts';
 import { type Book, leave, takeTurn, today } from '../src/turns.ts';
 
 const NOW = Date.parse('2026-12-24T12:00:00Z');
-const visit = (id: string, more = {}) => ({ id, who: `visitor ${id}`, target: `${id}.test`, ...more });
+const visit = (id: string, more = {}) => ({
+  id,
+  who: `visitor ${id}`,
+  line: `line ${id}`,
+  target: `${id}.test`,
+  ...more,
+});
 const fresh = (): Book => today(undefined, NOW, 'salt');
 
 /** Chromium's own matching: a star stands for anything, and a file that is not a whole page is asked about. */
@@ -77,6 +83,36 @@ it('stops when the day is spent, counts lost scans in full and starts again at m
   const later = today(book, NOW + 600_000, 'other');
   expect(later).toMatchObject({ seconds: DAY_S, salt: 'salt', turns: [] });
   expect(today(later, NOW + 86_400_000, 'other')).toMatchObject({ seconds: 0, salt: 'other' });
+});
+
+it('leaves some of the day to everybody else, also when a visitor changes addresses or opens nothing', () => {
+  const book = fresh();
+  const line = 'one provider';
+  let turns = 0;
+  /** Each turn from a new address on the same line, long after the last. */
+  const go = (seconds: number) => {
+    const now = NOW + turns * 120_000;
+    const turn = takeTurn(book, visit(`${turns}`, { line }), now);
+    if ('refused' in turn) return turn.refused;
+    leave(book, `${turns++}`, seconds);
+    return null;
+  };
+  while (!go(30));
+  expect(go(30)).toBe('your-share');
+  expect(book.seconds).toBeLessThan(SHARE_S + SCAN_S);
+  expect(takeTurn(book, visit('other'), NOW + 7_200_000)).toHaveProperty('starts');
+  // A name that does not exist costs no browser. It still ends.
+  turns = 0;
+  Object.assign(book, fresh());
+  while (!go(0));
+  expect(turns).toBe(SHARE_S / LEAST_S);
+  expect(book.seconds).toBe(0);
+});
+
+it('takes a book from before there were shares', () => {
+  const { used: _, ...old } = fresh();
+  const book = today(old as Book, NOW, 'salt');
+  expect(takeTurn(book, visit('a'), NOW)).toEqual({ starts: NOW });
 });
 
 const answer = (...list: [number, string][]) =>

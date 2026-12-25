@@ -9,9 +9,11 @@ export class Door extends DurableObject<Env> {
     target: string;
   }): Promise<{ starts: number } | { refused: Refusal }> {
     // Hashing waits, so the book is opened again after it: nothing may come between reading and writing.
-    const who = await hash(`${this.#keep(this.#book()).salt}${visit.ip}`);
+    const { salt } = this.#keep(this.#book());
+    const { id, ip, target } = visit;
+    const [who, line] = await Promise.all([hash(`${salt}${ip}`), hash(`${salt}${lineOf(ip)}`)]);
     const book = this.#book();
-    const turn = takeTurn(book, { id: visit.id, who, target: visit.target }, Date.now());
+    const turn = takeTurn(book, { id, who, line, target }, Date.now());
     this.#keep(book);
     return turn;
   }
@@ -31,6 +33,9 @@ export class Door extends DurableObject<Env> {
     return book;
   }
 }
+
+/** Some providers give one customer 65,536 of the networks that a home has one of. The day's share counts them as one. */
+export const lineOf = (ip: string): string => (ip.includes(':') ? ip.split(':').slice(0, 3).join(':') : ip);
 
 export async function hash(text: string): Promise<string> {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
