@@ -13,18 +13,18 @@ export const List = memo(function List({
   onPick: (id: string) => void;
 }) {
   return (
-    <section className="list" data-glass="list" aria-label="All requests as a list">
+    <section className="list" data-glass="list" aria-label="Everything the page loaded, as a list">
       {owners.map((owner) => (
         <table key={owner.name}>
           <caption>
             <span>{owner.name}</span>
             <span className="n">
-              {count(owner.items.length, 'request')} · {size(owner.bytes)}
+              {count(owner.items.length, 'thing')} · {size(owner.bytes)}
             </span>
           </caption>
           <thead>
             <tr>
-              <th scope="col">Request</th>
+              <th scope="col">What</th>
               <th scope="col">Kind</th>
               <th scope="col">Size</th>
               <th scope="col">Started</th>

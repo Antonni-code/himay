@@ -25,12 +25,13 @@ export function sentence({ phase, problem, items, report }: Scan, owners: Owner[
   if (phase === 'empty')
     return 'Himay opens the page once in a real browser and only watches. It never signs in, clicks or sends a form.';
   if (phase === 'refused') return PROBLEMS[problem ?? ''] ?? PROBLEMS.offline ?? '';
-  if (phase === 'scanning') return items.length ? 'Requests are coming in.' : 'Opening the page.';
+  if (phase === 'scanning')
+    return items.length ? 'Everything the page asks for is coming in.' : 'Opening the page.';
   if (!report || phase === 'failed')
     return FAILURES[report?.failure ?? 'internal'] ?? FAILURES.internal ?? '';
   const outside = owners.filter(({ self }) => !self).length;
   const cut = report.limits.map((limit) => LIMITS[limit]).join(' and ');
-  return `${cut ? `Stopped early: ${cut}. Up to then: ` : ''}${count(items.length, 'request')}, ${size(bytesOf(items))}, ${count(outside, 'outside service')}. Measured once, in our lab.`;
+  return `${cut ? `Stopped early: ${cut}. Up to then: ` : ''}It loaded ${count(items.length, 'thing')}, ${size(bytesOf(items))} in all, and talked to ${count(outside, 'outside service')}. Measured once, in our lab.`;
 }
 
 export const Panel = memo(function Panel(props: Props) {
@@ -67,8 +68,8 @@ export const Panel = memo(function Panel(props: Props) {
         </button>
       )}
       {report && (
-        <a className="act" href={`/api/scans/${scan.id}`}>
-          Report as JSON
+        <a className="act" href={`/api/scans/${scan.id}`} download="himay-report.json">
+          Full report file
         </a>
       )}
     </section>
@@ -77,10 +78,10 @@ export const Panel = memo(function Panel(props: Props) {
 
 function Counting({ scan: { items, paint }, owners }: Pick<Props, 'scan' | 'owners'>) {
   const rows: [string, string][] = [
-    [String(items.length), 'requests'],
+    [String(items.length), 'things loaded'],
     [size(bytesOf(items)), 'downloaded'],
     [String(owners.filter(({ self }) => !self).length), 'outside services'],
-    [paint === undefined ? 'not yet' : time(paint), 'first paint'],
+    [paint === undefined ? 'not yet' : time(paint), 'first thing on screen'],
   ];
   return (
     <dl className="stat">

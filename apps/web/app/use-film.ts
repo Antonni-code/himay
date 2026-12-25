@@ -42,9 +42,9 @@ export function useFilm(
     }));
     const story: Story = {
       title: shared.site ?? 'What one website really does',
-      findings: shared.findings.map(({ text, lens, certainty }) => ({
+      findings: shared.findings.map(({ text, leak, certainty }) => ({
         text: certainty === 'possible' ? `Possible: ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text,
-        red: lens === 'leaks' && certainty === 'confirmed',
+        red: leak,
       })),
       requests: shared.requests,
       bytes: size(shared.bytes),

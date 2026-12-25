@@ -1,8 +1,9 @@
 import type { Item } from '@himay/map';
-import { handoff } from '@himay/rules';
+import { isLeak } from '@himay/rules';
 import type { Finding, Report } from '@himay/schema';
 import { useState } from 'react';
 import { Links } from './details.tsx';
+import { Repair } from './repair.tsx';
 
 const SHOWN = 6;
 const LAB = new Set(['blank-screen', 'late-main-picture', 'frozen-page']);
@@ -14,48 +15,40 @@ type Props = {
   onPick: (id: string) => void;
 };
 
-/** One finding: what, how sure, where it shows, how to fix it, how to check the fix. */
+/** One finding: what happens, why it matters, how to fix it, how to check, where it shows. */
 export function Problem({ finding, report, items, onPick }: Props) {
-  const { certainty, lens, title, detail, requests, fix, verify, rule } = finding;
+  const { certainty, title, detail, why, requests, fix, verify, rule } = finding;
   const [all, setAll] = useState(false);
-  const [copied, setCopied] = useState('Copy fix for an agent');
   const found = requests.flatMap((id) => items.get(id) ?? []);
-  const copy = () =>
-    navigator.clipboard.writeText(JSON.stringify(handoff(finding, report), null, 2)).then(
-      () => setCopied('Copied'),
-      () => setCopied('The browser did not allow copying'),
-    );
   return (
     <>
-      <p className={certainty === 'confirmed' && lens === 'leaks' ? 'kind bad' : 'kind'}>
+      <p className={isLeak(finding) ? 'kind bad' : 'kind'}>
         {certainty === 'confirmed'
-          ? 'Confirmed by the recording'
-          : 'Possible: it depends on something we cannot see'}
+          ? 'Himay saw this happen'
+          : 'Possible. Part of it cannot be seen from outside'}
       </p>
       <h2>{title}</h2>
       <p>{detail}</p>
-      <h3>How to fix it</h3>
-      <p>{fix.summary}</p>
-      <p className="path">{fix.target}</p>
-      {fix.code && (
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: long lines scroll, and the keyboard has to reach them
-        <pre tabIndex={0}>{fix.code}</pre>
+      {why && (
+        <>
+          <h3>Why it matters</h3>
+          <p>{why}</p>
+        </>
       )}
-      <button type="button" className="act" onClick={copy}>
-        <span aria-live="polite">{copied}</span>
-      </button>
+      <h3>What to do</h3>
+      <p>{fix.summary}</p>
+      <h3>Who fixes it?</h3>
+      <Repair finding={finding} report={report} />
       <h3>How to check it</h3>
       <p>{verify}</p>
-      <h3>Evidence</h3>
+      <h3>Where it shows</h3>
       <Links items={all ? found : found.slice(0, SHOWN)} onPick={onPick} />
       {!all && found.length > SHOWN && (
         <button type="button" className="act" onClick={() => setAll(true)}>
           Show all {found.length}
         </button>
       )}
-      {LAB.has(rule) && (
-        <p className="lab">Lab value: one load in our browser, not what real visitors measured.</p>
-      )}
+      {LAB.has(rule) && <p className="lab">Measured once, in our lab. Real visitors may see other times.</p>}
     </>
   );
 }

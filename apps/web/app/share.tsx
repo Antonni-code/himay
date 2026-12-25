@@ -50,7 +50,7 @@ export function Share({ report, items }: { report: Report; items: Map<string, It
         Show the site’s name
       </label>
       {named && open && (
-        <p className="bad">This tells everyone where to find a secret. Revoke the key first, then share.</p>
+        <p className="bad">This tells everyone where to find a secret. Cancel the key first, then share.</p>
       )}
       <div className="acts" aria-live={making.state === 'busy' ? 'off' : 'polite'}>
         {making.state === 'busy' && shape === 'video' && (
