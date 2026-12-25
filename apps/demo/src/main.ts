@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { attack } from './attack.ts';
+import { marketFiles } from './market.ts';
 import { startNames } from './names.ts';
 import { afternoon, afternoonApp, app, crowd, home, mended, picture, tag } from './pages.ts';
 
@@ -11,6 +12,12 @@ type Reply = { type: string; body: string | Buffer; wait?: number; headers?: Rec
 const js = 'text/javascript';
 
 const files: Record<string, Reply> = {
+  ...Object.fromEntries(
+    Object.entries(marketFiles).map(([path, body]) => [
+      path,
+      { type: path.endsWith('.js') ? js : 'text/html; charset=utf-8', body, wait: 90 },
+    ]),
+  ),
   '/': {
     type: 'text/html; charset=utf-8',
     body: home,

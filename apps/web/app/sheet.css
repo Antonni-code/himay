@@ -43,7 +43,8 @@
 .sheet .back {
   margin: -6px 0 4px -6px;
 }
-.sheet :is(.close, .back) svg {
+.sheet :is(.close, .back) svg,
+.more[data-below] svg {
   width: 20px;
   height: 20px;
   fill: none;
@@ -160,4 +161,37 @@
   min-height: 44px;
   line-height: 44px;
   cursor: pointer;
+}
+/* There is more below. It takes no room, and leaves when the end is in sight. */
+.end {
+  display: block;
+  height: 1px;
+}
+.more {
+  position: sticky;
+  z-index: 1;
+  bottom: 14px;
+  height: 0;
+  pointer-events: none;
+}
+.more button {
+  position: absolute;
+  bottom: 0;
+  right: -8px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--bg);
+  opacity: 0;
+  place-items: center;
+  transition:
+    opacity 160ms ease,
+    transform 160ms var(--out);
+}
+.more[data-below="true"] button {
+  opacity: 1;
+  pointer-events: auto;
 }

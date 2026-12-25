@@ -1,25 +1,24 @@
 'use client';
 import { isWhole, toMarks } from '@himay/map';
 import { type FormEvent, useCallback, useMemo, useRef, useState } from 'react';
+import { Beside } from './beside.tsx';
 import { hotOf, markOf, ownersOf } from './choice.ts';
-import { Details } from './details.tsx';
 import { Lenses } from './lenses.tsx';
 import { List } from './list.tsx';
 import { Mark } from './mark.tsx';
 import { Mode } from './mode.tsx';
 import { Panel } from './panel.tsx';
-import { Problem } from './problem.tsx';
-import { Share } from './share.tsx';
-import { Sheet } from './sheet.tsx';
+import { EXAMPLE } from './shelf.ts';
 import { Stage } from './stage.tsx';
 import { Timeline } from './timeline.tsx';
 import { useChoice } from './use-choice.ts';
 import { useGlide } from './use-glide.ts';
 import { usePlayer } from './use-player.ts';
 import { useScan } from './use-scan.ts';
+import { Ways } from './ways.tsx';
 
 export function Scanner() {
-  const { scan, start, clear } = useScan();
+  const { scan, start, clear, open: reopen } = useScan();
   const { run, phase, items: list } = scan;
   const [url, setUrl] = useState('');
   const [asList, setAsList] = useState(false);
@@ -59,13 +58,19 @@ export function Scanner() {
 
   /** The address as typed. The report only holds it without private values, which may not be enough to scan it. */
   const typed = useRef('');
+  const example = scan.id === EXAMPLE;
   const known = scan.report && !/[{…]/.test(scan.report.url) ? scan.report.url : '';
-  const repeat = typed.current || known;
+  const repeat = example ? '' : typed.current || known;
 
   const go = (to: string) => {
     typed.current = to;
     setAsList(false);
     void start(to);
+  };
+  const onRepeat = repeat ? () => go(repeat) : undefined;
+  const visit = (id: string) => {
+    typed.current = '';
+    reopen(id);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -95,11 +100,7 @@ export function Scanner() {
         </button>
       </header>
       <Mode />
-      {phase === 'empty' && (
-        <a className="for-ai" data-glass="for-ai" href="/connect">
-          Connect your AI
-        </a>
-      )}
+      {phase === 'empty' && <Ways onOpen={visit} />}
       <form ref={form} onSubmit={submit}>
         <div className="field" data-glass="field">
           <input
@@ -140,7 +141,8 @@ export function Scanner() {
           onFind={find}
           onAgain={again}
           onShare={share}
-          onRepeat={repeat ? () => go(repeat) : undefined}
+          onOpen={visit}
+          onRepeat={onRepeat}
         />
         {live && (
           <>
@@ -166,29 +168,14 @@ export function Scanner() {
         )}
         {live && asList && <List owners={owners} selected={choice.selected} onPick={pick} />}
         {open && (
-          <Sheet
-            key={choice.selected ?? choice.finding ?? 'share'}
-            label={choice.selected ? 'Selected file' : finding ? 'Finding' : 'Share'}
-            nested={choice.selected !== null && finding !== undefined}
+          <Beside
+            {...{ choice, finding, items, marks }}
+            report={scan.report}
+            onPick={pick}
+            onFind={find}
             onBack={back}
-          >
-            {choice.selected ? (
-              <Details
-                id={choice.selected}
-                report={scan.report}
-                onPick={pick}
-                onFind={find}
-                {...{ items, marks }}
-              />
-            ) : (
-              scan.report &&
-              (finding ? (
-                <Problem {...{ finding, items }} report={scan.report} onPick={pick} />
-              ) : (
-                <Share {...{ items }} report={scan.report} />
-              ))
-            )}
-          </Sheet>
+            onRepeat={onRepeat}
+          />
         )}
       </main>
     </div>

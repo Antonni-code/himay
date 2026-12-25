@@ -20,6 +20,7 @@
     "attack": "node attack/src/run.ts",
     "e2e": "playwright test -c e2e/playwright.config.ts",
     "bench": "node attack/src/bench.ts",
+    "example": "node attack/src/example.ts",
     "stack": "docker compose -f compose.yml -f compose.demo.yml -f compose.attack.yml up -d --build --wait"
   },
   "devDependencies": {
