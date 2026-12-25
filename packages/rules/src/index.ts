@@ -7,10 +7,10 @@ import { blankScreen, frozenPage, lateMainPicture } from './slow.ts';
 import { heavyPicture, notCompressed, notKept } from './weight.ts';
 
 export { type Change, type Comparison, compare } from './compare.ts';
-export { handoff } from './handoff.ts';
+export { handoff, message, prompt } from './handoff.ts';
 export type { Recording } from './page.ts';
 export { forSharing, type Shared } from './share.ts';
-export { verdict } from './verdict.ts';
+export { isLeak, verdict } from './verdict.ts';
 
 export const RULES: Rule[] = [
   blankScreen,

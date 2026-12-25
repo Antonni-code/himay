@@ -108,7 +108,7 @@ export function createStory(g: CanvasRenderingContext2D, shape: Shape, story: St
       );
       tell(main, ease((told - 0.25) / 0.5));
       for (const [at, each] of rest.entries()) tell(each, ease((told - 0.9 - at * 0.35) / 0.5));
-      const facts = `${story.requests.toLocaleString('en')} requests · ${story.bytes} · ${story.services} outside ${story.services === 1 ? 'service' : 'services'}`;
+      const facts = `${story.requests.toLocaleString('en')} things loaded · ${story.bytes} · ${story.services} outside ${story.services === 1 ? 'service' : 'services'}`;
       write(facts, edge, factsAt, `13px ${c.mono}`, c.ink, ease((told - 0.6) / 0.5));
       g.fillStyle = c.ink;
       g.globalAlpha = 0.18;

@@ -1,6 +1,7 @@
 import { count, type Item, kind, type Mark, size, time } from '@himay/map';
 import type { Report } from '@himay/schema';
 import { chainOf } from './choice.ts';
+import { story } from './plain.ts';
 import { KNOWN, PLACES, VALUES } from './words.ts';
 
 type Props = {
@@ -42,8 +43,6 @@ function One({ item, report, items, onPick, onFind }: OneProps) {
   const chain = chainOf(items, item.id);
   const { firstByte = null } = request?.timing ?? {};
   const facts = report?.facts.filter((fact) => fact.request === item.id) ?? [];
-  const main = report?.vitals?.lcpRequest === item.id ? report.vitals.lcp : null;
-  const unpacked = request && request.decodedBytes > request.bytes * 1.2 && size(request.decodedBytes);
   return (
     <>
       <p className="kind">
@@ -51,6 +50,11 @@ function One({ item, report, items, onPick, onFind }: OneProps) {
       </p>
       <h2>{item.name}</h2>
       <p className="path">{item.url}</p>
+      <ul className="told">
+        {story(item, request, report?.vitals).map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
       {about.length > 0 && (
         <>
           <h3>Part of</h3>
@@ -63,33 +67,6 @@ function One({ item, report, items, onPick, onFind }: OneProps) {
               </li>
             ))}
           </ul>
-        </>
-      )}
-      <h3>Cost</h3>
-      <Pairs
-        rows={[
-          ['Size', size(item.bytes)],
-          ['Unpacked', unpacked],
-          ['Asked for at', time(item.start)],
-          ['Waited', firstByte !== null && time(firstByte - item.start)],
-          ['Finished at', item.end === null ? 'still open' : time(item.end)],
-          ['First paint', request?.renderBlocking && 'waited for this file'],
-          ['Largest on screen', main !== null && `shown at ${time(main)}`],
-        ]}
-      />
-      {request && (
-        <>
-          <h3>Evidence</h3>
-          <Pairs
-            rows={[
-              ['Request', `${request.method} ${request.failure ?? request.status ?? 'no answer'}`],
-              ['Owner', item.self ? 'this site' : `${request.owner.name}, ${KNOWN[request.owner.via]}`],
-              ['Real host', request.owner.alias],
-              ['Protocol', request.protocol],
-              ['Priority', request.priority],
-              ['Cache', request.headers['cache-control'] ?? 'not set'],
-            ]}
-          />
         </>
       )}
       {request && request.sent.length > 0 && (
@@ -112,7 +89,9 @@ function One({ item, report, items, onPick, onFind }: OneProps) {
           <ul className="sent">
             {facts.map(({ kind: what, detail, line }) => (
               <li key={`${detail}${line}`} className={what === 'exposed-key' ? 'bad' : undefined}>
-                {what === 'exposed-key' ? `${detail}, value hidden` : `Source map: ${detail}`}
+                {what === 'exposed-key'
+                  ? `${detail}, value hidden`
+                  : `A pointer to the original code: ${detail}`}
                 {line !== null && `, line ${line}`}
               </li>
             ))}
@@ -126,7 +105,28 @@ function One({ item, report, items, onPick, onFind }: OneProps) {
         </>
       )}
       {request && (
-        <p className="lab">Lab values: one load in our browser, not what real visitors measured.</p>
+        <>
+          <details>
+            <summary>Exact values</summary>
+            <Pairs
+              rows={[
+                ['Request', `${request.method} ${request.failure ?? request.status ?? 'no answer'}`],
+                ['Transferred', `${item.bytes.toLocaleString('en')} bytes`],
+                ['Decoded', `${request.decodedBytes.toLocaleString('en')} bytes`],
+                ['Start', time(item.start)],
+                ['First byte', firstByte !== null && time(firstByte)],
+                ['End', item.end === null ? 'still open' : time(item.end)],
+                ['Render-blocking', request.renderBlocking && 'yes'],
+                ['Owner', item.self ? 'this site' : `${request.owner.name}, ${KNOWN[request.owner.via]}`],
+                ['DNS alias', request.owner.alias],
+                ['Protocol', request.protocol],
+                ['Priority', request.priority],
+                ['cache-control', request.headers['cache-control'] ?? 'not set'],
+              ]}
+            />
+          </details>
+          <p className="lab">Measured once, in our lab. Real visitors may see other times.</p>
+        </>
       )}
     </>
   );
@@ -137,7 +137,7 @@ function Small({ group, items, onPick }: { group: Mark } & Pick<Props, 'items' |
   return (
     <>
       <p className="kind">{group.owner}</p>
-      <h2>{count(members.length, 'small request')}</h2>
+      <h2>{count(members.length, 'small file')}</h2>
       <p className="path">{size(group.bytes)} together. Shown as one mark to keep the map readable.</p>
       <Links items={members} onPick={onPick} />
     </>

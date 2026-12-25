@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { type Client, createClient, HimayError, isId, jsonForScreens, judged, plain } from '@himay/client';
-import { compare } from '@himay/rules';
+import { compare, isLeak } from '@himay/rules';
 import { type Finding, Report } from '@himay/schema';
 import { printComparison, printReport } from './print.ts';
 
@@ -18,7 +18,7 @@ Options
 Exit codes: 0 fine, 1 --fail-on found something, 2 it could not be done`;
 
 const KINDS: Record<string, (finding: Finding) => boolean> = {
-  leaks: ({ certainty, lens }) => certainty === 'confirmed' && lens === 'leaks',
+  leaks: isLeak,
   confirmed: ({ certainty }) => certainty === 'confirmed',
   any: () => true,
 };

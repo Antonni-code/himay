@@ -1,12 +1,12 @@
 import type { Finding, Report } from '@himay/schema';
 import { count } from '@himay/schema/words';
 import { sum } from './page.ts';
-import { verdict } from './verdict.ts';
+import { isLeak, verdict } from './verdict.ts';
 
 export type Shared = {
   /** Null while the site's name is hidden. */
   site: string | null;
-  findings: { text: string; lens: Finding['lens']; certainty: Finding['certainty'] }[];
+  findings: { text: string; leak: boolean; certainty: Finding['certainty'] }[];
   requests: number;
   bytes: number;
   services: number;
@@ -73,7 +73,7 @@ export function forSharing(report: Report, named: boolean): Shared {
     findings: verdict(findings.filter(({ rule }) => IN_PUBLIC[rule])).map((finding) => {
       const services = new Set(finding.requests.map((id) => byId.get(id)?.owner.name)).size;
       const text = (IN_PUBLIC[finding.rule] as Say)(finding, services);
-      return { text, lens: finding.lens, certainty: finding.certainty };
+      return { text, leak: isLeak(finding), certainty: finding.certainty };
     }),
     requests: requests.length,
     bytes: sum(requests),

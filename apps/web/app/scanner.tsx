@@ -163,7 +163,7 @@ export function Scanner() {
         {open && (
           <Sheet
             key={choice.selected ?? choice.finding ?? 'share'}
-            label={choice.selected ? 'Selected request' : finding ? 'Finding' : 'Share'}
+            label={choice.selected ? 'Selected file' : finding ? 'Finding' : 'Share'}
             nested={choice.selected !== null && finding !== undefined}
             onBack={back}
           >

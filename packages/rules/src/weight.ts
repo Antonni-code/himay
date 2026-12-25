@@ -21,7 +21,8 @@ export const heavyPicture: Rule = ({ pictures, byId }) =>
         impact: 0.2 + 0.6 * clamp(request.bytes / 3e6) + (largest.first ? 0.05 : 0),
         lens: 'slow',
         title: `One picture weighs ${size(request.bytes)}.`,
-        detail: `${called(request.url)} is ${wide} × ${high} pixels and shown at ${w} × ${h}.${request.type === 'Image' && /png|bmp/.test(request.headers['content-type'] ?? '') ? ' PNG keeps every pixel exactly, which photos do not need.' : ''}`,
+        detail: `${called(request.url)} is ${wide} × ${high} pixels and shown at ${w} × ${h}.${request.type === 'Image' && /png|bmp/.test(request.headers['content-type'] ?? '') ? ' It is saved as PNG, which keeps every pixel exactly. Photos do not need that.' : ''}`,
+        why: 'On a phone it holds up everything else, and visitors pay for the data.',
         requests: [request.id],
         evidence: [
           [request, 'bytes', request.bytes],
@@ -29,7 +30,9 @@ export const heavyPicture: Rule = ({ pictures, byId }) =>
           [request, 'pictures.shown', `${w}x${h}`],
         ],
         fix: {
-          summary: 'Save it as AVIF or WebP, and offer one size for each screen.',
+          summary:
+            'Save it in a lighter format, in the size it is shown. Many website builders and free tools do this for you.',
+          exact: 'Serve AVIF or WebP, with one size per screen through srcset.',
           target: `img[src*="${name}"]`,
           code: `<img src="${name.replace(/\.\w+$/, '')}-${w}.avif"\n  srcset="${name.replace(/\.\w+$/, '')}-${w}.avif 1x, ${name.replace(/\.\w+$/, '')}-${w * 2}.avif 2x"\n  width="${w}" height="${h}" alt="…">`,
         },
@@ -59,16 +62,18 @@ export const notCompressed: Rule = ({ own }) => {
       certainty: 'confirmed',
       impact: 0.2 + 0.4 * clamp(all / 1e6),
       lens: 'slow',
-      title: `${size(all)} of text is sent without compression.`,
-      detail: `${names(plain.map(src))} ${plain.length === 1 ? 'travels' : 'travel'} at full size.`,
+      title: `${size(all)} of text is sent at full size.`,
+      detail: `${names(plain.map(src))} ${plain.length === 1 ? 'travels' : 'travel'} as they are. Every browser can receive text packed small, like a zip file.`,
+      why: 'Packed, text often shrinks to a third or less. Now everyone waits longer than they have to.',
       requests: plain.map(({ id }) => id),
       evidence: plain.map((request) => [request, 'headers.content-encoding', null]),
       fix: {
-        summary: 'Turn on Brotli or gzip for text on your server.',
+        summary: 'Switch on packing on your server. Most hosts have a setting for it.',
+        exact: 'Turn on Brotli or gzip for text responses.',
         target: 'response header content-encoding',
         code: '# nginx\ngzip on;\ngzip_types text/css application/javascript application/json image/svg+xml;',
       },
-      verify: 'Scan again. These files name a content-encoding.',
+      verify: 'Scan again. These files arrive much smaller.',
     }),
   ];
 };
@@ -94,7 +99,8 @@ export const notKept: Rule = ({ own }) => {
       impact: 0.1 + 0.3 * clamp(all / 3e6),
       lens: 'slow',
       title: `Returning visitors download ${size(all)} again.`,
-      detail: `${count(again.length, 'file')}, ${names(again.map(src))} among them, may not be kept for even a day.`,
+      detail: `Browsers may not keep ${count(again.length, 'file')} for even a day: ${names(again.map(src))}.`,
+      why: 'People who come back wait as long as the first time, and pay for the same data again.',
       requests: again.map(({ id }) => id),
       evidence: again.map((request) => [
         request,
@@ -102,11 +108,12 @@ export const notKept: Rule = ({ own }) => {
         request.headers['cache-control'] ?? null,
       ]),
       fix: {
-        summary: 'Put a version in each file name, and let browsers keep the file for a year.',
+        summary: 'Let browsers keep these files for a year, and give a file a new name whenever it changes.',
+        exact: 'Put a content hash in each file name and cache the file for a year, immutable.',
         target: 'response header cache-control',
         code: 'Cache-Control: public, max-age=31536000, immutable',
       },
-      verify: 'Scan again. Pictures, styles, scripts and fonts name a max-age of a day or more.',
+      verify: 'Scan again. This finding is gone, because browsers may keep the files for a day or more.',
     }),
   ];
 };

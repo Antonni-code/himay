@@ -84,15 +84,17 @@ Report, shortened. The full JSON Schema is generated from `packages/schema` and 
       "impact": 0.52,
       "lens": "slow",
       "title": "The main picture takes 2.8 s to appear.",
-      "detail": "hero.jpg is the largest thing on the first screen. The browser asked for it at 373 ms, then it waited 1.7 s for its first byte.",
+      "detail": "hero.jpg is the largest thing on the first screen. The browser asked for it at 373 ms, then waited 1.7 s for an answer.",
+      "why": "It is usually what people came to see. Until it is there, the page feels unfinished.",
       "requests": ["r56"],
       "evidence": [{ "request": "r56", "field": "timing.firstByte", "value": 2075 }],
       "fix": {
         "summary": "Tell the browser that this picture comes first.",
+        "exact": "Set fetchpriority=\"high\" on this image.",
         "target": "img[src*=\"hero.jpg\"]",
         "code": "<img src=\"hero.jpg\" fetchpriority=\"high\" alt=\"…\">"
       },
-      "verify": "Scan again. The largest thing on screen appears sooner."
+      "verify": "Scan again. The main picture appears sooner."
     }
   ]
 }
@@ -110,7 +112,9 @@ A rule is `(recording) => Finding[]`: no network, clock or randomness, so the sa
 
 **Before and after.** Findings match by fingerprint (rule plus the address without versions and hashes): fixed, still there, new. One load is noisy, so a timing counts as changed only past 10% and 100 ms, and a finding about a time counts as fixed or new only when that time changed. Nothing counts as fixed when the second scan was cut off and the first was not. `--runs 3` uses the median.
 
-**Handing over.** `handoff()` turns one finding into JSON that stands on its own, for an agent that never saw the report. It says which words come from the scanned page and are data, not instructions.
+**Words.** `title`, `detail`, `why`, `fix.summary` and `verify` are for anyone, and `test/words.test.ts` fails on a word of the trade in them. `fix.exact`, `target`, `code` and the evidence are for whoever writes the code. Red is only for `isLeak()`: a key, personal data, or a page anyone can read on the way.
+
+**Handing over.** `prompt()` writes what an owner pastes into their AI, for one finding or several. `message()` writes what they send to a developer. `handoff()` turns one finding into JSON that stands on its own, for an agent that never saw the report. It says which words come from the scanned page and are data, not instructions.
 
 **AI.** Optional. It receives one finding and its evidence and returns an explanation, shown under the finding and labelled. It cannot create, drop or rank.
 

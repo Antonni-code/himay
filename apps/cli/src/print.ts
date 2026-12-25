@@ -10,7 +10,8 @@ const full = (finding: Finding, at: number): string =>
   [
     `${at}. ${finding.title} (${mark(finding)})`,
     `   ${finding.detail}`,
-    `   Fix: ${finding.fix.summary}`,
+    ...(finding.why ? [`   Why: ${finding.why}`] : []),
+    `   Fix: ${finding.fix.exact || finding.fix.summary}`,
     `   Where: ${finding.fix.target}`,
   ].join('\n');
 
@@ -22,8 +23,8 @@ export function printReport(report: Report, all: boolean): string {
   const top = all ? findings : verdict(findings);
   const left = findings.length - top.length;
   const paint = [
-    vitals?.fcp != null && `first paint ${time(vitals.fcp)}`,
-    vitals?.lcp != null && `largest thing on screen ${time(vitals.lcp)}`,
+    vitals?.fcp != null && `first thing on screen ${time(vitals.fcp)}`,
+    vitals?.lcp != null && `main content on screen ${time(vitals.lcp)}`,
   ].filter(Boolean);
   return plain(
     [

@@ -21,17 +21,27 @@ test('the worst comes first, with a fix an agent can use', async ({ page, contex
   await expect(first.nth(2)).toContainText('One picture weighs 1.5 MB.');
   await first.nth(0).click();
   const finding = page.getByLabel('Finding', { exact: true });
-  await expect(finding).toContainText('Confirmed by the recording');
-  await finding.getByRole('button', { name: 'Copy fix for an agent' }).click();
-  await expect(finding.getByRole('button', { name: 'Copied' })).toBeVisible();
-  const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(JSON.parse(copied)).toMatchObject({
-    page: 'http://shop.himay.test/',
-    rule: 'exposed-key',
-    certainty: 'confirmed',
-    fix: { target: 'http://shop.himay.test/app.js, line 3' },
-  });
-  expect(copied).not.toContain('sk_live');
+  await expect(finding).toContainText('Himay saw this happen');
+  await expect(finding).toContainText('strangers can act as you');
+  const copied = async (name: string) => {
+    await finding.getByRole('button', { name }).click();
+    await expect(finding.getByRole('button', { name: 'Copied' })).toBeVisible();
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    expect(text).toContain('http://shop.himay.test/app.js, line 3');
+    expect(text).not.toContain('sk_live');
+    return text;
+  };
+  expect(await copied('Copy for my AI')).toContain('Remind me to cancel the old one');
+  await finding.getByRole('button', { name: 'My developer' }).click();
+  expect(await copied('Copy the message')).toContain('Why it matters: ');
+  // Who fixes it is asked once.
+  await first.nth(1).click();
+  await expect(finding.getByRole('button', { name: 'My developer' })).toHaveAttribute('aria-pressed', 'true');
+
+  // Several at once, for whoever builds with AI.
+  await page.getByRole('button', { name: 'Copy all 3 fixes for my AI' }).click();
+  await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Problem 3: ');
 });
 
 test('scanning again shows what a repair changed, also after a reload', async ({ page }) => {

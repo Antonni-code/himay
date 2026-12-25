@@ -17,15 +17,22 @@ export const notEncrypted: Rule = ({ main, requests }) => {
       impact: whole ? 0.7 : 0.45,
       lens: 'leaks',
       title: whole
-        ? 'The page is sent without encryption.'
-        : `${count(open.length, 'request')} travel${open.length === 1 ? 's' : ''} without encryption.`,
-      detail: 'Anyone between the visitor and the server, such as a shared Wi-Fi, can read and change it.',
+        ? 'The page travels unprotected.'
+        : `${count(open.length, 'file')} travel${open.length === 1 ? 's' : ''} unprotected.`,
+      detail:
+        'Anyone between the visitor and the server, for example on the same Wi-Fi, can read and change it.',
+      why: whole
+        ? 'What people type here can be read on the way, and browsers call the page “Not secure”.'
+        : 'Someone on the way could swap it for something harmful, and browsers may refuse to load it.',
       requests: list.map(({ id }) => id),
       evidence: list.map((request) => [request, 'url', request.url]),
       fix: {
         summary: whole
-          ? 'Serve the site over https and send http visitors there.'
-          : 'Change these addresses to https.',
+          ? 'Switch on the secure version of your site, the one that starts with https. Most hosts offer it for free.'
+          : 'Use the secure address for it, the one that starts with https.',
+        exact: whole
+          ? 'Serve the site over https and redirect http there with a 301.'
+          : 'Change these URLs to https.',
         target: whole ? main.host : (list[0]?.url ?? ''),
         code: whole ? 'server {\n  listen 80;\n  return 301 https://$host$request_uri;\n}' : null,
       },
@@ -57,27 +64,29 @@ export const weakCookie: Rule = ({ cookies, main }) => {
       certainty: 'possible',
       impact: 0.35,
       lens: 'leaks',
-      title: `${count(weak.length, 'cookie')} that look${weak.length === 1 ? 's' : ''} like a login can be stolen by a script.`,
-      detail: `${names(weak.map(({ name }) => name))} ${weak.length === 1 ? 'is' : 'are'} readable by every script on the page, or may travel without encryption. Himay judges by the name only.`,
+      title: `${count(weak.length, 'cookie')} that look${weak.length === 1 ? 's' : ''} like a login could be stolen.`,
+      detail: `${names(weak.map(({ name }) => name))} ${weak.length === 1 ? 'is' : 'are'} readable by any code on the page, or may travel unprotected. Himay judges by the name only.`,
+      why: 'Whoever gets a login cookie is signed in as that person, without a password.',
       requests: [main.id],
       evidence: weak.flatMap((cookie): [Request, string, boolean][] => [
         [main, `cookies.${cookie.name}.httpOnly`, cookie.httpOnly],
         [main, `cookies.${cookie.name}.secure`, cookie.secure],
       ]),
       fix: {
-        summary: 'Set login cookies with HttpOnly, Secure and SameSite.',
+        summary: 'Have your server lock its login cookies, so that nothing on the page can read them.',
+        exact: 'Set login cookies with HttpOnly, Secure and SameSite.',
         target: `cookie ${first.name}`,
         code: `Set-Cookie: ${first.name}=…; Path=/; Secure; HttpOnly; SameSite=Lax`,
       },
-      verify: 'Scan again. The cookie is marked HttpOnly and Secure.',
+      verify: 'Scan again. This finding is gone, because the cookie is locked.',
     }),
   ];
 };
 
-const WANTED: [string, string][] = [
-  ['strict-transport-security', 'max-age=31536000'],
-  ['x-content-type-options', 'nosniff'],
-  ['referrer-policy', 'strict-origin-when-cross-origin'],
+const WANTED: [name: string, value: string, plain: string][] = [
+  ['strict-transport-security', 'max-age=31536000', 'always use the protected address'],
+  ['x-content-type-options', 'nosniff', 'never run a file that is not code'],
+  ['referrer-policy', 'strict-origin-when-cross-origin', 'keep to itself which page a visitor came from'],
 ];
 
 export const missingHeaders: Rule = ({ main }) => {
@@ -86,7 +95,11 @@ export const missingHeaders: Rule = ({ main }) => {
   // Either header keeps other sites from putting this one in a frame.
   const policy = main.headers['content-security-policy'] ?? '';
   if (!/frame-ancestors/.test(policy) && !main.headers['x-frame-options'])
-    missing.push(['content-security-policy', "frame-ancestors 'self'"]);
+    missing.push([
+      'content-security-policy',
+      "frame-ancestors 'self'",
+      'never show your page inside another site',
+    ]);
   if (missing.length < 2) return [];
   return [
     finding({
@@ -96,18 +109,20 @@ export const missingHeaders: Rule = ({ main }) => {
       impact: 0.1 + 0.03 * missing.length,
       lens: 'leaks',
       title: `${missing.length} protections browsers offer are not switched on.`,
-      detail: `The page does not send ${names(
-        missing.map(([name]) => name),
+      detail: `The page could tell the browser to ${names(
+        missing.map(([, , plain]) => plain),
         4,
-      )}.`,
+      )}. It does not.`,
+      why: 'Nothing is leaking. These make some tricks harder, such as a fake page that hides yours underneath.',
       requests: [main.id],
       evidence: missing.map(([name]) => [main, `headers.${name}`, null]),
       fix: {
-        summary: 'Send these headers with every page.',
+        summary: 'Send a few extra lines with every page. Your host has a place for them.',
+        exact: 'Send these response headers with every page.',
         target: `response headers of ${main.host}`,
         code: missing.map(([name, value]) => `${name}: ${value}`).join('\n'),
       },
-      verify: 'Scan again. The page sends all of them.',
+      verify: 'Scan again. This finding is gone.',
     }),
   ];
 };
@@ -126,16 +141,18 @@ export const sourceMap: Rule = ({ facts, byId }) => {
       certainty: 'possible',
       impact: 0.12,
       lens: 'leaks',
-      title: `${count(files.length, 'file')} point${files.length === 1 ? 's' : ''} to your original source code.`,
-      detail: `Found in ${names(files.map(({ url }) => called(url)))}. If the map named there is on your server, anyone can read the code with its comments. Himay did not open it.`,
+      title: `${count(files.length, 'file')} point${files.length === 1 ? 's' : ''} to your original code.`,
+      detail: `Found in ${names(files.map(({ url }) => called(url)))}. If the original is on your server, anyone can read it with its comments. Himay did not open it.`,
+      why: 'It makes it easier to study your site for weak spots, and no visitor needs it.',
       requests: files.map(({ id }) => id),
       evidence: files.map((request) => [request, 'facts.kind', 'source-map']),
       fix: {
-        summary: 'Upload source maps to your error tracker and leave them out of what you publish.',
+        summary: 'Leave the original code out of what you publish.',
+        exact: 'Upload source maps to your error tracker and do not deploy the .map files.',
         target: first.url,
         code: '// vite.config.js\nexport default { build: { sourcemap: "hidden" } };',
       },
-      verify: 'Scan again. No file names a source map.',
+      verify: 'Scan again. No file points to the original code.',
     }),
   ];
 };
