@@ -57,7 +57,9 @@ The local simulator has no guardrails, so these need the real thing, once after 
 - A name of ours that leads to `127.0.0.1`, and one that leads to `169.254.169.254`, as a page and as a picture.
 - The computing limits hold on a page with 3,000 requests.
 
-`POST /api/check` with `content-type: application/json` answers most of this. It opens a fixed list of addresses in one of Cloudflare's browsers with every lock of our own left open, and says which of them answered. It costs one turn, and the answer is kept for an hour. On the local simulator several do answer, which shows that the check can fail.
+`POST /api/check` with `content-type: application/json` answers the middle two. It opens a fixed list of addresses in one of Cloudflare's browsers with every lock of our own left open, redirects from our own address included, and says for each whether it was `open` or `shut`. A 403 only counts as shut when Cloudflare's guardrails signed it (`cf-mitigated: guardrails`). A WebSocket does not show who sent the 403, so read those lines yourself: `1.1.1.1` without guardrails answers 301. It costs one turn, and the answer is kept for an hour or until the rules change. On the local simulator several are `open`, which shows that the check can fail.
+
+For the last one, scan `/check/heavy` on the live address: 3,000 pictures.
 
 ## Work on it
 
