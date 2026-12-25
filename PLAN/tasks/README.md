@@ -8,7 +8,7 @@ One rule for the whole round: every change must be something a person sees, unde
 | --------------- | --------------------------------------------------------------------------------------- | ------------------------------------- |
 | 12 First glance | Real yarn, a logo, light and dark, sharing that works                                   | done, `../archive/12-first-glance.md` |
 | 13 Plain words  | What it is, why it matters to you, what to do, in that order                            | done, `../archive/13-plain-words.md`  |
-| 14 Guard        | Himay inside the tools people build with, no install, and checks for what AI gets wrong | `14-guard.md`                         |
+| 14 Guard        | Himay inside the tools people build with, no install, and checks for what AI gets wrong | done, `../archive/14-guard.md`        |
 | 15 Flow         | From arriving to "fixed" without a dead end                                             | `15-flow.md`                          |
 
 ## What was wrong, seen on the live site at real size

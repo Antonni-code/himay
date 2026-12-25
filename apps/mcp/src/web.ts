@@ -67,7 +67,8 @@ export function carrying(get: typeof fetch, pause?: number): Client {
 /** One question of an agent over the web. `get` reaches the same API as the screens, with the same limits. */
 export async function serveMcp(request: Request, get: typeof fetch, pause?: number): Promise<Response> {
   // A page in a browser has no business here. This also stops one that pretends to be a Himay on this computer.
-  if (/^https?:/i.test(request.headers.get('origin') ?? '')) return refuse(403, 'Not from a web page.');
+  if (/^(?:https?:|null$)/i.test(request.headers.get('origin') ?? ''))
+    return refuse(403, 'Not from a web page.');
   // A person who opens the address wants to know what it is for.
   if (request.method === 'GET' && request.headers.get('accept')?.includes('text/html'))
     return new Response(null, { status: 302, headers: { location: '/connect' } });

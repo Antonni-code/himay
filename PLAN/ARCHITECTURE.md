@@ -106,7 +106,7 @@ A rule is `(recording) => Finding[]`: no network, clock or randomness, so the sa
 
 - **Confirmed**: the recording alone proves it. **Possible**: it depends on something we cannot see, such as intent or law.
 - **Impact** is 0 to 1 from a fixed table per rule and the measured size of the problem. The verdict is the top 3, at most 2 from one lens. Ties break by rule name.
-- There are 19 rules: `slow.ts` (blank screen, late main picture, frozen page), `weight.ts` (heavy picture, not compressed, not kept), `calls.ts` (outside weight, repeated request, duplicate file, broken request), `leaks.ts` (exposed key, personal data, token in address, tracker before choice, hidden service) and `doors.ts` (not encrypted, weak cookie, missing headers, source map). Each reports at most 5 findings.
+- There are 22 rules: `slow.ts` (blank screen, late main picture, frozen page), `weight.ts` (heavy picture, not compressed, not kept), `calls.ts` (outside weight, repeated request, duplicate file, broken request), `leaks.ts` (exposed key, personal data, token in address, tracker before choice, hidden service), `doors.ts` (not encrypted, weak cookie, missing headers, source map) and `workshop.ts` (the visitor's own computer, a version made for building, a database the page talks to directly). Each reports at most 5 findings.
 - Rules run in the worker after masking, so a finding cannot hold a value we promised not to keep.
 - Owners: site's own domain, then DNS alias, then `third-party-web`, else "unknown". Never a guess.
 
@@ -137,7 +137,11 @@ There are no public links to a report yet. Himay runs on the person's own machin
 
 ## Agents
 
-`himay scan <url> --json`, `himay compare <a> <b>`, `--fail-on` for checks. The MCP server offers `scan_url`, `get_findings` and `compare_scans`, returning the same JSON. `scan_url` reports progress and waits up to 45 seconds, then returns the id with "running", so slow scans do not time out. Text taken from a scanned page is marked as untrusted, because a page can try to talk to the agent reading its report, and loses its control and invisible characters. Both programs use one key per server, kept in `~/.config/himay/keys.json`.
+`himay scan <url> --json`, `himay compare <a> <b>`, `--fail-on` for checks. The MCP server offers `scan_url`, `get_findings`, `compare_scans` and `check_before_launch`, returning the same JSON. `scan_url` reports progress and waits up to 45 seconds, then returns the id with "running", so slow scans do not time out. Text taken from a scanned page is marked as untrusted, because a page can try to talk to the agent reading its report, and loses its control and invisible characters. Both programs use one key per server, kept in `~/.config/himay/keys.json`.
+
+**Before launch.** `launch()` in `packages/rules` says `stop` for confirmed findings that harm someone or break the page from the first minute (a readable key, personal data sent out, no encryption, calls to the maker's computer, a version made for building), `look` for other leaks and heavy problems or a page seen only in part, and otherwise `go`. It always says that one look at one page is no guarantee.
+
+**Over the web.** `/mcp` answers the same questions without an install (`apps/mcp/src/web.ts`). It has no session and no sign-in. Each scan gets a random key of its own, and the agent carries it in the id as `<scan>.<key>`. It asks the same API as the screens, so checks, limits and budget are the same, counted by the address that asks. It takes one question at a time by POST, 16 KB at most, and refuses anything sent from a web page, so no site can use a visitor's Himay. A person who opens it lands on `/connect`.
 
 ## Risks
 
