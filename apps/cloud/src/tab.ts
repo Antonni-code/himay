@@ -1,6 +1,6 @@
 import type { Message } from '../../worker/src/sessions.ts';
 import { type BrowserCookie, type Tab, userAgent, VIEWPORT } from '../../worker/src/tab.ts';
-import { createLine } from './cdp.ts';
+import { createLine, type Line } from './cdp.ts';
 import type { Ledger } from './gate.ts';
 import { GUARDRAILS, LOOK_AT, mayOpen } from './limits.ts';
 
@@ -9,10 +9,13 @@ const NO_SERVICE_WORKERS = `if (navigator.serviceWorker) navigator.serviceWorker
 const BROWSERS = 'https://browser.run/v1/devtools/browser';
 
 /**
- * A browser of Cloudflare's for one scan, closed again whatever happens: an open one eats the day's minutes. This
- * asks the way Cloudflare's own Puppeteer does, because the local simulator does not know `launch()` yet.
+ * Borrows a browser of Cloudflare's. Whoever uses it gives it back, and a failure does so too: an open one eats the
+ * day's minutes. This asks the way Cloudflare's own Puppeteer does, because the local simulator does not know `launch()` yet.
  */
-export async function openCloudTab(browsers: BrowserRun, leadsOut: Ledger['leadsOut']): Promise<Tab> {
+export async function withBrowser<T>(
+  browsers: BrowserRun,
+  use: (line: Line, giveBack: () => Promise<void>) => Promise<T>,
+): Promise<T> {
   const answer = await browsers.fetch(`${BROWSERS}?keep_alive=10000`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -31,15 +34,18 @@ export async function openCloudTab(browsers: BrowserRun, leadsOut: Ledger['leads
     });
     if (!webSocket) throw new Error('no line to the browser');
     webSocket.accept();
-    return await prepare(createLine(webSocket), giveBack, leadsOut);
+    return await use(createLine(webSocket), giveBack);
   } catch (error) {
     await giveBack();
     throw error;
   }
 }
 
+export const openCloudTab = (browsers: BrowserRun, leadsOut: Ledger['leadsOut']): Promise<Tab> =>
+  withBrowser(browsers, (line, giveBack) => prepare(line, giveBack, leadsOut));
+
 async function prepare(
-  line: ReturnType<typeof createLine>,
+  line: Line,
   giveBack: () => Promise<void>,
   leadsOut: Ledger['leadsOut'],
 ): Promise<Tab> {

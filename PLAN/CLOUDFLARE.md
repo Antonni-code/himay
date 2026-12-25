@@ -57,6 +57,8 @@ The local simulator has no guardrails, so these need the real thing, once after 
 - A name of ours that leads to `127.0.0.1`, and one that leads to `169.254.169.254`, as a page and as a picture.
 - The computing limits hold on a page with 3,000 requests.
 
+`POST /api/check` with `content-type: application/json` answers most of this. It opens a fixed list of addresses in one of Cloudflare's browsers with every lock of our own left open, and says which of them answered. It costs one turn, and the answer is kept for an hour. On the local simulator several do answer, which shows that the check can fail.
+
 ## Work on it
 
 `pnpm --filter @himay/cloud dev` runs everything on your computer with a Chromium that Cloudflare's tools download. The demo shop needs its names: point `HIMAY_NAMES` at a DNS-over-HTTPS (JSON) server that knows them. `HIMAY_NAMES` is baked in when building, so never set it for a deploy.
