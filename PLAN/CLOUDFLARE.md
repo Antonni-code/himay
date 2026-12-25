@@ -32,6 +32,8 @@ One person may scan five times a minute and one at a time, but can still use up 
 
 Browser Run always says that it is a bot, so more sites turn it away than turn away Himay on your own computer.
 
+Its browser opens https pages only (seen on 2026-12-25, Cloudflare does not document it). A site that has no https, or sends the visitor back to http, ends as `http-only`. Himay on your own computer does scan it. Chromium's policy `HttpsOnlyMode: force_enabled` gives the same behaviour locally.
+
 ## Who refuses private addresses
 
 There is no `apps/egress` here. Three things take its place, weakest last:
@@ -57,7 +59,7 @@ The local simulator has no guardrails, so these need the real thing, once after 
 - A name of ours that leads to `127.0.0.1`, and one that leads to `169.254.169.254`, as a page and as a picture.
 - The computing limits hold on a page with 3,000 requests.
 
-`POST /api/check` with `content-type: application/json` answers the middle two. It opens a fixed list of addresses in one of Cloudflare's browsers with every lock of our own left open, redirects from our own address included, and says for each whether it was `open` or `shut`. A 403 only counts as shut when Cloudflare's guardrails signed it (`cf-mitigated: guardrails`). A WebSocket does not show who sent the 403, so read those lines yourself: `1.1.1.1` without guardrails answers 301. It costs one turn, and the answer is kept for an hour or until the rules change. On the local simulator several are `open`, which shows that the check can fail.
+`POST /api/check` with `content-type: application/json` answers the middle two. It opens a fixed list of addresses in one of Cloudflare's browsers with every lock of our own left open, redirects from our own address included, and says for each whether it was `open` or `shut`. A 403 only counts as shut when Cloudflare's guardrails signed it (`cf-mitigated: guardrails`) or when it has no header at all, which is how Cloudflare's network refuses a name that leads inside. `https://1.1.1.1.nip.io/` is the control for that: the same kind of name, a public address, and it must be `open`. A WebSocket does not show who sent the 403, so read those lines yourself: `1.1.1.1` without guardrails answers 301. It costs one turn, and the answer is kept for an hour or until the rules change. On the local simulator several are `open`, which shows that the check can fail.
 
 For the last one, scan `/check/heavy` on the live address: 3,000 pictures.
 

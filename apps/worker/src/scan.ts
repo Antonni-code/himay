@@ -111,6 +111,10 @@ function whyFailed(
   if (contact?.refused) return contact.refused === 'not-found' ? 'not-found' : 'refused-address';
   if (/^ERR_(?:CERT|SSL)/.test(navigation ?? '') || /ERR_(?:CERT|SSL)/.test(main.failure ?? ''))
     return 'bad-certificate';
+  // Cloudflare's browser turns a redirect to its own machine away before anything of ours sees it.
+  if (main.failure?.includes('BLOCKED_BY_ADMINISTRATOR')) return 'refused-address';
+  // The browser's own warning for plain http. What we refuse ourselves carries another name.
+  if (main.failure === 'other') return 'http-only';
   if (main.status === null || (contact && !contact.answered)) return 'no-answer';
   if ([401, 403, 407, 429, 503].includes(main.status)) return 'blocked-by-site';
   if (main.status >= 400) return 'error-page';

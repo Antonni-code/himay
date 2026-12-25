@@ -11,6 +11,7 @@ export const FailureReason = z.enum([
   'refused-address',
   'no-answer',
   'bad-certificate',
+  'http-only',
   'blocked-by-site',
   'error-page',
   'not-a-page',
