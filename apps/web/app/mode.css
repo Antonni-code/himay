@@ -1,0 +1,53 @@
+/* Light and dark. One disc: a bite makes it a moon, rays make it a sun. */
+.mode {
+  position: fixed;
+  z-index: 3;
+  top: var(--gap);
+  right: var(--gap);
+  display: grid;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  place-items: center;
+}
+.mode svg {
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+}
+.disc {
+  fill: currentColor;
+  transform-origin: 50% 50%;
+}
+.rays {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  transform-origin: 50% 50%;
+}
+.mode[data-look="light"] .disc {
+  transform: scale(0.62);
+}
+.mode[data-look="light"] .bite {
+  transform: translate(9px, -9px);
+}
+.mode:not([data-look="light"]) .rays {
+  transform: scale(0.4) rotate(-40deg);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .disc,
+  .bite,
+  .rays,
+  .mode svg {
+    transition:
+      transform 420ms var(--flow),
+      opacity 160ms ease;
+  }
+}
+/* The new light is laid over the old one, and only its edge moves. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}

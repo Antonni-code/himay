@@ -99,6 +99,7 @@ export function Stage(props: Props) {
     settle();
     observer.observe(element);
     dark.addEventListener('change', paint);
+    addEventListener('look', paint);
     calm.addEventListener('change', settle);
     document.addEventListener('visibilitychange', made.wake);
     void document.fonts.ready.then(paint);
@@ -109,6 +110,7 @@ export function Stage(props: Props) {
       clear.removeEventListener('change', thicken);
       removeEventListener('pointermove', follow);
       dark.removeEventListener('change', paint);
+      removeEventListener('look', paint);
       calm.removeEventListener('change', settle);
       document.removeEventListener('visibilitychange', made.wake);
       made.stop();

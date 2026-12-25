@@ -5,6 +5,8 @@ import { hotOf, markOf, ownersOf } from './choice.ts';
 import { Details } from './details.tsx';
 import { Lenses } from './lenses.tsx';
 import { List } from './list.tsx';
+import { Mark } from './mark.tsx';
+import { Mode } from './mode.tsx';
 import { Panel } from './panel.tsx';
 import { Problem } from './problem.tsx';
 import { Share } from './share.tsx';
@@ -88,9 +90,11 @@ export function Scanner() {
     >
       <header>
         <button type="button" className="logo" onClick={clear} aria-label="Himay, start again">
-          himay
+          <Mark />
+          <span translate="no">himay</span>
         </button>
       </header>
+      <Mode />
       <form ref={form} onSubmit={submit}>
         <div className="field" data-glass="field">
           <input

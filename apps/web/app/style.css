@@ -37,6 +37,17 @@
     1
   );
 }
+/* What someone chose wins over what the device says. */
+:root[data-look="light"] {
+  color-scheme: light;
+}
+:root[data-look="dark"] {
+  color-scheme: dark;
+}
+.mark {
+  width: 28px;
+  height: 30px;
+}
 * {
   box-sizing: border-box;
   min-width: 0;
@@ -73,6 +84,20 @@ button {
 button:disabled {
   color: var(--mute);
   cursor: default;
+}
+@media (hover: hover) {
+  .act:hover,
+  .links button:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .main:hover,
+  .go:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  .mode:hover svg {
+    transform: scale(1.12);
+  }
 }
 button:active:not(:disabled) {
   transform: scale(0.97);
@@ -124,6 +149,9 @@ header {
   height: 52px;
 }
 .logo {
+  display: flex;
+  gap: 8px;
+  align-items: center;
   margin-left: -10px;
   padding: 0 10px;
   font-size: 23px;
@@ -135,10 +163,10 @@ form {
   position: fixed;
   z-index: 3;
   top: var(--gap);
-  left: 142px;
+  left: 176px;
   display: flex;
   gap: 8px;
-  width: min(560px, calc(100vw - 510px));
+  width: min(560px, calc(100vw - 598px));
   height: 52px;
 }
 .field {
