@@ -796,6 +796,10 @@
           "detail": {
             "type": "string"
           },
+          "why": {
+            "default": "",
+            "type": "string"
+          },
           "requests": {
             "minItems": 1,
             "type": "array",
@@ -839,6 +843,10 @@
               "summary": {
                 "type": "string"
               },
+              "exact": {
+                "default": "",
+                "type": "string"
+              },
               "target": {
                 "type": "string"
               },
@@ -851,6 +859,7 @@
             },
             "required": [
               "summary",
+              "exact",
               "target",
               "code"
             ],
@@ -868,6 +877,7 @@
           "lens",
           "title",
           "detail",
+          "why",
           "requests",
           "evidence",
           "fix",

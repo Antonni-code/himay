@@ -17,7 +17,7 @@ export const blankScreen: Rule = ({ requests, vitals, arrived, byId }) => {
   const script = held.find(({ type }) => type === 'Script');
   const link = nested.map((sheet) => `<link rel="stylesheet" href="${src(sheet)}">`);
   const chain = nested.length
-    ? ` ${names(nested.map(src))} ${nested.length === 1 ? 'is' : 'are'} imported from inside another stylesheet, so they load one after the other.`
+    ? ` ${names(nested.map(src))} ${nested.length === 1 ? 'is' : 'are'} only mentioned inside another file, so they load one after the other.`
     : '';
   return [
     finding({
@@ -27,16 +27,22 @@ export const blankScreen: Rule = ({ requests, vitals, arrived, byId }) => {
       impact: 0.3 + 0.6 * clamp((done - arrived) / 3000),
       lens: 'slow',
       title: `Nothing shows on screen for ${time(paint)}.`,
-      detail: `The page itself is there after ${time(arrived)}. Then the browser waits for ${count(held.length, 'file')} before it draws anything: ${names(held.map(src))}.${chain}`,
+      detail: `The page itself is there after ${time(arrived)}. Then the browser has to wait for ${count(held.length, 'file')} before it may show anything: ${names(held.map(src))}.${chain}`,
+      why: 'Visitors look at an empty screen, and some leave before they have seen anything.',
       requests: held.map(({ id }) => id),
       evidence: held.map((request) => [request, 'timing.end', request.timing.end]),
       fix: {
-        summary: [
-          script && 'Let scripts load beside the page with defer.',
-          nested.length > 0 && 'Link imported stylesheets from the page, so they load at the same time.',
+        summary: script
+          ? 'Let the page show itself first, and load its code beside it.'
+          : nested.length
+            ? 'Load the design files at the same time instead of one after the other.'
+            : 'Give the page the few design rules its first screen needs, and load the rest after it.',
+        exact: [
+          script && 'Load scripts with defer.',
+          nested.length > 0 && 'Replace @import with one <link> per stylesheet, so they load in parallel.',
           !script &&
             !nested.length &&
-            'Put the few styles the first screen needs in the page, and load the rest after it.',
+            'Inline the critical CSS and load the rest without blocking the first paint.',
         ]
           .filter(Boolean)
           .join(' '),
@@ -45,7 +51,7 @@ export const blankScreen: Rule = ({ requests, vitals, arrived, byId }) => {
           [script && `<script src="${src(script)}" defer></script>`, ...link].filter(Boolean).join('\n') ||
           null,
       },
-      verify: 'Scan again. Fewer files hold back the first paint, and it comes sooner.',
+      verify: 'Scan again. Fewer files hold the page back, and something shows sooner.',
     }),
   ];
 };
@@ -62,13 +68,13 @@ export const lateMainPicture: Rule = ({ vitals, byId, pictures, arrived }) => {
   const name = src(request);
   const shown = lcp - (end ?? lcp);
   const why = use?.lazy
-    ? 'It is marked to load lazily, which tells the browser it can wait.'
+    ? 'It is marked as something that can wait.'
     : late > 400
       ? `The browser only learns about it ${time(late)} after the page arrived.`
       : wait > 400 && use?.priority !== 'high'
-        ? `The browser asked for it at ${time(asked)}, then it waited ${time(wait)} for its first byte.`
+        ? `The browser asked for it at ${time(asked)}, then waited ${time(wait)} for an answer.`
         : shown > 700
-          ? `It had arrived at ${time(end ?? 0)}. Something else kept it off the screen for ${time(shown)} more, most often a script or an animation.`
+          ? `It had arrived at ${time(end ?? 0)}. Something else kept it off the screen for ${time(shown)} more, most often code or an animation.`
           : null;
   if (!why) return [];
   const preload = `<link rel="preload" as="image" href="${name}" fetchpriority="high">`;
@@ -82,6 +88,7 @@ export const lateMainPicture: Rule = ({ vitals, byId, pictures, arrived }) => {
       lens: 'slow',
       title: `The main picture takes ${time(lcp)} to appear.`,
       detail: `${called(request.url)} is the largest thing on the first screen. ${why}`,
+      why: 'It is usually what people came to see. Until it is there, the page feels unfinished.',
       requests: [request.id],
       evidence: [
         [request, 'vitals.lcp', lcp],
@@ -91,16 +98,23 @@ export const lateMainPicture: Rule = ({ vitals, byId, pictures, arrived }) => {
       ],
       fix: {
         summary: use?.lazy
-          ? 'Remove loading="lazy" from this one picture and give it high priority.'
+          ? 'Tell the browser that this one picture may not wait.'
           : late > 400
-            ? 'Name the picture in the head of the page, so the browser finds it at once.'
+            ? 'Name the picture at the very start of the page, so the browser finds it at once.'
             : wait > 400
               ? 'Tell the browser that this picture comes first.'
-              : 'Put the picture in the page itself, visible from the start, so it does not wait for a script.',
+              : 'Put the picture in the page itself, visible from the start.',
+        exact: use?.lazy
+          ? 'Remove loading="lazy" from this image and set fetchpriority="high".'
+          : late > 400
+            ? 'Preload the image in the <head>.'
+            : wait > 400
+              ? 'Set fetchpriority="high" on this image.'
+              : 'Render the image in the HTML, not from a script, and do not fade it in.',
         target: `img[src*="${name}"]`,
         code: !use?.lazy && late > 400 ? preload : image,
       },
-      verify: 'Scan again. The largest thing on screen appears sooner.',
+      verify: 'Scan again. The main picture appears sooner.',
     }),
   ];
 };
@@ -120,19 +134,22 @@ export const frozenPage: Rule = ({ vitals, requests, main }) => {
       certainty: 'possible',
       impact: 0.25 + 0.5 * clamp(tbt / 2500),
       lens: 'slow',
-      title: `Scripts keep the page from responding for ${time(tbt)}.`,
-      detail: `While they run, taps and scrolling wait. The largest scripts here are ${names(scripts.map(src)) || 'inside the page'}; which of them did it is not recorded.`,
+      title: `The page cannot react to taps for ${time(tbt)} while it loads.`,
+      detail: `It is busy running code, so taps and scrolling wait. The largest code files are ${names(scripts.map(src)) || 'inside the page'}; which of them did it is not recorded.`,
+      why: 'People tap, nothing happens, and they tap again. It feels broken, most of all on cheaper phones.',
       requests: [main.id, ...scripts.map(({ id }) => id)],
       evidence: [
         [main, 'vitals.tbt', tbt],
         ...scripts.map((script): [Request, string, number] => [script, 'decodedBytes', script.decodedBytes]),
       ],
       fix: {
-        summary: 'Load what the first screen does not need later, and split long work into pieces.',
+        summary: 'Load the code the first screen does not need later, and do long work in small steps.',
+        exact:
+          'Defer or lazily import scripts the first screen does not need, and split tasks longer than 50 ms.',
         target: scripts[0] ? `script[src*="${src(scripts[0])}"]` : 'script',
         code: 'for (const item of items) {\n  render(item);\n  await scheduler.yield();\n}',
       },
-      verify: `Scan again. The blocked time is under 300 ms. It was ${time(tbt)}.`,
+      verify: `Scan again. The page is held up for less than 300 ms. It was ${time(tbt)}.`,
     }),
   ];
 };

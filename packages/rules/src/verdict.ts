@@ -9,3 +9,8 @@ export function verdict(findings: Finding[]): Finding[] {
   }
   return top;
 }
+
+/** Findings where something private really is in the wrong hands. Only these are red. */
+const LEAKS = new Set(['exposed-key', 'personal-data', 'not-encrypted']);
+export const isLeak = ({ rule, certainty }: Pick<Finding, 'rule' | 'certainty'>): boolean =>
+  certainty === 'confirmed' && LEAKS.has(rule);

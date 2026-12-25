@@ -20,15 +20,18 @@ export const outsideWeight: Rule = ({ outside, total }) => {
       impact: 0.2 + 0.5 * share + 0.1 * clamp(all / 3e6),
       lens: 'calls',
       title: `Outside services bring ${Math.round(share * 100)}% of the page's weight.`,
-      detail: `${count(guests.length, 'request')} to ${count(owners.length, 'service')} carry ${size(all)} of ${size(total)}. The heaviest: ${heaviest.join(', ')}.`,
+      detail: `${count(guests.length, 'file')} from ${count(owners.length, 'service')} weigh ${size(all)} of ${size(total)}. The heaviest: ${heaviest.join(', ')}.`,
+      why: 'Visitors wait for things you did not make and cannot speed up. When one of them has a bad day, so has your page.',
       requests: files.map(({ id }) => id),
       evidence: files.map((request) => [request, 'bytes', request.bytes]),
       fix: {
         summary: 'Load each one when someone uses it, and remove what nobody uses.',
+        exact:
+          'Load each third-party script on first use instead of on page load, and delete the unused ones.',
         target: owners[0]?.[0] ?? '',
         code: 'const load = (src) =>\n  document.head.append(Object.assign(document.createElement("script"), { src, async: true }));\nchatButton.addEventListener("click", () => load(CHAT_URL), { once: true });',
       },
-      verify: 'Scan again. Hosts that are only needed on demand are gone from the first load.',
+      verify: 'Scan again. Services that are only needed on demand no longer load with the page.',
     }),
   ];
 };
@@ -61,10 +64,12 @@ export const repeatedRequest: Rule = ({ requests }) =>
         lens: 'calls',
         title: `${called(first.url)} is asked for ${list.length} times.`,
         detail: `Every ask is a new trip to ${first.host}. ${sure ? 'The address is the same each time.' : 'The address has the same shape each time; Himay does not keep the values in it.'}`,
+        why: 'The page waits again for an answer it already had, and your server does the same work twice.',
         requests: list.map(({ id }) => id),
         evidence: list.map((request) => [request, 'timing.asked', request.timing.asked]),
         fix: {
           summary: 'Ask once and share the answer between the parts of the page that need it.',
+          exact: 'Keep the promise of the first fetch and hand it to every caller.',
           target: first.url,
           code: 'let asked;\nexport const getItems = () => (asked ??= fetch(url).then((answer) => answer.json()));',
         },
@@ -96,9 +101,16 @@ export const duplicateFile: Rule = ({ requests }) =>
         lens: 'calls',
         title: `${list.length} files look like copies of one.`,
         detail: `${names(list.map(({ url }) => called(url)))} have the same type and exactly the same size, ${size(first.decodedBytes)}.`,
+        why: 'Visitors download the same thing more than once, and it is easy to change one copy and forget the other.',
         requests: list.map(({ id }) => id),
         evidence: list.map((request) => [request, 'decodedBytes', request.decodedBytes]),
-        fix: { summary: 'Keep one file and point every use at it.', target: first.url, code: null },
+        fix: {
+          summary: 'Keep one file and use it everywhere.',
+          exact:
+            'Point every reference at one URL, and check the bundler for a package that is included twice.',
+          target: first.url,
+          code: null,
+        },
         verify: 'Scan again. Only one file of this type and size is loaded.',
       });
     });
@@ -118,15 +130,17 @@ export const brokenRequest: Rule = ({ requests, main }) => {
       impact: 0.25 + 0.3 * clamp(broken.length / 10),
       lens: 'calls',
       title: `${count(broken.length, 'file')} the page asks for ${broken.length === 1 ? 'is' : 'are'} missing or broken.`,
-      detail: `${names(broken.map(({ url, status }) => `${called(url)} (${status})`))}. The first was asked for at ${time(first.timing.asked)}.`,
+      detail: `${names(broken.map(({ url }) => called(url)))} did not arrive. The first was asked for after ${time(first.timing.asked)}.`,
+      why: 'Something on the page may not show or not work, and nobody tells the visitor.',
       requests: broken.map(({ id }) => id),
       evidence: broken.map((request) => [request, 'status', request.status]),
       fix: {
-        summary: 'Correct the address, or remove the line that asks for it.',
+        summary: 'Correct the address, or remove the place that asks for it.',
+        exact: `Fix or delete the reference. The server answered ${names(broken.map(({ status }) => `${status}`))}.`,
         target: first.url,
         code: null,
       },
-      verify: 'Scan again. No request answers with 404 or a server error.',
+      verify: 'Scan again. Everything the page asks for arrives.',
     }),
   ];
 };

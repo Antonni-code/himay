@@ -90,7 +90,7 @@ it('ends with the findings, inside the edges, and clear of what apps lay over a 
     made.end();
     const words = said.map(({ text }) => text).join(' ');
     for (const { text } of story.findings) expect(words).toContain(text);
-    expect(words).toContain('30 requests · 1.5 MB · 3 outside services');
+    expect(words).toContain('30 things loaded · 1.5 MB · 3 outside services');
     const { h, foot, top } = SHAPES[shape];
     for (const { y } of said) {
       expect(y).toBeGreaterThanOrEqual(top);
