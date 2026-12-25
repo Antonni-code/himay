@@ -2,6 +2,8 @@ import { kindOf } from './mask.ts';
 import { findKeys } from './secrets.ts';
 
 const PRIVATE = new Set(['email', 'phone', 'token', 'hash', 'id']);
+/** Shorter values would also be found inside ordinary words. */
+const LEAST = 6;
 
 /**
  * The second lock. Masking decides place by place; this remembers the raw values that must not appear and removes
@@ -9,8 +11,20 @@ const PRIVATE = new Set(['email', 'phone', 'token', 'hash', 'id']);
  */
 export function createScrubber() {
   const values = new Set<string>();
+  /** By their first letters, longest first. One walk over the text finds them all, however many a page makes up. */
+  const byStart = new Map<string, string[]>();
   const add = (found: string[]) => {
-    for (const value of found) if (value.length >= 6 && values.size < 5000) values.add(value);
+    for (const value of found) {
+      if (value.length < LEAST || values.size >= 5000 || values.has(value)) continue;
+      values.add(value);
+      const written = JSON.stringify(value).slice(1, -1);
+      const start = written.slice(0, LEAST);
+      const alike = [...(byStart.get(start) ?? []), written];
+      byStart.set(
+        start,
+        alike.sort((a, b) => b.length - a.length),
+      );
+    }
   };
   return {
     add,
@@ -20,12 +34,17 @@ export function createScrubber() {
       add(params.slice(0, 200).filter((value) => value.length <= 2000 && PRIVATE.has(kindOf(value))));
     },
     scrub<T>(value: T): T {
-      let text = JSON.stringify(value);
-      for (const secret of values) {
-        const written = JSON.stringify(secret).slice(1, -1);
-        if (text.includes(written)) text = text.replaceAll(written, '{masked}');
+      const text = JSON.stringify(value);
+      let kept = '';
+      let from = 0;
+      for (let at = 0; at + LEAST <= text.length; at++) {
+        const found = byStart.get(text.slice(at, at + LEAST))?.find((one) => text.startsWith(one, at));
+        if (!found) continue;
+        kept += `${text.slice(from, at)}{masked}`;
+        from = at + found.length;
+        at = from - 1;
       }
-      return JSON.parse(text) as T;
+      return JSON.parse(kept + text.slice(from)) as T;
     },
   };
 }

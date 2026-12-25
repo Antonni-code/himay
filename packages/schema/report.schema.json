@@ -39,6 +39,7 @@
           "time",
           "bytes",
           "requests",
+          "report-size",
           "browser-lost"
         ]
       }

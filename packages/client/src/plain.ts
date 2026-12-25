@@ -3,7 +3,7 @@
  * direction-changing characters could hide words from a person that an agent still reads.
  */
 export const plain = (text: string): string =>
-  text.replace(/[\p{Cc}\p{Cf}]/gu, (one) => (one === '\n' ? one : ''));
+  text.replace(/[\p{Cc}\p{Cf}\p{DI}]/gu, (one) => (one === '\n' ? one : ''));
 
 /** The same for every piece of text inside a value. */
 export function clean<T>(value: T): T {
@@ -15,7 +15,7 @@ export function clean<T>(value: T): T {
 
 /** JSON that says exactly the same and is safe to print: such characters are written as escapes. */
 export const jsonForScreens = (value: unknown): string =>
-  JSON.stringify(value, null, 2).replace(/[\p{Cc}\p{Cf}]/gu, (one) =>
+  JSON.stringify(value, null, 2).replace(/[\p{Cc}\p{Cf}\p{DI}]/gu, (one) =>
     one === '\n'
       ? one
       : Array.from({ length: one.length }, (_, at) => one.charCodeAt(at))
