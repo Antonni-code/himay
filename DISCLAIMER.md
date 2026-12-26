@@ -31,6 +31,8 @@ The online Himay is a free extra. It may be slow, full, changed or switched off 
 - The report of a scan, for 30 days, then it is deleted. The online Himay keeps very long reports for 3 days only. Only the browser that asked for it, or whoever holds its key, can open it.
 - Values that look private are masked before the report is stored. Masking works by patterns and can miss something, so don't scan an address that holds a password or a private link.
 - Your internet address only as a scrambled code, to share the free scans fairly. The key to that code changes every day.
+- One cookie with a random key, so that only your browser can open your reports. It lasts 30 days after your last scan.
+- The online Himay counts how many scans gave a report and how many browsers started one. It keeps only the two totals and the day it began, not who you are or what you scanned. A browser that already has the cookie is not counted again. Someone with two devices counts twice.
 - The online Himay runs on Cloudflare, which handles every visit under [its own privacy policy](https://www.cloudflare.com/privacypolicy/).
 
 ## Names

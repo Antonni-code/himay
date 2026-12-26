@@ -6,6 +6,7 @@ import { homeOf, readerOf } from '../../web/api/who.ts';
 import { ONWARD } from './check.ts';
 import { isName } from './limits.ts';
 import { CHECK } from './scan.ts';
+import { isNew } from './total.ts';
 
 const HEADERS = {
   'cache-control': 'private, no-store',
@@ -49,12 +50,14 @@ async function start(request: Request, ip: string): Promise<Response> {
   if ('problem' in checked) return json(422, { error: checked.problem });
   const { url } = checked;
   if (!isName(url.hostname)) return json(422, { error: 'names-only' });
-  const reader = readerIn(request) ?? newKey();
+  const known = readerIn(request);
+  const reader = known ?? newKey();
   const id = newKey();
   const turn = await exports.Door.getByName('door').enter({
     id,
     ip,
     target: getDomain(url.hostname, { allowPrivateDomains: true }) ?? url.hostname,
+    first: isNew(request.headers, known),
   });
   if ('refused' in turn) return json(429, { error: turn.refused }, { 'retry-after': '60' });
   await exports.Scan.getByName(id).begin({
@@ -110,6 +113,8 @@ export async function api(request: Request, ip: string): Promise<Response> {
       return json(415, { error: 'json-only' });
     return work(request, ip);
   }
+  if (pathname === '/api/count' && request.method === 'GET')
+    return json(200, await exports.Door.getByName('door').total(), { 'cache-control': 'public, max-age=60' });
   const onward = ONWARD[pathname];
   // Only for the self-check while it runs. Left open, others could use this address to send a server of someone else inside.
   if (onward && (await exports.Scan.getByName(CHECK).expects(search.slice(1))))

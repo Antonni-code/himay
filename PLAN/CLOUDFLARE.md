@@ -33,6 +33,8 @@ One person may scan five times a minute, one at a time, and use 200 seconds of b
 
 Reports are kept for 30 days, the few that are longer than a million letters for 3. The free plan's 5 GB and 100,000 requests a day count for a whole Cloudflare account, so Himay is best alone in one. Nothing costs money: at a limit it stops.
 
+`Door` also keeps two totals and the day they began: scans that gave a report, and browsers that started one. `GET /api/count` answers them, the first screen shows them. A browser without our cookie is new. Agents and the command line count as scans only. Nothing else is kept, so nobody can be found in it.
+
 Cloudflare's log of every request is off, because it would hold visitors' addresses. What Himay writes to the log itself names nobody.
 
 Browser Run always says that it is a bot, so more sites turn it away than turn away Himay on your own computer.

@@ -4,6 +4,7 @@ import { judge } from '../src/check.ts';
 import { createLedger } from '../src/gate.ts';
 import { DAY_S, isName, LEAST_S, LOOK_AT, mayOpen, SCAN_S, SHARE_S } from '../src/limits.ts';
 import { lookUp } from '../src/names.ts';
+import { isNew } from '../src/total.ts';
 import { type Book, leave, takeTurn, today } from '../src/turns.ts';
 
 const NOW = Date.parse('2026-12-24T12:00:00Z');
@@ -113,6 +114,13 @@ it('takes a book from before there were shares', () => {
   const { used: _, ...old } = fresh();
   const book = today(old as Book, NOW, 'salt');
   expect(takeTurn(book, visit('a'), NOW)).toEqual({ starts: NOW });
+});
+
+it('counts a browser once, and agents and the command line never as people', () => {
+  const browser = new Headers({ 'sec-fetch-site': 'same-origin' });
+  expect(isNew(browser, null)).toBe(true);
+  expect(isNew(browser, 'the key to its reports')).toBe(false);
+  expect(isNew(new Headers(), null)).toBe(false);
 });
 
 const answer = (...list: [number, string][]) =>

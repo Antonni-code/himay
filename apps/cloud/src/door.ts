@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { none, type Total } from './total.ts';
 import { type Book, leave, type Refusal, takeTurn, today } from './turns.ts';
 
 /** One for all visitors: it hands out the day's browser minutes and keeps the turns. */
@@ -7,6 +8,7 @@ export class Door extends DurableObject<Env> {
     id: string;
     ip: string;
     target: string;
+    first?: boolean;
   }): Promise<{ starts: number } | { refused: Refusal }> {
     // Hashing waits, so the book is opened again after it: nothing may come between reading and writing.
     const { salt } = this.#keep(this.#book());
@@ -15,13 +17,25 @@ export class Door extends DurableObject<Env> {
     const book = this.#book();
     const turn = takeTurn(book, { id, who, line, target }, Date.now());
     this.#keep(book);
+    if (visit.first && 'starts' in turn) this.#count('people');
     return turn;
   }
 
-  leave(id: string, seconds: number): void {
+  /** `worked`: it ended with a report, so it counts as a scan. */
+  leave(id: string, seconds: number, worked = false): void {
     const book = this.#book();
     leave(book, id, seconds);
     this.#keep(book);
+    if (worked) this.#count('scans');
+  }
+
+  total(): Total {
+    return this.ctx.storage.kv.get<Total>('total') ?? none(Date.now());
+  }
+
+  #count(what: 'people' | 'scans'): void {
+    const total = this.total();
+    this.ctx.storage.kv.put('total', { ...total, [what]: total[what] + 1 });
   }
 
   #book(): Book {

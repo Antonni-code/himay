@@ -52,6 +52,8 @@ export function createApi(db: Db, watch: Watch) {
           ? await start(request, response)
           : json(response, 405, { error: 'post-only' });
       }
+      // Only the online Himay counts how much it is used. This one is yours.
+      if (pathname === '/api/count') return void response.writeHead(204).end();
       const [, id, events] = /^\/api\/scans\/([\w-]{22})(\/events)?$/.exec(pathname) ?? [];
       const reader = readerOf(request);
       const scan = id && reader && request.method === 'GET' ? await readScan(db, id, reader) : null;
