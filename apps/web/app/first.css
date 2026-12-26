@@ -97,3 +97,13 @@
   color: inherit;
   text-underline-offset: 3px;
 }
+/* It arrives late and hangs below the rest, so nothing moves when it does. */
+.used {
+  position: absolute;
+  top: calc(100% - 8px);
+  left: 0;
+  color: var(--mute);
+  pointer-events: none;
+  white-space: nowrap;
+  animation: arrive 260ms var(--out) backwards;
+}

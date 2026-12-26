@@ -5,6 +5,7 @@ import { More } from './more.tsx';
 import { LensNote, Result } from './result.tsx';
 import { EXAMPLE, reportAt } from './shelf.ts';
 import type { Scan } from './use-scan.ts';
+import { Used } from './used.tsx';
 import { FAILURES, LIMITS, PROBLEMS, RULES } from './words.ts';
 
 type Props = {
@@ -57,6 +58,7 @@ export const Panel = memo(function Panel(props: Props) {
           Scan only sites you may scan. <a href={RULES}>Terms</a>
         </p>
       )}
+      {phase === 'empty' && <Used />}
       {report?.id === EXAMPLE && (
         <p className="example">
           This is a recording of our own demo shop, with mistakes planted on purpose.

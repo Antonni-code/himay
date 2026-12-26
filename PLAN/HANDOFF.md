@@ -2,7 +2,7 @@
 
 - Active task: none. The first release is v0.1.0 (2026-12-25), see Releases on GitHub. Ideas for a next round: the end of `PLAN/archive/15-flow.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
 - Branch: `main`. Every merge to `main` goes online. Its commit ids changed on 2026-12-25, so never merge an older branch into it
-- Verification (2026-12-25): `pnpm check` 243 tests, `pnpm e2e` 29 of 29, drawing 300 requests p99 3.6 ms (flat drawing, no graphics card), `pnpm attack` all held, with a new hostile page
+- Verification (2026-12-25): `pnpm check` 244 tests, `pnpm e2e` 30 of 30, drawing 300 requests p99 3.6 ms (flat drawing, no graphics card), `pnpm attack` all held, with a new hostile page
 - Broken / mocked / uncommitted: nothing
 - Next step: the owner's choice
 - Read first: `PLAN/CONTEXT.md`, `PLAN/CLOUDFLARE.md`, then the critique below

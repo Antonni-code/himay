@@ -48,6 +48,30 @@ test('the code is one press away from the first screen, also on a phone', async 
   }
 });
 
+test('how much Himay is used is said without moving anything, and only where it is counted', async ({
+  page,
+}) => {
+  const [title, used] = [page.getByRole('heading', { level: 1 }), page.locator('.used')];
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  await expect(used).toHaveCount(0);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.unroute('/api/count');
+    await page.reload();
+    const before = await title.boundingBox();
+    await page.route('/api/count', (route) =>
+      route.fulfill({ json: { since: '2026-12-26', people: 12034, scans: 51200 } }),
+    );
+    await page.reload();
+    await expect(used).toHaveText('12,034 people, 51,200 scans since 26 Dec 2026');
+    expect(await title.boundingBox()).toEqual(before);
+    const [box, field] = [await used.boundingBox(), await page.locator('form').boundingBox()];
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(field?.y ?? 0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+  }
+});
+
 test('what you may scan is said before the first scan, and makes room for a result', async ({ page }) => {
   for (const path of ['/', '/connect']) {
     await page.goto(path);

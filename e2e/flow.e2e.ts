@@ -14,7 +14,7 @@ test('someone without an address opens the example, and it costs no scan', async
   await expect(page.getByRole('button', { name: 'Scan again' })).toBeHidden();
   await page.reload();
   await expect(status(page)).toContainText('It loaded 41 things');
-  expect(asked.filter((path) => path.startsWith('/api/'))).toEqual([]);
+  expect(asked.filter((path) => path.startsWith('/api/scans'))).toEqual([]);
   await page.getByRole('button', { name: 'Scan your own site' }).click();
   await expect(page.getByLabel('Web address')).toBeFocused();
   // The example is not one of your scans.

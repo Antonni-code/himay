@@ -120,7 +120,7 @@ export class Scan extends DurableObject<Env> {
       return failed(job, 'internal');
     });
     const seconds = used ? Math.ceil((Date.now() - start) / 1000) : 0;
-    await exports.Door.getByName('door').leave(job.id, seconds);
+    await exports.Door.getByName('door').leave(job.id, seconds, report.status !== 'failed');
     await events.end();
     this.#finish(report, next);
     console.log(`scan ${job.id} ${report.status} ${report.requests.length} requests ${seconds} s of browser`);
