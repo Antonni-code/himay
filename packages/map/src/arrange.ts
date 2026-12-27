@@ -37,6 +37,8 @@ export function createArranger(solve: (input: LayoutInput) => Promise<Placed>, {
       wanted = marks;
       void again(false);
     },
+    /** True while the newest wish is not on the map yet. */
+    busy: () => busy,
     again: (jump: boolean) => void again(jump),
     /** What is being worked out now belongs to a page that is gone. */
     drop() {

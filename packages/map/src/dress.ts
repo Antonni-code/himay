@@ -40,15 +40,17 @@ export function createDress() {
         worn.add(slot);
         const o = slot * ROW;
         const fresh = slot >= known ? 1 : ease;
-        const next = [tone[0], tone[1], tone[2], width, fade];
-        for (const [i, goal] of next.entries()) {
+        for (let i = 0; i < 5; i++) {
+          const goal = i < 3 ? (tone[i] as number) : i === 3 ? width : fade;
           const at = threads[o + 2 + i] as number;
           threads[o + 2 + i] = at + (goal - at) * fresh;
           most = Math.max(most, Math.abs(goal - at) / (i === 3 ? 8 : 1));
         }
         threads[o] = slot;
         threads[o + 1] = lengthOf(strands.points(), slot);
-        [threads[o + 7], threads[o + 8], threads[o + 9]] = [dash, pulse, lift];
+        threads[o + 7] = dash;
+        threads[o + 8] = pulse;
+        threads[o + 9] = lift;
       };
 
       const { r } = scene.core();
@@ -82,10 +84,11 @@ export function createDress() {
         const hot = look.hot?.has(mark.id) ?? false;
         const red = seen && isRed(mark, look);
         const back = look.hot && !hot;
-        const width =
-          mark.self || !seen
-            ? Math.max(1.2, r * THREAD * (0.7 + crowd * 0.3))
-            : (2 + 7 * heavy + (hot ? 1.6 : 0) + (red ? 0.8 : 0)) * unit * crowd;
+        const wound = Math.max(1.2, r * THREAD * (0.7 + crowd * 0.3));
+        // Yarn stays yarn: it leaves as thick as it was wound, and only gets finer as it is drawn out.
+        const drawn = Math.max(0, scene.off(slot) * 2 - 1);
+        const fine = (4 + 6 * heavy + (hot ? 1.6 : 0) + (red ? 0.8 : 0)) * unit * crowd;
+        const width = mark.self || !seen ? wound : wound + (fine - wound) * drawn;
         const tone = red ? tones.leak : hot ? tones.accent : tones.yarn;
         const sends = look.clock !== null && red && !mark.self && !back && mark.leak === 'confirmed';
         put(
@@ -114,6 +117,7 @@ export function createDress() {
       const radius = scene.placed()?.r;
       const ease = seconds === null ? 1 : 1 - Math.exp(-seconds * 9);
       let many = 0;
+      const plain = shade(tones.yarn, tones.dark ? 0.95 : 0.8);
       if (!isWhole(look.phase) && radius)
         marks.forEach((mark, at) => {
           if (mark.start > look.time) return;
@@ -121,11 +125,14 @@ export function createDress() {
           const red = isRed(mark, look);
           const goal = !look.hot || hot ? 0 : red ? 0.4 : 0.55;
           faded[at] = (faded[at] as number) + (goal - (faded[at] as number)) * ease;
-          const arrived = mark.end !== null && mark.end <= look.time;
-          const tone = red ? tones.leak : hot ? tones.accent : shade(tones.yarn, tones.dark ? 0.95 : 0.8);
-          const end = scene.strands.end(scene.slotOf(at));
-          const row = [...end, radius[at] as number, ...tone, faded[at] as number];
-          beads.set([...row, arrived ? (mark.members.length > 1 ? 2 : 0) : 1], many++ * BEAD_ROW);
+          const arrived = mark.end !== null && mark.end <= look.now;
+          const tone = red ? tones.leak : hot ? tones.accent : plain;
+          const o = many++ * BEAD_ROW;
+          beads.set(scene.strands.end(scene.slotOf(at)), o);
+          beads[o + 3] = radius[at] as number;
+          beads.set(tone, o + 4);
+          beads[o + 7] = faded[at] as number;
+          beads[o + 8] = arrived ? (mark.members.length > 1 ? 2 : 0) : 1;
         });
       return { data: beads, count: many };
     },
@@ -138,8 +145,10 @@ function lengthOf(points: Float32Array, slot: number): number {
   let sum = 0;
   for (let k = 1; k < K; k++) {
     const j = (slot * K + k) * 4;
-    const across = (axis: number) => (points[j + axis] as number) - (points[j + axis - 4] as number);
-    sum += Math.hypot(across(0), across(1), across(2));
+    const x = (points[j] as number) - (points[j - 4] as number);
+    const y = (points[j + 1] as number) - (points[j - 3] as number);
+    const z = (points[j + 2] as number) - (points[j - 2] as number);
+    sum += Math.sqrt(x * x + y * y + z * z);
   }
   return sum;
 }

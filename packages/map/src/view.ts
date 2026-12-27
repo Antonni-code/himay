@@ -8,9 +8,10 @@ import type { LayoutInput } from './layout.ts';
 import { names } from './names.ts';
 import { nearest } from './near.ts';
 import type { Away, Pane } from './panes.ts';
+import { createPull } from './pull.ts';
 import { rings, type Tag } from './rings.ts';
 import { createScene } from './scene.ts';
-import { START, type ViewState } from './state.ts';
+import { START, travels, type ViewState } from './state.ts';
 import { type Box, type Colours, isWhole, type Mark, type Placed } from './types.ts';
 import { createWinding } from './winding.ts';
 
@@ -39,7 +40,7 @@ export function createView(
   let tones: Tones | null = null;
   let state = START;
   let hover: string | null = null;
-  let [rest, clock, last, frame] = [1, 0, 0, 0];
+  let [rest, clock, last, frame, comes] = [1, 0, 0, 0, false];
   const labels = createLabels(
     g,
     () => colours,
@@ -64,16 +65,15 @@ export function createView(
     last = performance.now();
     frame = requestAnimationFrame(paint);
   };
-  const aim = () => {
-    scene.aim(state.time, state.phase, state.lens, box);
-    kick();
+  const pull = createPull();
+  /** Says where every strand should be. The ball gets there bit by bit, or at once when `seconds` is null. */
+  const place = (seconds: number | null) => {
+    const { time, phase, lens, hot, still } = state;
+    const more = phase === 'scanning' || arranger.busy();
+    // Whoever looks for something should not have to wait until its thread is out.
+    const reach = pull.step(scene.marks(), time, still || lens || hot ? null : (seconds ?? 0), more);
+    comes = scene.aim(reach, phase, lens, box, still ? null : seconds);
   };
-  /** Dots travel only while someone looks at leaks or the scan is running, so an idle page costs nothing. */
-  const travels = () =>
-    !state.still &&
-    !document.hidden &&
-    (state.lens === 'leaks' || state.phase === 'scanning') &&
-    scene.marks().some((mark) => mark.leak === 'confirmed' && !mark.self && mark.start <= state.time);
 
   const arranger = createArranger(solve, {
     /** While a page is still loading, marks start from where they are. */
@@ -84,8 +84,9 @@ export function createView(
     box: () => box,
     done(marks, placed, jump) {
       scene.set(marks, placed);
-      aim();
+      place(jump ? null : 0);
       if (jump) scene.strands.settle();
+      kick();
     },
   });
 
@@ -103,17 +104,16 @@ export function createView(
     const goal = isWhole(phase) || phase === 'scanning' ? 1 : 0;
     rest = still ? goal : rest + (goal - rest) * Math.min(1, seconds * 6);
     if (Math.abs(goal - rest) < 0.01) rest = goal;
-    const turn = depth && !still ? winding.step(phase, seconds) : 0;
+    const turn = depth && !still ? winding.step(pull.busy() ? 'scanning' : phase, seconds) : 0;
     if (turn) scene.wind(turn);
-    const { r } = scene.core();
-    const touched = isWhole(phase) ? hands.touch(r) : null;
+    // By the clock, not by the picture: a slow computer draws fewer steps, but nobody waits longer.
+    if (turn || pull.busy() || comes) place(Math.min(0.25, gap));
     if (still) scene.strands.settle();
-    const poke = touched ? { at: touched, reach: r * 0.42, push: r * 34 } : null;
-    const moves = !still && scene.strands.step(seconds, poke);
+    const moves = !still && scene.strands.step(seconds, hands.poke());
     g.clearRect(0, 0, box.w, box.h);
     labels.clear();
-    const dots = travels();
-    const look: Look = { ...state, rest, clock: dots ? clock : null };
+    const dots = !document.hidden && travels(state, scene.marks(), pull.reach());
+    const look: Look = { ...state, time: pull.reach(), now: state.time, rest, clock: dots ? clock : null };
     let flows = false;
     if (depth && tones) {
       flows = depth.paint(scene, look, tones, still ? null : seconds, gap);
@@ -121,10 +121,10 @@ export function createView(
       flow();
       if (!isWhole(phase) && scene.placed()) names(scene, look, colours, labels, see);
     } else if (tones) draw(g, scene, look, colours, labels);
-    if (!isWhole(phase)) rings(g, scene, { ...state, hover }, colours, labels, tag, see);
+    if (!isWhole(phase)) rings(g, scene, { ...state, time: look.time, hover }, colours, labels, tag, see);
     frames.push(performance.now() - began);
     if (frames.length > 600) frames.shift();
-    if (!document.hidden && (moves || turn || flows || dots || rest !== goal))
+    if (!document.hidden && (moves || turn || flows || dots || rest !== goal || pull.busy() || comes))
       frame ||= requestAnimationFrame(paint);
   }
 
@@ -139,6 +139,7 @@ export function createView(
       if (fresh) {
         arranger.drop();
         scene.reset();
+        pull.whole();
       }
       arranger.want(marks);
     },
@@ -146,9 +147,10 @@ export function createView(
       const { phase, lens } = state;
       state = { ...state, ...next };
       if (state.phase !== phase || state.lens !== lens) depth?.camera.front();
-      const moved = 'time' in next || 'phase' in next || 'lens' in next;
-      if (moved) aim();
-      else kick();
+      // Another lens lays threads elsewhere. Another moment only lets go of some, which the next picture does.
+      if (state.lens !== lens) place(0);
+      comes = true;
+      kick();
     },
     setColours(next: Colours) {
       colours = next;
@@ -166,20 +168,19 @@ export function createView(
       kick();
     },
     resize(next: Box, ratio: number) {
-      const first = box.w === 1;
-      if (first || box.w !== next.w || box.h !== next.h) {
+      const jump = box.w === 1 || box.w !== next.w || box.h !== next.h;
+      if (jump) {
         canvas.width = Math.round(next.w * ratio);
         canvas.height = Math.round(next.h * ratio);
         depth?.resize(next.w, next.h, ratio);
       }
-      const jump = first || box.w !== next.w || box.h !== next.h;
       box = next;
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
       arranger.again(jump);
       kick();
     },
     /** The mark under a point, with more room for a finger than for a mouse. */
-    near: (x: number, y: number, reach: number) => nearest(scene, state.time, see, [x, y], reach),
+    near: (x: number, y: number, reach: number) => nearest(scene, pull.reach(), see, [x, y], reach),
     hover(id: string | null) {
       if (id === hover) return;
       hover = id;

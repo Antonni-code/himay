@@ -1,20 +1,18 @@
 import { chance } from './types.ts';
+import { type Core, K, type Path, type Point, SIDE, THREAD } from './unwind.ts';
 
-/** Points per strand. */
-export const K = 18;
+export { type Core, K, type Point, THREAD };
+
 /** Numbers per point as the graphics card reads them. */
 const FOUR = 4;
-/** How wide a thread is on a ball with a radius of 1. */
-export const THREAD = 0.05;
-/** Windings that lie side by side. */
-const SIDE = 6;
 /** Which winding lies over which, in thicknesses. The core of the ball is at 0. */
 export const levelOf = (slot: number): number => 1 + ((Math.floor(slot / SIDE) * 5) % 17) * 1.3;
 /** What the site itself loads lies over every winding. */
 export const TOP = 25;
 
-export type Point = readonly [x: number, y: number, z: number];
-export type Core = { x: number; y: number; r: number };
+/** Where a number of a path is kept: three to a point there, four here. */
+const place = (slot: number, at: number): number => (slot * K + Math.floor(at / 3)) * FOUR + (at % 3);
+
 export type Poke = { at: Point; reach: number; push: number };
 
 /** Every strand is a row of points on springs, in space. Flat arrays, so a frame touches little memory. */
@@ -23,6 +21,8 @@ export function createStrands() {
   let now = new Float32Array(0);
   let speed = new Float32Array(0);
   let goal = new Float32Array(0);
+  /** Strands that lie where they should. Their springs have nothing to do until something moves them. */
+  let asleep = new Uint8Array(0);
 
   const grow = (count: number) => {
     const wider = (old: Float32Array<ArrayBuffer>) => {
@@ -31,45 +31,20 @@ export function createStrands() {
       return next;
     };
     [now, speed, goal] = [wider(now), wider(speed), wider(goal)];
+    const longer = new Uint8Array(count);
+    longer.set(asleep);
+    asleep = longer;
   };
   const read = (slot: number, k: number): [number, number, number] => {
     const j = (slot * K + k) * FOUR;
     return [now[j] as number, now[j + 1] as number, now[j + 2] as number];
   };
 
-  /** A circle around the ball. `beside` moves it sideways, as a parallel on a globe lies beside the equator. */
-  const ring = (
-    slot: number,
-    core: Core,
-    r: number,
-    u: Point,
-    across: Point,
-    beside: number,
-    spin: number,
-  ) => {
-    const [ux, uy, uz] = u;
-    const [ax, ay, az] = across;
-    let [qx, qy, qz] = [uy * az - uz * ay, uz * ax - ux * az, ux * ay - uy * ax];
-    const long = Math.hypot(qx, qy, qz) || 1;
-    [qx, qy, qz] = [qx / long, qy / long, qz / long];
-    const [px, py, pz] = [uy * qz - uz * qy, uz * qx - ux * qz, ux * qy - uy * qx];
-    const [cos, sin] = [Math.cos(spin), Math.sin(spin)];
-    const [wide, off] = [r * Math.cos(beside), r * Math.sin(beside)];
-    for (let k = 0; k < K; k++) {
-      const t = (k / (K - 1)) * Math.PI * 2;
-      const [c, s] = [Math.cos(t) * wide, Math.sin(t) * wide];
-      const j = (slot * K + K - 1 - k) * FOUR;
-      const [x, z] = [ux * c + qx * s + px * off, uz * c + qz * s + pz * off];
-      goal[j] = core.x + x * cos + z * sin;
-      goal[j + 1] = core.y + uy * c + qy * s + py * off;
-      goal[j + 2] = z * cos - x * sin;
-    }
+  const isClosed = (j: number): boolean => {
+    for (let i = j; i < j + 3; i++)
+      if (Math.abs((goal[i] as number) - (goal[i + (K - 1) * FOUR] as number)) >= 0.5) return false;
+    return true;
   };
-
-  const isClosed = (j: number) =>
-    [0, 1, 2].every(
-      (i) => Math.abs((goal[j + i] as number) - (goal[j + (K - 1) * FOUR + i] as number)) < 0.5,
-    );
 
   return {
     /** Every point as x, y, z and a spare, strand after strand. */
@@ -79,38 +54,30 @@ export function createStrands() {
       if ((size + 1) * K * FOUR > now.length) grow(Math.max(160, size * 2));
       return size++;
     },
-    /** A ring around the ball that passes through the given point of it. */
-    loop(slot: number, name: string, core: Core, scale: number, at: { x: number; y: number }) {
-      const [ux, uy] = [(at.x - core.x) / core.r, (at.y - core.y) / core.r];
-      const uz = Math.sqrt(Math.max(0, 1 - ux * ux - uy * uy));
-      const lean = chance(name, 4) * Math.PI * 2;
-      const across = [Math.cos(lean), Math.sin(lean), chance(name, 5) - 0.5] as const;
-      ring(slot, core, core.r * scale * 1.006, [ux, uy, uz], across, 0, 0);
+    /** Says where a strand should be. It gets there on its springs. */
+    lay(slot: number, path: Path) {
+      asleep[slot] = 0;
+      for (let point = 0; point < K * 3; point++) goal[place(slot, point)] = path[point] as number;
     },
-    /** One winding of the ball. A hand lays a few side by side before it turns the ball, and the next ones go over them. */
-    wrap(slot: number, core: Core, scale: number, spin = 0) {
-      const band = `band${Math.floor(slot / SIDE)}`;
-      const [turn, tilt] = [chance(band, 2) * Math.PI * 2, chance(band, 3) * 2 - 1];
-      const wide = Math.sqrt(1 - tilt * tilt);
-      const from = [Math.cos(turn) * wide, tilt, Math.sin(turn) * wide] as const;
-      const lean = chance(band, 4) * Math.PI * 2;
-      const across = [Math.cos(lean), Math.sin(lean), chance(band, 5) - 0.5] as const;
-      // No hand is exact, so neighbours lie a little closer or further apart.
-      const beside = ((slot % SIDE) - SIDE / 2 + chance(String(slot), 6) * 0.3) * THREAD * 0.98;
-      const radius = core.r * scale * (0.974 + 0.016 * chance(band, 7));
-      ring(slot, core, radius, from, across, beside + (chance(band, 8) - 0.5) * 0.5, spin);
-    },
-    /** A curve from one point to another, bent through a third. */
-    thread(slot: number, from: Point, bend: Point, to: Point) {
-      for (let k = 0; k < K; k++) {
-        const t = k / (K - 1);
-        const q = 1 - t;
-        const [a, b, c, d] = [q * q * q, 3 * q * q * t, 3 * q * t * t, t * t * t];
-        for (let axis = 0; axis < 3; axis++) {
-          const [s, m, e] = [from[axis], bend[axis], to[axis]] as Point;
-          goal[(slot * K + k) * FOUR + axis] = a * s + b * m + c * (m + (e - m) * 0.35) + d * e;
-        }
+    /** Moves a strand as far as the place where it should be has moved. What else pulls at it stays with its springs. */
+    carry(slot: number, path: Path) {
+      for (let point = 0; point < K * 3; point++) {
+        const i = place(slot, point);
+        const to = path[point] as number;
+        now[i] = (now[i] as number) + to - (goal[i] as number);
+        goal[i] = to;
       }
+    },
+    /** Turns and scales a strand together with the ball it lies on. */
+    swing(slot: number, { x, y }: Core, scale: number, cos: number, sin: number) {
+      const to = (slot + 1) * K * FOUR;
+      for (const row of [now, goal])
+        for (let j = slot * K * FOUR; j < to; j += FOUR) {
+          const [dx, dz] = [((row[j] as number) - x) * scale, (row[j + 2] as number) * scale];
+          row[j] = x + dx * cos + dz * sin;
+          row[j + 1] = y + ((row[j + 1] as number) - y) * scale;
+          row[j + 2] = dz * cos - dx * sin;
+        }
     },
     /** Puts a strand, or all of them, where it is heading. */
     settle(slot?: number) {
@@ -122,13 +89,17 @@ export function createStrands() {
     step(seconds: number, poke: Poke | null = null): boolean {
       const h = seconds / 2;
       let most = 0;
-      let closed = false;
-      for (let pass = 0; pass < 2; pass++) {
-        for (let point = 0; point < size * K; point++) {
-          const j = point * FOUR;
-          // The free end of a thread leads. A winding has none, so it moves as one.
-          if (point % K === 0) closed = isClosed(point * FOUR);
-          const pull = closed ? 110 : 70 + (90 * (point % K)) / (K - 1);
+      if (poke) asleep.fill(0);
+      for (let slot = 0; slot < size; slot++) {
+        if (asleep[slot]) continue;
+        // The free end of a thread leads. A winding has none, so it moves as one.
+        const closed = isClosed(slot * K * FOUR);
+        let own = 0;
+        for (let point = 0; point < K * 2; point++) {
+          const k = point % K;
+          const j = (slot * K + k) * FOUR;
+          if (!k) own = 0;
+          const pull = closed ? 110 : 70 + (90 * k) / (K - 1);
           const drag = 1.55 * Math.sqrt(pull);
           let away = 0;
           if (poke) {
@@ -148,14 +119,17 @@ export function createStrands() {
             speed[i] = next;
             now[i] = at + next * h;
             const moving = Math.abs(next) + (away ? 0 : Math.abs(gap));
-            if (moving > most) most = moving;
+            if (moving > own) own = moving;
           }
         }
+        if (own > most) most = own;
+        if (!poke && own < 0.05) asleep[slot] = 1;
       }
       return most > 0.4;
     },
     /** Shakes the whole ball, every strand its own way. */
     pluck(core: Core, push: number) {
+      asleep.fill(0);
       for (let point = 0; point < size * K; point++) {
         const j = point * FOUR;
         const slot = Math.floor(point / K);
@@ -168,15 +142,21 @@ export function createStrands() {
         speed[j + 2] = (speed[j + 2] as number) + near(2, 0) * own;
       }
     },
+    /** Runs for every strand of every flat picture, so it makes nothing that has to be thrown away. */
     trace(path: CanvasRenderingContext2D, slot: number) {
-      const o = slot * K * FOUR;
-      const at = (k: number) => [now[o + k * FOUR] as number, now[o + k * FOUR + 1] as number] as const;
-      path.moveTo(...at(0));
-      for (let k = 1; k < K - 1; k++) {
-        const [[x, y], [nx, ny]] = [at(k), at(k + 1)];
-        path.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+      let j = slot * K * FOUR;
+      const last = j + (K - 1) * FOUR;
+      path.moveTo(now[j] as number, now[j + 1] as number);
+      for (j += FOUR; j < last; j += FOUR) {
+        const [x, y] = [now[j] as number, now[j + 1] as number];
+        path.quadraticCurveTo(
+          x,
+          y,
+          (x + (now[j + FOUR] as number)) / 2,
+          (y + (now[j + FOUR + 1] as number)) / 2,
+        );
       }
-      path.lineTo(...at(K - 1));
+      path.lineTo(now[last] as number, now[last + 1] as number);
     },
     /** The free end, where the mark sits. */
     end: (slot: number): [number, number, number] => read(slot, K - 1),

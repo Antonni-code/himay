@@ -67,8 +67,9 @@ void main() {
   spot += thrown * vec2(.16, .34) * (here.z + ball * 1.25);
   body = vec3(here.xy - mid, here.z) / ball;
   away = length(vec3(p.xy - mid, p.z)) / ball;
-  // Twists, a whole number of them, so a ring has no seam.
-  along = vec2(u * who.y, u * floor(who.y / tone.a * ${TWIST} + .5) / ${TWIST});
+  // A ring gets a whole number of twists, so it has no seam. A loose thread keeps its twist while it gets longer.
+  float turns = who.y / tone.a * ${TWIST};
+  along = vec2(u * who.y, u * (ring ? floor(turns + .5) : turns) / ${TWIST});
   colour = tone;
   worn = wear;
   gl_Position = place(spot, here.z + wear.w);
