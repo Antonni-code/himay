@@ -18,6 +18,9 @@ export function createLabels(g: CanvasRenderingContext2D, colours: () => Colours
     return width;
   };
 
+  /** In this font every character is as wide as the next. The numbers change with every thread, their widths do not. */
+  const digits = (font: string, text: string): number => measure(font, '0') * text.length;
+
   return {
     clear() {
       taken = [];
@@ -31,7 +34,7 @@ export function createLabels(g: CanvasRenderingContext2D, colours: () => Colours
       const { sans, mono, bg } = colours();
       const { w, h, l, r } = room();
       const [big, small] = [`500 14px ${sans}`, `13px ${mono}`];
-      const wide = Math.max(measure(big, name), measure(small, value));
+      const wide = Math.max(measure(big, name), digits(small, value));
       const shift = align === 'left' ? 0 : align === 'right' ? -wide : -wide / 2;
       const left = Math.max(l - 6, Math.min(w - r + 6 - wide, x + shift));
       let top = Math.max(16, Math.min(h - 22, y));

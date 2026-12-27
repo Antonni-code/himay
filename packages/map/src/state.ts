@@ -1,4 +1,4 @@
-import type { Lens, Phase } from './types.ts';
+import type { Lens, Mark, Phase } from './types.ts';
 
 export type ViewState = {
   phase: Phase;
@@ -19,3 +19,9 @@ export const START: ViewState = {
   focused: null,
   still: false,
 };
+
+/** Dots travel only while someone looks at leaks or the scan is running, so an idle page costs nothing. */
+export const travels = ({ still, lens, phase }: ViewState, marks: Mark[], reach: number): boolean =>
+  !still &&
+  (lens === 'leaks' || phase === 'scanning') &&
+  marks.some((mark) => mark.leak === 'confirmed' && !mark.self && mark.start <= reach);

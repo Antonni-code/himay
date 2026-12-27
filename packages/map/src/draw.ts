@@ -5,7 +5,10 @@ import { type Colours, isWhole, type Lens, type Mark, type Phase } from './types
 
 export type Look = {
   phase: Phase;
+  /** Threads that started up to here are out of the ball. */
   time: number;
+  /** The moment of the load. Ahead of `time` while threads wait for their turn. */
+  now: number;
   lens: Lens;
   /** Marks to bring forward. Null means nothing is singled out. */
   hot: Set<string> | null;
@@ -117,7 +120,7 @@ function ends(g: CanvasRenderingContext2D, scene: Scene, look: Look, c: Colours)
     g.globalAlpha = !look.hot || hot ? 1 : red ? 0.35 : 0.16;
     g.beginPath();
     g.arc(x, y, radius[at] as number, 0, Math.PI * 2);
-    const arrived = mark.end !== null && mark.end <= look.time;
+    const arrived = mark.end !== null && mark.end <= look.now;
     g.fillStyle = arrived ? colour : c.bg;
     g.fill();
     if (arrived) {

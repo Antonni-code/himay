@@ -65,7 +65,7 @@ export async function createFilm(
     const share = Math.max(0, Math.min(1, (at - BEFORE) / run));
     const time = at < BEFORE ? -1 : share * length;
     const told = at - BEFORE - run;
-    scene.aim(time, 'done', null, text.box);
+    scene.aim(time, 'done', null, text.box, jump ? null : passed);
     if (jump) scene.strands.settle();
     else scene.strands.step(passed);
     g.fillStyle = colours.bg;
@@ -74,6 +74,7 @@ export async function createFilm(
     const look: Look = {
       phase: 'done',
       time,
+      now: time,
       lens: null,
       hot: null,
       rest: 1 - share,

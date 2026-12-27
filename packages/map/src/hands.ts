@@ -1,7 +1,7 @@
 import type { Depth } from './depth.ts';
 import type { Scene } from './scene.ts';
 import type { ViewState } from './state.ts';
-import type { Point } from './strands.ts';
+import type { Poke } from './strands.ts';
 import { type Box, isWhole } from './types.ts';
 import type { Winding } from './winding.ts';
 
@@ -18,8 +18,12 @@ type Around = {
 export function createHands({ scene, winding, kick, depth, state, box }: Around) {
   let finger: [number, number] | null = null;
   return {
-    /** The point of the ball under the pointer. */
-    touch: (r: number): Point | null => (finger ? (depth()?.camera.touch(...finger, r) ?? null) : null),
+    /** The strands under the pointer give way, as long as the ball is whole. */
+    poke(): Poke | null {
+      const { r } = scene.core();
+      const at = finger && isWhole(state().phase) ? depth()?.camera.touch(...finger, r) : null;
+      return at ? { at, reach: r * 0.42, push: r * 34 } : null;
+    },
     moves: {
       /** Follows a pointer over the page: the light, the lean of the map, and the strands of the ball it parts. */
       follow(x: number, y: number, mouse: boolean) {

@@ -49,7 +49,10 @@ Findings are sentences a shop owner understands: "The main picture takes 2.8 s t
 
 ## Motion
 
-- A request leaves the ball at the moment it started, as a drop on the end of its thread.
+- A request leaves the ball as a drop on the end of its thread. In a replay that is the moment it started. While a page is first taken apart, threads leave one at a time in that same order (`pull.ts`): eight a second when few wait, faster for a crowd, so 300 are out in under 6 seconds.
+- A thread comes off the ball the way yarn does (`unwind.ts`): the free end is drawn to its owner, the place where it leaves the ball runs once around it, and what is loose swings over the ball in an open loop. What is still wound lies still, and no thread goes through the wool. It keeps the thickness it was wound with until it is nearly there. Going back winds it up again.
+- The ball gets smaller with every thread that leaves, and is at its smallest when the last one is out.
+- Whoever picks something or changes the lens does not wait: then every thread is out at once.
 - What leaks travels along a red thread as a swelling, in the direction the data goes.
 - A new pane flows out of the button that made it. Its leading edge is pulled harder than the one that follows, so it stretches on its way. Words fade in when the glass has arrived.
 - A hand turns the thread in space, and it swings back to the front when the view changes. The pointer moves the light on the rims.
