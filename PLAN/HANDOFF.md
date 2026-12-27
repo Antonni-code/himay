@@ -1,11 +1,11 @@
 # Handoff
 
-- Active task: phase 22, step 4. The first release is v0.1.0 (2026-12-25), see Releases on GitHub. Ideas for a next round: the end of `PLAN/archive/15-flow.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
-- Branch: `phase/22-unravel`, not merged. Every merge to `main` goes online
-- Built: phase 22, the ball unwinds thread by thread (`PLAN/archive/22-unravel.md`)
+- Active task: none. The first release is v0.1.0 (2026-12-25), see Releases on GitHub. Ideas for a next round: the end of `PLAN/archive/15-flow.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
+- Branch: `main`. Every merge to `main` goes online. Its commit ids changed on 2026-12-25, so never merge an older branch into it
+- Last completed: phase 22, the ball unwinds thread by thread (`PLAN/archive/22-unravel.md`)
 - Verification (2026-12-27): `pnpm check` passes, 256 tests. `pnpm e2e`: 29 of 30 pass. "Three hundred requests stay smooth" passed 2 of 3 runs: p99 7.1, 7.2 and 8.6 ms, the limit is 8. No attack tests: worker, egress and masking did not change
 - Broken / mocked / uncommitted: that timing test fails about one run in five on a computer with 4 cores and no graphics card
-- Next step: the owner decides about that test, then merge
+- Next step: the owner's choice. The owner merged phase 22 knowing about that test (2026-12-27)
 - Read first: `PLAN/CONTEXT.md`, `PLAN/CLOUDFLARE.md`, then the critique below
 
 ## Not proven yet
