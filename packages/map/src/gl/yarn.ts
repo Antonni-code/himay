@@ -107,6 +107,15 @@ in float across, thick, beat, away, tip;
 flat in vec4 colour;
 flat in vec4 worn;
 out vec4 ink;
+/** Fibres that stand off the yarn, so many in every thickness of it. They lean, and get finer towards their tip. */
+float down(float many, float lean) {
+  float beyond = abs(across) - 1.;
+  float strand = along.y * many + sign(across) * beyond * lean;
+  float reach = hash(vec2(floor(strand) + many, sign(across))) * .6 - .18;
+  if (beyond >= reach) return 0.;
+  float left = 1. - max(0., beyond) / reach;
+  return (1. - smoothstep(0., max(.17 * left, .6 * many / thick), abs(fract(strand) - .5))) * left;
+}
 void main() {
   if (worn.y > .5 && fract(along.x / 16.) > .56) discard;
   // The order in which threads lie over each other is not their real height, so what runs behind the ball is left out here.
@@ -117,16 +126,15 @@ void main() {
   float cap = clamp(1. - tip / (thick * .5), 0., 1.);
   float full = sqrt(1. - cap * cap);
   float cover = 1. - smoothstep(full - soft, full + soft, wide);
-  // Single fibres that stand off the thread, each leaning its own way.
-  float strand = turns * 7. + sign(across) * wide * 3.;
-  float own = hash(vec2(floor(strand), sign(across)));
-  float hair = (1. - smoothstep(.1, .34, abs(fract(strand) - .5))) * step(.45, own) * step(wide, 1. + own * .42);
-  cover = max(cover, hair * .36 * step(cap, 0.) * smoothstep(7., 12., thick));
+  float hair = max(down(8., 3.2), down(6., -4.1)) * .5 * step(cap, 0.) * smoothstep(7., 12., thick);
+  cover = max(cover, hair);
   if (cover < .04) discard;
   float side = clamp(across, -1., 1.), round = sqrt(1. - side * side);
   vec3 normal = normalize(vec3(vec2(-heading.y, heading.x) * side, round + .05));
   float deep = mix(smoothstep(.93, .97, away), 1., step(1.12, away));
   vec3 seen = wool(colour.rgb, normal, body, side, turns, smoothstep(2., 6., thick), max(.45, deep)) + beat * .2;
+  // The side of the yarn lies in its own shade. A fibre that stands off it does not.
+  seen = mix(seen, colour.rgb, step(1., wide));
   seen += (colour.rgb * .4 + .12) * lit(length(body.xy) * ball) * round;
   ink = vec4(mix(seen, paper, worn.x), cover);
   // A thread is round: where two cross, the nearer one wins and neither is cut into a point.

@@ -30,8 +30,10 @@ type Kept = { x: number; y: number; side: number; shown: number; used: boolean }
 /** Writes names next to bundles, off the threads, without letting two of them overlap or leave the canvas. */
 export function createLabels(g: CanvasRenderingContext2D, colours: () => Colours, room: () => Box) {
   let taken: Edges[] = [];
-  /** Places on threads, x and y after each other. */
-  let threads: number[] = [];
+  /** Places on threads, x and y after each other, and those of them that are near one name. Thousands for every picture. */
+  let threads = new Float32Array(4000);
+  let near = new Float32Array(4000);
+  let told = 0;
   let kept = new Map<string, Kept>();
   let [passed, moves]: [number | null, boolean] = [null, false];
   const widths = new Map<string, number>();
@@ -53,35 +55,42 @@ export function createLabels(g: CanvasRenderingContext2D, colours: () => Colours
   /** The best place for a name. Null where everything is full. */
   const choose = ({ box, side, outwards, spare }: Spoken, wide: number, before = -1) => {
     const { w, h, l, r, t, b } = room();
-    const around = [box[0] - wide - 20, box[1] - 60, box[2] + wide + 20, box[3] + 60] as const;
-    const near: number[] = [];
-    for (let i = 0; i < threads.length; i += 2) {
-      const [x, y] = [threads[i] as number, threads[i + 1] as number];
-      if (x > around[0] && x < around[2] && y > around[1] && y < around[3]) near.push(x, y);
+    const [left, top, right, bottom] = [box[0] - wide - 20, box[1] - 60, box[2] + wide + 20, box[3] + 60];
+    let close = 0;
+    for (let i = 0; i < told; i += 2) {
+      const x = threads[i] as number;
+      const y = threads[i + 1] as number;
+      if (x < left || x > right || y < top || y > bottom) continue;
+      near[close++] = x;
+      near[close++] = y;
     }
     let best: { x: number; y: number; side: number } | null = null;
     let least = spare ? SPARE : TAKEN / 2;
-    sides(box, wide, side, outwards).forEach((one, at) => {
+    // Plain loops: this runs thousands of times for every picture, and may leave nothing behind to clear away.
+    for (const [at, one] of sides(box, wide, side, outwards).entries()) {
       const x = Math.max(l - 6, Math.min(w - r + 6 - wide, one.x));
       const y = Math.max(t + 14, Math.min(h - b - 20, one.y));
       let cost = one.cost - (at === before ? STAYS : 0);
-      for (const [x1, y1, x2, y2] of taken)
-        if (x < x2 && x + wide > x1 && y - 13 < y2 && y + 21 > y1) cost += TAKEN;
-      for (let i = 0; i < near.length && cost < least; i += 2) {
-        const [px, py] = [near[i] as number, near[i + 1] as number];
+      for (let i = 0; i < taken.length; i++) {
+        const its = taken[i] as Edges;
+        if (x < its[2] && x + wide > its[0] && y - 13 < its[3] && y + 21 > its[1]) cost += TAKEN;
+      }
+      for (let i = 0; i < close && cost < least; i += 2) {
+        const px = near[i] as number;
+        const py = near[i + 1] as number;
         if (px > x - 5 && px < x + wide + 5 && py > y - 16 && py < y + 24) cost++;
       }
-      if (cost >= least) return;
+      if (cost >= least) continue;
       least = cost;
       best = { x, y, side: at };
-    });
-    return best as { x: number; y: number; side: number } | null;
+    }
+    return best;
   };
 
   return {
     /** Before every picture. `seconds` is null when nothing may travel. */
     clear(seconds: number | null) {
-      [taken, threads, passed, moves] = [[], [], seconds, false];
+      [taken, told, passed, moves] = [[], 0, seconds, false];
       kept = new Map([...kept].filter(([, one]) => one.used));
       for (const one of kept.values()) one.used = false;
     },
@@ -93,7 +102,13 @@ export function createLabels(g: CanvasRenderingContext2D, colours: () => Colours
     },
     /** A place on a thread, which a name keeps off if it can. */
     thread(x: number, y: number) {
-      threads.push(x, y);
+      if (told + 2 > threads.length) {
+        const more = new Float32Array(threads.length * 2);
+        more.set(threads);
+        [threads, near] = [more, new Float32Array(more.length)];
+      }
+      threads[told++] = x;
+      threads[told++] = y;
     },
     forget: () => widths.clear(),
     write(spoken: Spoken) {

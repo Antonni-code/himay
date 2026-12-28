@@ -75,12 +75,15 @@ export function drawDrop(g: Canvas, drop: Drop, tones: Tones, scale: number): vo
     (((tone ? numberOf(tone) + 1 : 0) * 3 + KINDS.indexOf(kind)) * 2 + +tones.dark) * SMALL + size;
   const inner = empty ? 0 : ((numberOf(yarn.tone) * 64 + thin) * TURNS + turn) * 2 + +yarn.ends + 1;
   const key = inner * 2 ** 16 + water;
-  const waits = !empty && !kept.has(key) && left-- <= 0;
-  if (waits && !alike.has(water)) {
-    drawDrop(g, { ...drop, kind: 'loading' }, tones, scale);
-    return;
+  let picture = kept.get(key);
+  if (!picture && !empty && left-- <= 0) {
+    picture = alike.get(water);
+    if (!picture) {
+      drawDrop(g, { ...drop, kind: 'loading' }, tones, scale);
+      return;
+    }
   }
-  const make = () => {
+  picture ??= keep(key, () => {
     const side = Math.ceil(size * ROOM * 2) + 2;
     const [canvas, own] = paper(side, side);
     const middle = side / 2;
@@ -90,8 +93,7 @@ export function drawDrop(g: Canvas, drop: Drop, tones: Tones, scale: number): vo
     paint(own, same, tones, size);
     alike.set(water, canvas);
     return canvas;
-  };
-  const picture = (waits && alike.get(water)) || keep(key, make);
+  });
   const half = (picture.width / 2 / size) * r;
   g.drawImage(picture, x - half, y - half, half * 2, half * 2);
 }

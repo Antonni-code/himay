@@ -107,15 +107,18 @@ export function route({ from, heading, to, curl, side, shake, peak = 0.5 }: Way,
   for (let n = 0; n < STEM; n++) {
     const t = n / (STEM - 1);
     const s = 1 - t;
-    const [a, b, c, d] = [s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t];
+    const a = s * s * s;
+    const b = 3 * s * s * t;
+    const c = 3 * s * t * t;
+    const d = t * t * t;
     const by_ = shake * Math.sin(Math.PI * t ** skew);
     put(from[0] * a + ax * b + bx * c + ex * d + nx * by_, from[1] * a + ay * b + by * c + ey * d + ny * by_);
   }
   into.stem = length[STEM - 1] as number;
   const steps = Math.min(MOST_POINTS - STEM, Math.max(3, Math.ceil(whole / FINE)));
+  const inner = curled(curl, 0)[0];
   for (let n = steps - 1; n >= 0; n--) {
     // Even angles, not even lengths: the inner turns are bent more.
-    const inner = curled(curl, 0)[0];
     const at = inner + ((far - inner) * n) / steps;
     const angle = turned + (side * TURN * (at - inner)) / curl.pitch;
     put(cx + Math.cos(angle) * at, cy + Math.sin(angle) * at);

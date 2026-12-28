@@ -53,6 +53,23 @@ export function draw(
   const thick = Math.max(2, scene.thick());
   const { dark } = tones;
   const yarn = { width: thick, alpha: 1 - quiet, flow: scene.flow(), dark };
+  /** How thick each cord is. Every drop on it asks for that. */
+  const plies = new Map<unknown, number>();
+  // Cords come out from under the yarn, so that nobody sees where they begin.
+  if (!whole && scene.placed())
+    for (const cord of scene.cords.all()) {
+      if (!cord.used) continue;
+      const { red, sure, hot } = stateOf(cord, marks, look);
+      const ply = plyOf(scene, cord);
+      plies.set(cord, ply);
+      drawYarn(g, strands, cord.slots.slice(0, cord.used), {
+        tone: red ? tones.leak : hot ? tones.accent : tones.yarn,
+        width: ply * (hot || red ? 1.16 : 1),
+        alpha: !look.hot || hot ? 1 : red ? 0.4 : 0.3,
+        dash: red && !sure,
+        dark,
+      });
+    }
   drawYarn(g, strands, rope.slots, { ...yarn, tone: tones.yarn });
   if (whole) drawYarn(g, strands, rope.slots, { ...yarn, tone: tones.accent, alpha: look.rest });
   // The ball lies on the end of its own yarn.
@@ -60,23 +77,14 @@ export function draw(
   const placed = scene.placed();
   if (whole || !placed) return coarse;
 
-  for (const cord of scene.cords.all()) {
-    if (!cord.used) continue;
-    const { red, sure, hot } = stateOf(cord, marks, look);
-    drawYarn(g, strands, cord.slots.slice(0, cord.used), {
-      tone: red ? tones.leak : hot ? tones.accent : tones.yarn,
-      width: plyOf(scene, cord) * (hot || red ? 1.16 : 1),
-      alpha: !look.hot || hot ? 1 : red ? 0.4 : 0.3,
-      dash: red && !sure,
-      dark,
-    });
-  }
   drawYarn(g, strands, scene.links.slots(), { tone: tones.accent, width: Math.max(2, thick * 0.24), dark });
   marks.forEach((mark, at) => {
     const slot = scene.slotOf(at);
-    const [hot, red] = [look.hot?.has(mark.id), isRed(mark, look)];
     // The site's own files hang on the one long yarn. A piece of it shows only when there is something to say about it.
-    if (!mark.self || !scene.off(slot) || (!hot && !red)) return;
+    if (!mark.self || !scene.off(slot)) return;
+    const hot = look.hot?.has(mark.id);
+    const red = isRed(mark, look);
+    if (!hot && !red) return;
     scene.piece(at);
     const alpha = !look.hot || hot ? 1 : 0.35;
     const dash = red && mark.leak === 'possible';
@@ -104,7 +112,7 @@ export function draw(
         kind: !arrived ? 'loading' : mark.members.length > 1 ? 'group' : 'full',
         yarn: {
           tone: tones.yarn,
-          width: cord ? plyOf(scene, cord) : thick,
+          width: plies.get(cord) ?? thick,
           way: strands.heading(slot),
           ends: scene.where(slot) - (cord?.front ?? 0) < 3,
         },
