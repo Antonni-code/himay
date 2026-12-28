@@ -1,5 +1,6 @@
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { createBall } from '../src/ball.ts';
+import { drawBall } from '../src/flat/ball.ts';
 import { weave } from '../src/flat/weave.ts';
 
 const SIDE = 82;
@@ -44,4 +45,46 @@ it('gives way under a finger, and changes when yarn comes off', () => {
   const ball = createBall();
   ball.run(2);
   expect(paint(ball)).not.toEqual(plain);
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+it('is as fine as the screen once it lies still, however slow its first picture was', () => {
+  const canvas = { width: 0, height: 0, getContext: () => ({ putImageData: () => {} }) };
+  vi.stubGlobal('document', { createElement: () => canvas });
+  vi.stubGlobal(
+    'ImageData',
+    class {
+      data: Uint8ClampedArray;
+      constructor(w: number, h: number) {
+        this.data = new Uint8ClampedArray(w * h * 4);
+      }
+    },
+  );
+  // A clock that runs a hundred times too fast for the first picture, and as fast as a quick computer for the others.
+  let [now, asked] = [0, 0];
+  vi.stubGlobal('performance', {
+    now: () => (now += asked++ % 2 ? (asked < 3 ? 60 : canvas.width ** 2 / 2e4) : 0),
+  });
+  const nothing = () => {};
+  const g = {
+    createRadialGradient: () => ({ addColorStop: nothing }),
+    fillRect: nothing,
+    drawImage: nothing,
+    getTransform: () => ({ a: 2 }),
+  } as unknown as CanvasRenderingContext2D;
+  const scene = {
+    ball: createBall(),
+    core: () => ({ x: 0, y: 0, r: 150 }),
+    touch: { now: () => ({ ...none, swell: 1 }) },
+  };
+  const wool: [number, number, number] = [0.8, 0.7, 0.6];
+  const tones = { paper: wool, pane: wool, accent: wool, leak: wool, yarn: wool, dark: false };
+  const draw = () => drawBall(g, scene as never, tones, { rest: 1, quiet: 0, patience: 6 });
+  draw();
+  expect(canvas.width).toBeLessThan(400);
+  let pictures = 0;
+  while (draw() && pictures < 100) pictures++;
+  expect(canvas.width).toBe(602);
+  expect(pictures).toBeLessThan(20);
 });

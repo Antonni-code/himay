@@ -3,7 +3,7 @@
 - Active task: none. The first release is v0.1.0 (2026-12-25), see Releases on GitHub. Ideas for a next round: the end of `PLAN/archive/15-flow.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
 - Branch: `main`. Every merge to `main` goes online. Its commit ids changed on 2026-12-25, so never merge an older branch into it
 - Last completed: phase 25, the real ball comes back by itself and can be played with (`PLAN/archive/25-ball-stays.md`)
-- Verification (2026-12-28): `pnpm check` passes, 275 tests. `pnpm e2e`: all 32 pass. "Three hundred requests stay smooth", drawn without a graphics card: replay p99 between 4.9 and 7.4 ms in three runs, the limit is 8. No attack tests: worker, egress and masking did not change
+- Verification (2026-12-28): `pnpm check` passes, 276 tests. `pnpm e2e`: all 33 pass. "Three hundred requests stay smooth", drawn without a graphics card: replay p99 mostly 5 to 7.5 ms, but about one run in four has a single picture over the limit of 8. No attack tests: worker, egress and masking did not change
 - Broken / mocked / uncommitted: the README film (`docs/himay.gif`) still shows the look before phase 22. Two unit tests can fail on a busy computer and pass alone: the 5 second one in `apps/worker/test/recorder.test.ts`, and "exits with 2" in `apps/cli/test/run.test.ts`, which expects the first of two missing files to be named first
 - Next step: phase 26, a scan that is satisfying to watch: one cord per outside service, a looser coil, drops that show their weight
 - Read first: `PLAN/CONTEXT.md`, `PLAN/CLOUDFLARE.md`, then the critique below

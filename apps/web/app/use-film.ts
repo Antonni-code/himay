@@ -1,15 +1,5 @@
 'use client';
-import {
-  createFilm,
-  type Item,
-  type Placed,
-  SCALE,
-  SHAPES,
-  type Shape,
-  type Story,
-  size,
-  toMarks,
-} from '@himay/map';
+import { createFilm, type Item, SCALE, SHAPES, type Shape, type Story, size, toMarks } from '@himay/map';
 import { forSharing } from '@himay/rules';
 import type { Report } from '@himay/schema';
 import { type RefObject, useEffect, useMemo, useState } from 'react';
@@ -59,7 +49,7 @@ export function useFilm(
   // biome-ignore lint/correctness/useExhaustiveDependencies: `tries` starts it once more
   useEffect(() => {
     const canvas = preview.current as HTMLCanvasElement;
-    const { solve, stop } = solver<Placed>();
+    const { solve, stop } = solver();
     const mine = new AbortController();
     const { signal } = mine;
     setMaking({ state: 'busy', share: 0 });

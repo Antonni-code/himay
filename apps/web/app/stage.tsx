@@ -7,7 +7,6 @@ import {
   type Mark,
   type Pane,
   type Phase,
-  type Placed,
   size,
   type View,
   time as words,
@@ -59,7 +58,7 @@ export function Stage(props: Props) {
 
   useEffect(() => {
     const element = canvas.current as HTMLCanvasElement;
-    const { solve, stop } = solver<Placed>();
+    const { solve, stop } = solver();
     let glass: Pane[] = [];
     const spread = () => {
       // What scrolls with a phone's page is faster on the browser's own glass, which moves with the finger.

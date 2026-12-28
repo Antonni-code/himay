@@ -84,7 +84,8 @@ export function drawBall(
   const most = patience === null ? FILMED : within(same >= WAIT ? STILL : patience);
   const goal = Math.ceil(Math.min(finest, most));
   // A picture that is fine enough stays.
-  if (!skips && (!same || goal > old.r * 1.15)) {
+  const draws = !skips && (!same || goal > old.r * 1.15);
+  if (draws) {
     const side = goal * 2 + 2;
     const began = performance.now();
     if (old.canvas.width !== side || !old.image) {
@@ -94,14 +95,17 @@ export function drawBall(
     weave(old.image.data, side, goal, { ball, yarn: tones.yarn, accent, dark: tones.dark, touch });
     old.canvas.getContext('2d')?.putImageData(old.image, 0, 0);
     const dear = (performance.now() - began) / (goal * goal * 4);
-    kept.set(ball, { ...old, key, r: goal, dear: Math.max(dear, old.dear + (dear - old.dear) * 0.1) });
+    // One picture that took long may have been an accident of the moment, but the next one had better be quick. At rest
+    // there is time to measure: then the last picture counts.
+    const learned = same ? dear : Math.max(dear, old.dear + (dear - old.dear) * 0.1);
+    kept.set(ball, { ...old, key, r: goal, dear: learned });
   }
   const now = kept.get(ball) ?? old;
   now.same = same;
   now.skipped = skips;
   const half = r * (1 + 1 / now.r);
   g.drawImage(old.canvas, x - half, y - half, half * 2, half * 2);
-  const coarse = patience !== null && same < WAIT && now.r < finest;
+  const coarse = patience !== null && now.r < finest && (same < WAIT || draws);
   if (!quiet) return coarse;
   g.globalAlpha = quiet;
   g.fillStyle = lit(tones.paper, 1);
