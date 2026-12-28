@@ -72,6 +72,8 @@ export async function createFilm(
     g.fillStyle = colours.bg;
     g.fillRect(0, 0, w, h);
     labels.clear();
+    // In the picture nothing moves, so a name can make room for the drops of the site itself.
+    if (jump) for (const box of scene.drops()) labels.shun(box);
     const look: Look = {
       phase: 'done',
       time,

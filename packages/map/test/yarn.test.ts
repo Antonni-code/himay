@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { type Coil, lies, ruler, string, TURN } from '../src/coil.ts';
-import type { Mark } from '../src/index.ts';
+import { type Coil, lies, string, TURN } from '../src/coil.ts';
+import type { Mark, Placed } from '../src/index.ts';
 import { layout } from '../src/layout.ts';
 import { createScene } from '../src/scene.ts';
 import { K } from '../src/strands.ts';
 
 const box = { w: 1200, h: 800, l: 372, r: 14, t: 22, b: 78 };
-const coil: Coil = { x: 260, y: 200, inner: 0.4, turns: 3.4 };
+const coil: Coil = { x: 260, y: 200, inner: 0.4, turns: 2.4 };
 const FRAME = 1 / 60;
 
 /** `own` requests of the site itself and then `others`, one every 40 ms. */
@@ -42,16 +42,15 @@ const until = (scene: ReturnType<typeof open>, time: number, seconds: number, ea
 };
 
 describe('the coil', () => {
-  it('turns lengths of yarn into angles and back', () => {
-    const rule = ruler(coil);
-    for (const share of [0, 0.1, 0.5, 0.93, 1])
-      expect(rule.of(rule.at(rule.whole * share))).toBeCloseTo(rule.whole * share, 3);
-  });
-
-  it('never lies on itself', () => {
-    const far = (c: number) => Math.hypot(...lies(coil, c));
-    for (let c = 0; c < (coil.turns - 1) * TURN; c += 0.05)
-      expect(far(c) - far(c + TURN)).toBeGreaterThan(14);
+  it('is laid by a hand, but never on itself', () => {
+    const far = (w: number) => Math.hypot(...lies(coil, w));
+    let [least, most] = [1e9, 0];
+    for (let w = 0; w < (coil.turns - 1) * TURN; w += 0.05) {
+      const gap = far(w + TURN) - far(w);
+      [least, most] = [Math.min(least, gap), Math.max(most, gap)];
+    }
+    expect(least).toBeGreaterThan(14);
+    expect(most).toBeGreaterThan(least * 2);
   });
 
   it('strings drops in their order, apart from each other, however many there are', () => {
@@ -74,19 +73,19 @@ describe('the coil', () => {
 });
 
 describe('the one long yarn', () => {
-  it('takes the ball apart: the more of it lies on the table, the smaller the ball', () => {
+  it('is pulled out of the ball: the more of it lies on the table, the smaller the ball', () => {
     const scene = open(page(30, 10));
     const start = scene.core().r;
-    let [size, whole, most] = [start, scene.rope.whole(), 0];
+    let [size, fed, most] = [start, 0, 0];
     until(scene, 5000, 8, () => {
       const now = scene.core().r;
       expect(now).toBeLessThanOrEqual(size + 1e-6);
-      most = Math.max(most, scene.rope.whole() - whole);
-      [size, whole] = [now, scene.rope.whole()];
+      if (fed) most = Math.max(most, scene.rope.fed() - fed);
+      [size, fed] = [now, scene.rope.fed()];
     });
     expect(size).toBeLessThan(start * 0.3);
-    expect(whole).toBeGreaterThan(start * 9);
-    // It is laid, not thrown: nowhere near a whole turn in one picture.
+    expect(fed).toBeGreaterThan(start * 6);
+    // It is pulled, not thrown.
     expect(most).toBeLessThan(90);
   });
 
@@ -104,8 +103,8 @@ describe('the one long yarn', () => {
             expect(Math.abs((points[b + n] as number) - (points[next * K * 4 + n] as number))).toBeLessThan(
               0.01,
             );
-        // Its last part ends in the wool.
-        if (part > slots.length - 3) continue;
+        // Its last parts end in the wool.
+        if (part > slots.length - 5) continue;
         const far = Math.hypot(
           (points[a] as number) - x,
           (points[a + 1] as number) - y,
@@ -116,38 +115,20 @@ describe('the one long yarn', () => {
     });
   });
 
-  it('carries every file of the site to its place, in the order they were asked for', () => {
+  it('carries the files of the site out of the ball, in the order they were asked for', () => {
     const marks = page(24, 6);
     const scene = open(marks);
+    const place = (at: number) => scene.strands.end(scene.slotOf(at));
+    const { x, y } = scene.core();
     until(scene, 5000, 9);
-    const placed = scene.placed();
-    marks.forEach((_, at) => {
-      const [x, y] = scene.strands.end(scene.slotOf(at));
-      expect(Math.hypot(x - (placed?.x[at] ?? 0), y - (placed?.y[at] ?? 0))).toBeLessThan(at < 24 ? 14 : 1.5);
-      if (at && at < 24) expect(placed?.along[at]).toBeGreaterThan((placed?.along[at - 1] as number) ?? 0);
-    });
-  });
-
-  it('lets threads to others begin on the yarn itself', () => {
-    const scene = open(page(12, 12));
-    until(scene, 5000, 9);
-    const points = scene.strands.points();
-    for (let at = 12; at < 24; at++) {
-      const j = scene.slotOf(at) * K * 4;
-      let least = 1e9;
-      for (const slot of scene.rope.slots)
-        for (let k = 0; k < K; k++) {
-          const i = (slot * K + k) * 4;
-          least = Math.min(
-            least,
-            Math.hypot(
-              (points[i] as number) - (points[j] as number),
-              (points[i + 1] as number) - (points[j + 1] as number),
-            ),
-          );
-        }
-      expect(least).toBeLessThan(12);
-    }
+    const [fx, fy] = scene.rope.at(0);
+    // The page itself closes the free end, which lies furthest out.
+    expect(Math.hypot(place(0)[0] - fx, place(0)[1] - fy)).toBeLessThan(14);
+    expect(Math.hypot(place(0)[0] - x, place(0)[1] - y)).toBeGreaterThan(
+      Math.hypot(place(23)[0] - x, place(23)[1] - y) * 1.5,
+    );
+    const { along } = scene.placed() as Placed;
+    for (let at = 1; at < 24; at++) expect(along[at]).toBeGreaterThan(along[at - 1] as number);
   });
 
   it('is wound up again when somebody goes back in time', () => {
@@ -158,8 +139,27 @@ describe('the one long yarn', () => {
     expect(scene.core().r).toBeGreaterThan(r * 2);
     expect(scene.off(scene.slotOf(2))).toBe(1);
     for (const at of [3, 19, 20, 29]) expect(scene.off(scene.slotOf(at))).toBe(0);
-    let steps = 0;
-    while (scene.aim(100, 'done', null, FRAME) && steps < 600) steps++;
-    expect(steps).toBeLessThan(200);
+    expect(scene.aim(100, 'done', null, FRAME)).toBe(false);
+  });
+
+  it('comes to rest soon, whatever is asked of it', () => {
+    const scene = open(page(20, 60));
+    for (const [time, lens] of [
+      [5000, null],
+      [5000, 'calls'],
+      [900, null],
+      [5000, 'leaks'],
+    ] as const) {
+      let frames = 0;
+      for (; frames < 600; frames++) {
+        const moves = [
+          scene.aim(time, 'done', lens, FRAME),
+          scene.wind(0, FRAME, box),
+          scene.strands.step(FRAME),
+        ];
+        if (!moves.some(Boolean)) break;
+      }
+      expect(frames).toBeLessThan(330);
+    }
   });
 });

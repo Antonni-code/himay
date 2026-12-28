@@ -30,17 +30,34 @@ uniform vec2 front;
 uniform vec3 touch;
 out vec4 ink;
 const float TURN = 6.28318;
+/** How far a band of windings stands off the outline here, from 0 to 1. It rounds off towards its edges. */
+float passes(vec3 at, vec4 a, vec4 b, vec4 c, bool first) {
+  float around = atan(dot(at, cross(a.xyz, b.xyz)), dot(at, b.xyz));
+  float been = fract((around - front.x) * sign(front.y) / TURN);
+  float lat = asin(clamp(dot(at, a.xyz), -1., 1.)) - a.w + sin(around * 2. + c.x) * .012;
+  float left = b.w * .5 - abs(lat) / wide;
+  if (first && front.y != 0.) left = min(left, (been - abs(front.y)) / wide);
+  return left <= 0. ? 0. : sqrt(1. - pow(1. - min(left, 1.), 2.));
+}
 void main() {
   float far = dot(spot, spot), out_ = sqrt(far), dot_ = 1. / ball;
   float deep = 1., across = 0., along = 0., which = 0., high = 0., lift = 1., cover = 0., rim = 0.;
   vec3 pole = vec3(0., 1., 0.), n = vec3(0., 0., 1.);
   vec3 tip = vec3(touch.xy, sqrt(max(0., 1. - dot(touch.xy, touch.xy))));
-  float dent = 0.;
+  float dent = 0., core = band[${LAYERS * 3 - 1}].y;
   for (int i = 0; i < ${LAYERS}; i++) {
     vec4 a = band[i * 3], b = band[i * 3 + 1], c = band[i * 3 + 2];
     float inner = c.y;
+    // A band that goes over the outline hides what is behind it. Between it and the windings under it no table is seen.
+    if (out_ > core - dot_ * 2. && out_ < inner)
+      rim = max(rim, mix(core, inner, passes(vec3(spot / out_, 0.), a, b, c, i == 0)));
     // Beside the ball only its outline counts, for the down that stands off it.
-    bool beside = out_ > inner;
+    bool last = i == ${LAYERS - 1}, beside = out_ > inner;
+    if (last && beside && rim > out_) {
+      beside = false;
+      inner = rim;
+      deep *= .4;
+    }
     vec3 at = beside ? vec3(spot / out_, 0.) : vec3(spot, sqrt(inner * inner - far)) / inner;
     if (!beside && touch.z > .001) {
       // Yarn gives way to a finger: the windings under it move apart, and those around it close up.
@@ -48,7 +65,6 @@ void main() {
       dent = touch.z * exp(-off * off * 11.);
       at = normalize(mix(at, tip, dent * .42));
     }
-    bool last = i == ${LAYERS - 1};
     float threads = last ? 999. : b.w;
     float lat = asin(clamp(dot(at, a.xyz), -1., 1.)) - a.w;
     if (abs(lat) > (threads * .5 + 1.7) * wide) continue;
@@ -75,7 +91,7 @@ void main() {
       across = fract(row) * 2. - 1.;
       along = around * cos(lat) / wide + hash(vec2(which, 2.)) * 9.;
       deep *= mix(.25, 1., cut);
-      cover = 1. - smoothstep(inner - dot_ * 1.5, inner, out_);
+      cover = 1. - smoothstep(-dot_ * 1.5, 0., out_ - max(inner, rim));
       break;
     }
     // Whatever lies further out throws a little shade on what is under its edge.

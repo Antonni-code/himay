@@ -68,11 +68,12 @@ export function createStrands() {
         goal[i] = now[i] as number;
       }
     },
-    /** Puts a strand, or all of them, where it is heading. */
+    /** Puts a strand, or all of them, where it is heading. There it stays until something moves it. */
     settle(slot?: number) {
       const [from, to] = slot === undefined ? [0, size] : [slot, slot + 1];
       now.set(goal.subarray(from * K * FOUR, to * K * FOUR), from * K * FOUR);
       speed.fill(0, from * K * FOUR, to * K * FOUR);
+      asleep.fill(1, from, to);
     },
     /** Moves everything by one frame. False once nothing moves any more. */
     step(seconds: number): boolean {

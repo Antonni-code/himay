@@ -178,7 +178,7 @@ export function LensNote({ scan: { items, report }, choice, onPick, onFind }: Pr
       {lens === 'calls' && (
         <>
           <p className="note">
-            Each thread now starts at the file that asked for it. The longest chain has{' '}
+            A blue thread runs from each file to what it asked for. The longest chain has{' '}
             {count(chain.length, 'step')}:
           </p>
           <ul className="owners">

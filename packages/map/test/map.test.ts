@@ -49,43 +49,37 @@ describe('layout', () => {
     expect(layout({ marks, box })).toEqual(layout({ marks, box }));
   });
 
-  it('keeps marks inside the canvas, apart, and other owners outside the yarn', () => {
+  it('gives every service a place inside the canvas, off the yarn and off the others', () => {
     const marks = toMarks(many(300));
-    const { x, y, r, core } = layout({ marks, box });
-    let overlaps = 0;
-    marks.forEach((mark, a) => {
-      const [ax, ay, ar] = [x[a], y[a], r[a]] as [number, number, number];
-      expect(ax).toBeGreaterThan(box.l - 20);
-      expect(ax).toBeLessThan(box.w);
-      expect(ay).toBeGreaterThan(0);
-      expect(ay).toBeLessThan(box.h);
-      const far = Math.hypot((ax - core.x) / core.coil.x, (ay - core.y) / core.coil.y);
-      if (!mark.self) expect(far).toBeGreaterThan(1);
-      for (let b = a + 1; b < marks.length; b++) {
-        const gap = Math.hypot(ax - (x[b] as number), ay - (y[b] as number)) - ar - (r[b] as number);
-        if (gap < -1) overlaps++;
-      }
+    const { core, bundles } = layout({ marks, box });
+    expect(bundles).toHaveLength(7);
+    bundles.forEach(({ x, y, reach }, a) => {
+      expect(x - reach).toBeGreaterThan(box.l);
+      expect(x + reach).toBeLessThan(box.w - box.r);
+      expect(y - reach).toBeGreaterThan(box.t);
+      expect(y + reach).toBeLessThan(box.h - box.b);
+      expect(Math.hypot((x - core.x) / core.coil.x, (y - core.y) / core.coil.y)).toBeGreaterThan(1);
+      for (const other of bundles.slice(a + 1))
+        expect(Math.hypot(x - other.x, y - other.y)).toBeGreaterThan((reach + other.reach) * 0.9);
     });
-    expect(overlaps).toBeLessThan(5);
   });
 
   it('moves little when one request joins', () => {
-    const before = toMarks(many(80));
-    const old = layout({ marks: before, box });
+    const old = layout({ marks: toMarks(many(80)), box });
     const next = layout({ marks: toMarks(many(81)), box, from: old });
-    const moved = before.map((_, at) =>
-      Math.hypot(
-        (next.x[at] as number) - (old.x[at] as number),
-        (next.y[at] as number) - (old.y[at] as number),
-      ),
-    );
-    expect(moved.sort((a, b) => a - b)[40]).toBeLessThan(40);
+    for (const { owner, x, y } of next.bundles) {
+      const before = old.bundles.find((bundle) => bundle.owner === owner);
+      expect(Math.hypot(x - (before?.x ?? 1e9), y - (before?.y ?? 1e9))).toBeLessThan(40);
+    }
   });
 
   it('survives having nothing to place, and no room', () => {
     expect(layout({ marks: [], box }).core.r).toBeGreaterThan(0);
-    const { x } = layout({ marks: toMarks(many(20)), box: { w: 1, h: 1, l: 0, r: 0, t: 0, b: 0 } });
-    expect([...x].every(Number.isFinite)).toBe(true);
+    const { r, bundles } = layout({
+      marks: toMarks(many(20)),
+      box: { w: 1, h: 1, l: 0, r: 0, t: 0, b: 0 },
+    });
+    expect([...r, ...bundles.flatMap(({ x, y }) => [x, y])].every(Number.isFinite)).toBe(true);
   });
 });
 
@@ -99,9 +93,9 @@ it('pulls threads out of the ball, and comes to rest', () => {
   let steps = 0;
   while (scene.strands.step(1 / 60) && steps < 1000) steps++;
   expect(steps).toBeLessThan(240);
-  const placed = scene.placed();
-  const [x, y] = scene.strands.end(scene.slotOf(1));
-  expect(Math.hypot(x - (placed?.x[1] ?? 0), y - (placed?.y[1] ?? 0))).toBeLessThan(1);
+  const { x = 0, y = 0, reach = 0 } = scene.cords.of('Service 1')?.bundle ?? {};
+  const [ax, ay] = scene.strands.end(scene.slotOf(1));
+  expect(Math.hypot(ax - x, ay - y)).toBeLessThan(reach);
 });
 
 it('starts over for another page without drawing the one before', () => {
@@ -110,7 +104,7 @@ it('starts over for another page without drawing the one before', () => {
   scene.set(marks, layout({ marks, box }));
   const { core } = scene.placed() ?? {};
   scene.reset();
-  expect(scene.placed()).toMatchObject({ core, ids: [], bundles: [] });
+  expect(scene.placed()).toMatchObject({ core, bundles: [] });
   scene.aim(0, 'scanning', null);
 });
 

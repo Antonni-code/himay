@@ -23,6 +23,8 @@ export type Frame = {
   /** The finger on the ball, in radii from its middle, and how deep it goes. */
   touch: Point3;
   clock: number;
+  /** Pixels from the ball to the light that runs over everything. */
+  wave: number;
   threads: { data: Float32Array; count: number };
   beads: { data: Float32Array; count: number };
   /** Middle and half size of every pane, then its corner, accent and presence. */
@@ -94,6 +96,7 @@ export function createPainter(canvas: HTMLCanvasElement, slow = false) {
         one.set('paper', ...tones.paper);
         one.set('dusk', dusk);
         one.set('clock', clock);
+        one.set('wave', what.wave);
         one.set('rope', ...rope);
         one.set('girth', thick);
         one.whole('points', 0);

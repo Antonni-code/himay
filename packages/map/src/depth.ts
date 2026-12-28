@@ -100,6 +100,7 @@ export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks)
         ...dress.ball(),
         touch: [touch.x, touch.y, touch.much],
         clock: look.clock ?? 0,
+        wave: scene.wave(),
         threads: dress.threads(),
         beads: dress.beads(scene, look, tones),
         panes: panes.pack(),

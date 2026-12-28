@@ -1,24 +1,25 @@
 import { WOOL } from './wool.ts';
-import { SPACE } from './yarn.ts';
+import { SPACE, WAVE } from './yarn.ts';
 
 /** Place and radius, colour and fade, then kind, how far it lies above the yarn, and which way it is drawn out. */
 export const BEAD = [4, 4, 4];
 /** A drop throws light and shade on what is around it, so its square is larger than itself. */
 const GLOW = 2.1;
 
-export const BEADS = `${SPACE}
+export const BEADS = `${SPACE}${WAVE}
 layout(location = 0) in vec4 body;
 layout(location = 1) in vec4 tone;
 layout(location = 2) in vec4 form;
 out vec2 spot;
 flat out vec4 colour;
 flat out vec4 shape;
-flat out float kind, wide, deep, floor_;
+flat out float kind, wide, deep, floor_, flash;
 void main() {
   spot = (vec2(gl_VertexID % 2, gl_VertexID / 2) * 2. - 1.) * ${GLOW};
   vec4 here = see(body.xyz);
   wide = body.w * here.w;
   if (wide < .6) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  flash = lit(length(here.xy - mid));
   colour = tone;
   kind = form.x;
   // Drawn out along the yarn it is thinner across it: water does not get more.
@@ -35,7 +36,7 @@ export const BEAD_INK = `${WOOL}
 in vec2 spot;
 flat in vec4 colour;
 flat in vec4 shape;
-flat in float kind, wide, deep, floor_;
+flat in float kind, wide, deep, floor_, flash;
 uniform sampler2D behind;
 uniform vec2 room;
 out vec4 ink;
@@ -97,6 +98,7 @@ void main() {
   seen = mix(seen, mix(plain, seen, smoothstep(1. - line * 2., 1. - line * .5, far) * .85), film);
   if (kind > 1.5) seen = mix(seen, mix(seen * .3, vec3(1.), .1), (1. - smoothstep(line * .6, line * .6 + soft, abs(far - .7))) * .8);
   seen += (window * bars * .9 + spark * .5) * mix(1., .4, film) + rim * .3;
+  seen += vec3(1., .96, .88) * flash * (.1 + .34 * edge);
   ink = vec4(mix(ground, mix(seen, plain, colour.a), cover), 1.);
   gl_FragDepth = deep - normal.z * wide / 6000.;
 }`;

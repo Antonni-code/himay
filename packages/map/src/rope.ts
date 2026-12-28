@@ -1,28 +1,29 @@
 import type { Ball } from './ball.ts';
 import { EYE } from './camera.ts';
 import { type Coil, lies, TURN } from './coil.ts';
+import { find, read } from './measure.ts';
 import { K, type Path, type Strands } from './strands.ts';
-import { size as far, long, type Point, plus, soft } from './vector.ts';
+import { size as far, long, mix, type Point, plus, soft } from './vector.ts';
 
 /** Strands in a row that make up the one long yarn. Neighbours share the point where they meet. */
-export const PARTS = 15;
+const PARTS = 15;
 const POINTS = PARTS * (K - 1) + 1;
 /** By what angle the yarn is in the air between the ball and the table, and how much of it is still seen on the ball. */
 export const LIFT = 1.3;
 const HELD = 0.5;
-/** Places it is worked out at: before the coil, on it, in the air and on the ball. */
-const FINE = [44, 330, 40, 10] as const;
-const ALL = FINE.reduce((sum, n) => sum + n, 1);
+/** Places it is worked out at: on the table, in the air and on the ball. */
+const [TABLE, AIR, WOOL] = [330, 40, 10];
+const ALL = TABLE + AIR + WOOL + 1;
 
-/** Everything the yarn depends on. `head` is the angle up to which it lies, `loose` is 1 while its end is out of sight. */
+/** Everything the yarn depends on. `fed` pixels of it lie on the table, `hung` is 1 while its end is still held at `from`. */
 export type Lay = {
   x: number;
   y: number;
   size: number;
   thick: number;
   coil: Coil;
-  head: number;
-  loose: number;
+  fed: number;
+  hung: number;
   from: Point;
 };
 
@@ -30,90 +31,63 @@ export type Lay = {
 export const table = (size: number): number => -0.5 * size;
 
 /**
- * The one long yarn: from its free end round and round over the table, up through the air and on to the ball. A place on
- * it is an angle: 0 where the coil begins, `head` where it is being laid, below 0 on the way to the free end.
+ * The one long yarn. The ball feeds it: it comes down in one place and is pushed on along its way round the ball, and
+ * everything on it goes along. A place on it is counted in pixels from its free end.
  */
 export function createRope(strands: Strands, ball: Ball) {
   const slots = Array.from({ length: PARTS }, () => strands.add());
+  /** The way on the table, outwards from the ball, and how long it is up to each point. */
+  const way = new Float64Array((TABLE + 1) * 2);
+  const laid = new Float64Array(TABLE + 1);
+  /** The yarn itself, from its free end to the ball. */
   const fine = new Float64Array(ALL * 3);
   const length = new Float64Array(ALL);
   const path: Path = new Float32Array(K * 3);
-  const along = new Float32Array(K);
+  const run = new Float32Array(K);
   let lay: Lay | null = null;
-  let whole = 0;
+  /** The angle between two points of the way, and the one the free end has come to. */
+  let [step, reached] = [1, 0];
 
-  /** On the table. A coil that has no room yet lies packed around the ball, and slackens when the ball gets smaller. */
-  const flat = ({ coil, size, thick, head }: Lay, c: number): Point => {
-    const [x, y] = lies(coil, c);
+  /** Moves a place on the table out from under the ball, so many thicknesses of the yarn away from it. */
+  const clear = ([x, y]: [number, number], size: number, thick: number, off: number): [number, number] => {
     const at = Math.hypot(x, y) || 1;
-    const packed =
-      (size * 1.04 + thick * (0.9 + (1.02 * Math.max(0, head - c)) / TURN)) * (1 + size / 2 / EYE);
-    const more = packed - at;
+    const more = (size * 1.04 + thick * off) * (1 + size / 2 / EYE) - at;
     const by = (at + 0.5 * (more + Math.sqrt(more * more + thick * thick))) / at;
-    // What is laid later lies a little higher.
-    return [x * by, y * by, table(size) + (thick * 0.4 * c) / TURN];
+    return [x * by, y * by];
+  };
+  /** What has no room yet lies packed around the ball, and slackens when the ball gets smaller. */
+  const flat = ({ coil, size, thick }: Lay, w: number): [number, number] => {
+    return clear(lies(coil, w), size, thick, 0.9 + (1.3 * w) / TURN);
   };
   const bent = (a: Point, da: Point, b: Point, db: Point, t: number): Point => {
     const s = 1 - t;
     const [p, q, m, n] = [s * s * (1 + 2 * t), s * s * t, t * t * (3 - 2 * t), -t * t * s];
     return plus(plus(plus(long(a, far(a) * p), da, q), b, m), db, n);
   };
-  const slope = (one: Lay, c: number): Point => {
-    const [a, b] = [flat(one, c - 0.02), flat(one, c + 0.02)];
-    return [(b[0] - a[0]) / 0.04, (b[1] - a[1]) / 0.04, 0];
-  };
-  const place = (one: Lay, c: number): Point => {
-    const { head, size, thick, from } = one;
-    if (c < 0) {
-      const to = flat(one, 0);
-      const start: Point = [from[0] - one.x, from[1] - one.y, to[2]];
-      const wide = Math.hypot(to[0] - start[0], to[1] - start[1]);
-      const down = long(slope(one, 0), wide * 0.9);
-      return bent(start, [wide * 1.1, wide * 0.16, 0], to, down, 1 + c);
-    }
-    if (c <= head) return flat(one, c);
-    const { foot, on } = ball.end();
-    const t = (c - head) / LIFT;
-    if (t <= 1) {
-      const p = bent(
-        flat(one, head),
-        long(slope(one, head), far(slope(one, head)) * LIFT),
-        long(foot, size),
-        long(on, size * LIFT),
-        t,
-      );
-      return long(p, Math.max(far(p), size * 1.005));
-    }
-    // The last bit goes on round the ball and dives, so that it is seen to come out of the wool and not to end on it.
-    const more = (t - 1) * LIFT;
-    return long(
-      plus(foot, on, Math.tan(Math.min(1, more))),
-      Math.max(size * 0.3, size - thick * 3.4 * soft(0, HELD, more)),
-    );
-  };
+  /** A point of the way, `at` steps from the ball. */
+  const spot = (at: number): [number, number] => [read(way, 2, 0, at), read(way, 2, 1, at)];
 
   return {
     slots,
     /** The yarn as it is from now on. */
     lay(next: Lay) {
       lay = next;
-    },
-    /** Where a place of the yarn is. */
-    at(c: number): Point {
-      if (!lay) return [0, 0, 0];
-      const [x, y, z] = place(lay, c);
-      return [x + lay.x, y + lay.y, z];
-    },
-    /** How much of it can be seen, in pixels. */
-    whole: () => whole,
-    /** Hands the yarn to its strands. `still` puts it there, otherwise it takes along what a tug has done to it. */
-    pose(still: boolean) {
-      if (!lay) return;
-      const [tail, coil, air, held] = FINE;
-      const { head, loose } = lay;
+      const { coil, size, thick, fed, hung, x, y, from } = next;
+      step = (coil.turns * TURN * 1.04) / TABLE;
+      for (let i = 0; i <= TABLE; i++) {
+        const [px, py] = flat(next, i * step);
+        way[i * 2] = px;
+        way[i * 2 + 1] = py;
+        laid[i] = i
+          ? (laid[i - 1] as number) +
+            Math.hypot(px - (way[i * 2 - 2] as number), py - (way[i * 2 - 1] as number))
+          : 0;
+      }
+      const end = find(laid, TABLE + 1, fed);
+      reached = end * step;
+      const deep = table(size);
       let i = 0;
-      const put = (c: number) => {
-        const p = place(lay as Lay, c);
+      const put = (p: Point) => {
         fine.set(p, i * 3);
         if (i) {
           const j = i * 3;
@@ -122,13 +96,76 @@ export function createRope(strands: Strands, ball: Ball) {
         }
         i++;
       };
-      for (let n = 0; n < tail; n++) put(-loose * (1 - n / tail));
-      for (let n = 0; n < coil; n++) put((head * n) / coil);
-      for (let n = 0; n < air; n++) put(head + (LIFT * n) / air);
-      for (let n = 0; n <= held; n++) put(head + LIFT + (HELD * n) / held);
-      whole = length[ALL - 1] as number;
+      const [tx, ty] = spot(0);
+      const [ux, uy] = spot(1);
+      /** The direction in which it goes on, there where it comes down. */
+      const out = long([ux - tx, uy - ty, 0], 1);
+      const start: Point = [from[0] - x, from[1] - y, deep];
+      const wide = Math.hypot(tx - start[0], ty - start[1]);
+      for (let n = 0; n < TABLE; n++) {
+        const share = n / TABLE;
+        const [px, py] = spot(end * (1 - share));
+        // What is laid later lies a little higher.
+        const p: Point = [px, py, deep + (thick * 0.4 * (end * share * step)) / TURN];
+        if (!hung) put(p);
+        else {
+          // Until somebody scans, its end is held behind the address. From there it swings into its place.
+          const held = bent(
+            start,
+            [wide * 1.1, wide * 0.16, 0],
+            [tx, ty, deep],
+            long(out, -wide * 0.9),
+            share,
+          );
+          const [mx, my, mz] = mix(p, held, hung);
+          put([...clear([mx, my], size, thick, 0.9), mz]);
+        }
+      }
+      const { foot, on } = ball.end();
+      const [down, slope] = [
+        fine.subarray((TABLE - 1) * 3, TABLE * 3),
+        long(out, -Math.hypot(tx, ty) * LIFT),
+      ];
+      const last: Point = [tx, ty, Math.max(deep, down[2] as number)];
+      for (let n = 0; n < AIR; n++) {
+        const p = bent(last, slope, long(foot, size), long(on, size * LIFT), n / AIR);
+        put(long(p, Math.max(far(p), size * 1.005)));
+      }
+      // The last bit goes on round the ball and dives, so that it is seen to come out of the wool and not to end on it.
+      for (let n = 0; n <= WOOL; n++) {
+        const more = (HELD * n) / WOOL;
+        const dives = Math.max(size * 0.3, size - thick * 3.4 * soft(0, HELD, more));
+        put(long(plus(foot, on, Math.tan(more)), dives));
+      }
+    },
+    /** Where the yarn is, so many pixels from its free end. */
+    at(m: number): Point {
+      const i = find(length, ALL, m);
+      return [read(fine, 3, 0, i) + (lay?.x ?? 0), read(fine, 3, 1, i) + (lay?.y ?? 0), read(fine, 3, 2, i)];
+    },
+    /** By what angle the free end has gone round. */
+    reached: () => reached,
+    /** The place on the table at an angle, the way the yarn is pushed on there, and how far that is from its free end. */
+    beside(w: number): { x: number; y: number; heading: [number, number]; m: number } {
+      const at = Math.min(w, reached) / (step || 1);
+      const [[x, y], [ax, ay], [bx, by]] = [spot(at), spot(at - 0.5), spot(at + 0.5)];
+      const wide = Math.hypot(bx - ax, by - ay) || 1;
+      return {
+        x: x + (lay?.x ?? 0),
+        y: y + (lay?.y ?? 0),
+        heading: [(bx - ax) / wide, (by - ay) / wide],
+        m: Math.max(0, (length[TABLE] as number) - read(laid, 1, 0, at)),
+      };
+    },
+    /** How much of it lies on the table, and how much can be seen in all. In pixels. */
+    fed: () => length[TABLE] as number,
+    whole: () => length[ALL - 1] as number,
+    /** Hands the yarn to its strands. `still` puts it there, otherwise it takes along what a tug has done to it. */
+    pose(still: boolean) {
+      if (!lay) return;
+      const whole = length[ALL - 1] as number;
       // Points at even distances, or the yarn would be twisted tighter where they lie close.
-      i = 0;
+      let i = 0;
       for (let part = 0; part < PARTS; part++) {
         for (let k = 0; k < K; k++) {
           const at = (whole * (part * (K - 1) + k)) / (POINTS - 1);
@@ -142,14 +179,14 @@ export function createRope(strands: Strands, ball: Ball) {
           }
           path[k * 3] = (path[k * 3] as number) + lay.x;
           path[k * 3 + 1] = (path[k * 3 + 1] as number) + lay.y;
-          along[k] = at;
+          run[k] = at;
         }
         const slot = slots[part] as number;
         if (still) {
           strands.lay(slot, path);
           strands.settle(slot);
         } else strands.carry(slot, path);
-        strands.measure(slot, along);
+        strands.measure(slot, run);
       }
     },
   };

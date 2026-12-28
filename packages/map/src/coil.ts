@@ -1,20 +1,21 @@
 import { chance } from './types.ts';
+import { soft } from './vector.ts';
 
-/** How the yarn lies on the table: half as wide and as high as it gets, how far in it ends, and how often it goes round. */
+/** How the yarn lies on the table: half as wide and as high as it gets, how far in it begins, and how often it goes round. */
 export type Coil = { x: number; y: number; inner: number; turns: number };
 
 export const TURN = Math.PI * 2;
-/** Where the free end lies: below the ball, a little to the left. From there the yarn goes round against the clock. */
+/** Where the yarn comes down from the ball: below it, a little to the left. From there it goes round with the clock. */
 export const BEGIN = 1.95;
-/** A hand does not lay a perfect spiral. */
-const sway = (c: number): number =>
-  0.5 * Math.sin(c * 0.83) + 0.3 * Math.sin(c * 1.71) + 0.2 * Math.sin(c * 2.9);
+/** A hand does not lay a spiral. Every loop lies a little beside the one before, closer here and wider there. */
+const SWAY = 0.1;
+const sway = (w: number): number => 0.62 * Math.sin(w * 0.86 + 0.9) + 0.38 * Math.sin(w * 2.1 + 2.4);
 
 /** The place on the table, seen from the middle of the ball, where the yarn lies after going round by an angle. */
-export function lies({ x, y, inner, turns }: Coil, c: number): [number, number] {
-  const pitch = (1 - inner) / turns;
-  const far = 1 - pitch * (c / TURN - 0.34 * sway(c));
-  return [Math.cos(BEGIN - c) * far * x, Math.sin(BEGIN - c) * far * y];
+export function lies({ x, y, inner, turns }: Coil, w: number): [number, number] {
+  const share = w / (turns * TURN);
+  const far = 1 - (1 - inner) * Math.max(0, 1 - share) ** 1.5 + SWAY * soft(0, 0.3, share) * sway(w);
+  return [Math.cos(BEGIN + w) * far * x, Math.sin(BEGIN + w) * far * y];
 }
 
 /** Part of the way from one coil to another. The other one itself once nobody could tell them apart. */
@@ -27,39 +28,18 @@ export function nearer(a: Coil, b: Coil, share: number): Coil {
 /** Steps a turn is measured in. */
 const FINE = 48;
 
-/** Turns lengths of yarn into angles and back. */
-export function ruler(coil: Coil) {
+/** How long the yarn is that lies like that. */
+export function lengthOf(coil: Coil): number {
   const count = Math.ceil(coil.turns * FINE);
-  const step = (coil.turns * TURN) / count;
-  const far = new Float64Array(count + 1);
+  let far = 0;
   let [px, py] = lies(coil, 0);
   for (let i = 1; i <= count; i++) {
-    const [x, y] = lies(coil, i * step);
-    far[i] = (far[i - 1] as number) + Math.hypot(x - px, y - py);
+    const [x, y] = lies(coil, (i * coil.turns * TURN) / count);
+    far += Math.hypot(x - px, y - py);
     [px, py] = [x, y];
   }
-  return {
-    whole: far[count] as number,
-    /** How much yarn lies up to an angle. */
-    of(c: number): number {
-      const at = Math.max(0, Math.min(count - 1e-6, c / step));
-      const i = Math.floor(at);
-      return (far[i] as number) + ((far[i + 1] as number) - (far[i] as number)) * (at - i);
-    },
-    /** The angle after so much yarn. */
-    at(length: number): number {
-      let [low, high] = [0, count];
-      while (high - low > 1) {
-        const middle = (low + high) >> 1;
-        if ((far[middle] as number) <= length) low = middle;
-        else high = middle;
-      }
-      const [a, b] = [far[low] as number, far[high] as number];
-      return (low + Math.max(0, Math.min(1, (length - a) / (b - a || 1)))) * step;
-    },
-  };
+  return far;
 }
-export type Ruler = ReturnType<typeof ruler>;
 
 /**
  * Where drops hang along the yarn, in the order given. The first one closes the free end, the others keep their distance,
