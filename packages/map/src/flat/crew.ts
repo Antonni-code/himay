@@ -33,7 +33,7 @@ export function cuts(side: number, r: number, many: number): number[] {
   return [...rows.slice(0, many), side];
 }
 
-type Job = { id: number; key: string; r: number; took: number; left: number; still: boolean };
+type Job = { id: number; key: string; r: number; took: number; left: number; begun: boolean; still: boolean };
 
 /** A core for the page itself and one for the browser. */
 const helping = () => Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 2));
@@ -72,6 +72,9 @@ export function createCrew(start?: () => Worker) {
     // It keeps its size while the ball gets smaller. Another one for every picture would take longer than the ball.
     const has = back?.[0].width ?? 0;
     if (!back || has < side || has > side * 2) back = paper(Math.ceil(side * 1.1), Math.ceil(side * 1.1));
+    // What is left of a larger ball would shine through at the edge.
+    if (!job.begun) back[1].clearRect(0, 0, back[0].width, back[0].height);
+    job.begun = true;
     back[1].putImageData(new ImageData(data, side, to - from), 0, from);
     job.took += took;
     if (--job.left) return;
@@ -122,7 +125,7 @@ export function createCrew(start?: () => Worker) {
         const rows = cuts(side, r, many * EACH);
         id++;
         queue = rows.slice(1).map((to, n) => ({ job: id, side, r, look, from: rows[n] as number, to }));
-        job = { id, key, r, took: 0, left: queue.length, still };
+        job = { id, key, r, took: 0, left: queue.length, begun: false, still };
         hand();
       }
       const coarse = shown.key !== key || shown.r < Math.ceil(finest) / 1.1;
