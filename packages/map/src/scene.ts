@@ -32,8 +32,9 @@ export function createScene() {
   /** The site's own marks in the order in which they hang along the yarn. */
   let own: number[] = [];
   let rule = ruler({ x: 1, y: 1, inner: 0.5, turns: 1 });
-  /** How the yarn lies now. Another layout wants it elsewhere, and it goes there without a jump. */
+  /** How the yarn lies now, and what it follows to where a new layout wants it: it starts as softly as it stops. */
   let coil: Coil | null = null;
+  let pull: Coil | null = null;
   /** Radius of the ball as it is now. */
   let size = 0;
   /** How far the yarn was laid when the ball was last turned, and how far it has run off without being laid. */
@@ -118,7 +119,9 @@ export function createScene() {
       if (!placed) return false;
       const { core, x, y, along, bundles } = placed;
       const before = coil;
-      coil = seconds === null || !coil ? core.coil : nearer(coil, core.coil, 1 - Math.exp(-seconds * 3));
+      const near = seconds === null ? 1 : 1 - Math.exp(-seconds * 5);
+      pull = near === 1 || !pull ? core.coil : nearer(pull, core.coil, near);
+      coil = near === 1 || !coil ? core.coil : nearer(coil, pull, near);
       const all = coil.turns * TURN;
       const gone = marks.reduce((sum, mark) => sum + (mark.start > time ? 0 : 1), 0);
       // While more is to come the drops share the yarn there is by then. They move up along it when it gets longer.
