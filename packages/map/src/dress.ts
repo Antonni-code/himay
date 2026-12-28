@@ -1,8 +1,9 @@
 import { isRed, type Look } from './draw.ts';
 import type { Rgb } from './gl/painter.ts';
 import type { Scene } from './scene.ts';
-import { K, levelOf, THREAD, TOP } from './strands.ts';
+import { K } from './strands.ts';
 import { chance, isWhole } from './types.ts';
+import { soft } from './vector.ts';
 
 export type Tones = { paper: Rgb; pane: Rgb; accent: Rgb; leak: Rgb; yarn: Rgb; dark: boolean };
 
@@ -15,6 +16,9 @@ const QUIET = 0.2;
 /** Decides what every strand and bead wears. Changes flow in, so focus moves like light and not like a switch. */
 export function createDress() {
   let threads = new Float32Array(0);
+  /** Only the rows that can be seen, for the graphics card. */
+  let shown = new Float32Array(0);
+  let many = 0;
   let beads = new Float32Array(0);
   let faded = new Float32Array(0);
   let count = 0;
@@ -22,16 +26,17 @@ export function createDress() {
   let ball = { whole: 1, quiet: 0 };
 
   return {
-    threads: () => ({ data: threads, count }),
+    threads: () => ({ data: shown, count: many }),
     ball: () => ball,
     /** Returns false once every colour is what it should be. */
     wear(scene: Scene, look: Look, tones: Tones, seconds: number | null): boolean {
-      const { strands, resting } = scene;
+      const { strands } = scene;
       const need = strands.count();
       if (threads.length < need * ROW) {
         const wider = new Float32Array(need * ROW * 2);
         wider.set(threads);
         threads = wider;
+        shown = new Float32Array(wider.length);
       }
       const ease = seconds === null ? 1 : 1 - Math.exp(-seconds * 9);
       let most = 0;
@@ -39,7 +44,8 @@ export function createDress() {
       const put = (slot: number, tone: Rgb, width: number, fade: number, dash = 0, pulse = -1, lift = 0) => {
         worn.add(slot);
         const o = slot * ROW;
-        const fresh = slot >= known ? 1 : ease;
+        // A thread that was not there a moment ago does not fade in from the colour of another one.
+        const fresh = slot >= known || !threads[o + 5] ? 1 : ease;
         for (let i = 0; i < 5; i++) {
           const goal = i < 3 ? (tone[i] as number) : i === 3 ? width : fade;
           const at = threads[o + 2 + i] as number;
@@ -53,42 +59,28 @@ export function createDress() {
         threads[o + 9] = lift;
       };
 
-      const { r } = scene.core();
+      const thick = scene.thick();
       const whole = isWhole(look.phase);
       const marks = scene.marks();
       const quiet = look.hot || look.lens ? QUIET : 0;
       const toward = (from: number, to: number) => (count ? from + (to - from) * ease : to);
       ball = { whole: toward(ball.whole, whole ? 1 : 0), quiet: toward(ball.quiet, quiet) };
-      for (const slot of resting) {
-        const seed = chance(String(slot), 11);
-        // Some strands of a page nobody has opened yet are blue. Once it is open, colour means something.
-        const tone =
-          whole && seed > 0.86 ? tones.accent : shade(tones.yarn, 0.82 + 0.36 * chance(String(slot), 12));
-        put(
-          slot,
-          tone,
-          Math.max(1.4, r * THREAD * (0.92 + 0.14 * seed)),
-          quiet,
-          0,
-          -1,
-          levelOf(slot) * r * THREAD,
-        );
-      }
-      put(scene.lead, whole ? tones.accent : tones.yarn, Math.max(3, Math.min(13, r * 0.046)), quiet);
+      put(scene.lead, whole ? tones.accent : tones.yarn, Math.max(3, thick * 0.98), quiet, 0, -1, thick);
       const unit = scene.placed()?.core.unit ?? 1;
       const crowd = Math.max(0.42, Math.min(1, Math.sqrt(90 / Math.max(1, marks.length))));
       marks.forEach((mark, at) => {
         const slot = scene.slotOf(at);
-        const seen = !whole && mark.start <= look.time;
-        const heavy = Math.min(1, Math.sqrt(mark.bytes / 6e5));
+        const off = scene.off(slot);
         const hot = look.hot?.has(mark.id) ?? false;
-        const red = seen && isRed(mark, look);
+        const red = !whole && isRed(mark, look);
+        // The site's own threads are the ball. One of them shows only when there is something to say about it.
+        if (!off || (mark.self && !hot && !red)) return;
+        const heavy = Math.min(1, Math.sqrt(mark.bytes / 6e5));
         const back = look.hot && !hot;
-        const wound = Math.max(1.2, r * THREAD * (0.7 + crowd * 0.3));
         // Yarn stays yarn: it leaves as thick as it was wound, and only gets finer as it is drawn out.
-        const drawn = Math.max(0, scene.off(slot) * 2 - 1);
+        const drawn = Math.max(0, off * 2 - 1);
         const fine = (4 + 6 * heavy + (hot ? 1.6 : 0) + (red ? 0.8 : 0)) * unit * crowd;
-        const width = mark.self || !seen ? wound : wound + (fine - wound) * drawn;
+        const width = mark.self ? thick : thick + (Math.min(thick, fine) - thick) * drawn;
         const tone = red ? tones.leak : hot ? tones.accent : tones.yarn;
         const sends = look.clock !== null && red && !mark.self && !back && mark.leak === 'confirmed';
         put(
@@ -98,11 +90,15 @@ export function createDress() {
           back ? (red ? 0.4 : mark.self ? 0.35 : 0.6) : 0,
           red && mark.leak === 'possible' ? 1 : 0,
           sends ? chance(mark.id, 3) : -1,
-          (seen ? TOP + (at % 9) + (hot || red ? 12 : 0) : levelOf(slot)) * r * THREAD,
+          thick * (1.2 + (at % 9) * 0.1 + (hot || red ? 1 : 0)),
         );
       });
-      // Strands nobody uses any more melt into the table.
-      for (let slot = 0; slot < need; slot++) if (!worn.has(slot)) put(slot, tones.yarn, 0, 1);
+      // What is on the ball is part of it, and what belonged to another page is gone.
+      many = 0;
+      for (let slot = 0; slot < need; slot++) {
+        if (worn.has(slot)) shown.set(threads.subarray(slot * ROW, (slot + 1) * ROW), many++ * ROW);
+        else threads[slot * ROW + 5] = 0;
+      }
       count = need;
       known = need;
       return most > 0.02 && seconds !== null;
@@ -129,7 +125,8 @@ export function createDress() {
           const tone = red ? tones.leak : hot ? tones.accent : plain;
           const o = many++ * BEAD_ROW;
           beads.set(scene.strands.end(scene.slotOf(at)), o);
-          beads[o + 3] = radius[at] as number;
+          // A drop forms on the thread, it is not suddenly there.
+          beads[o + 3] = (radius[at] as number) * soft(0, 0.4, scene.off(scene.slotOf(at)));
           beads.set(tone, o + 4);
           beads[o + 7] = faded[at] as number;
           beads[o + 8] = arrived ? (mark.members.length > 1 ? 2 : 0) : 1;

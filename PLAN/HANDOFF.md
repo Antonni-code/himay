@@ -2,10 +2,10 @@
 
 - Active task: none. The first release is v0.1.0 (2026-12-25), see Releases on GitHub. Ideas for a next round: the end of `PLAN/archive/15-flow.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
 - Branch: `main`. Every merge to `main` goes online. Its commit ids changed on 2026-12-25, so never merge an older branch into it
-- Last completed: phase 22, the ball unwinds thread by thread (`PLAN/archive/22-unravel.md`)
-- Verification (2026-12-27): `pnpm check` passes, 256 tests. `pnpm e2e`: 29 of 30 pass. "Three hundred requests stay smooth" passed 2 of 3 runs: p99 7.1, 7.2 and 8.6 ms, the limit is 8. No attack tests: worker, egress and masking did not change
-- Broken / mocked / uncommitted: that timing test fails about one run in five on a computer with 4 cores and no graphics card
-- Next step: the owner's choice. The owner merged phase 22 knowing about that test (2026-12-27)
+- Last completed: phase 23, the ball itself unravels (`PLAN/archive/23-one-yarn.md`)
+- Verification (2026-12-28): `pnpm check` passes, 259 tests. `pnpm e2e`: all 30 pass. "Three hundred requests stay smooth" passed 9 of 9 runs, p99 under 7 ms, the limit is 8. No attack tests: worker, egress and masking did not change
+- Broken / mocked / uncommitted: nothing known
+- Next step: the owner's choice
 - Read first: `PLAN/CONTEXT.md`, `PLAN/CLOUDFLARE.md`, then the critique below
 
 ## Not proven yet

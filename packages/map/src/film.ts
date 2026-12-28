@@ -6,6 +6,7 @@ import { names } from './names.ts';
 import { createScene } from './scene.ts';
 import { createStory, SCALE, SHAPES, type Shape, type Story } from './story.ts';
 import type { Colours, Mark, Placed } from './types.ts';
+import { createWinding } from './winding.ts';
 import { time as words } from './words.ts';
 
 type Options = {
@@ -44,6 +45,7 @@ export async function createFilm(
   const scene = createScene();
   scene.reset();
   scene.set(marks, placed);
+  const winding = createWinding();
   const labels = createLabels(
     g,
     () => colours,
@@ -65,7 +67,11 @@ export async function createFilm(
     const share = Math.max(0, Math.min(1, (at - BEFORE) / run));
     const time = at < BEFORE ? -1 : share * length;
     const told = at - BEFORE - run;
-    scene.aim(time, 'done', null, text.box, jump ? null : passed);
+    scene.aim(time, 'done', null, jump ? null : passed);
+    const pulled = jump
+      ? 0
+      : winding.step('done', (share > 0 && share < 1) || scene.shrinks(), false, passed);
+    scene.wind(pulled, passed || 1, text.box);
     if (jump) scene.strands.settle();
     else scene.strands.step(passed);
     g.fillStyle = colours.bg;

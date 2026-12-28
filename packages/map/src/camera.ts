@@ -67,16 +67,6 @@ export function createCamera() {
       const near = EYE / (EYE - (dy * sinP + z1 * cosP));
       return [cx + x1 * near, cy + (dy * cosP - z1 * sinP) * near, near];
     },
-    /** The point of the ball under a point of the screen, for a finger that touches it. */
-    touch(sx: number, sy: number, radius: number): Point | null {
-      const [a, b] = [sx - cx, sy - cy];
-      const left = radius * radius - a * a - b * b;
-      if (left < 0) return null;
-      const c = Math.sqrt(left);
-      const [cosY, sinY, cosP, sinP] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
-      const z1 = c * cosP - b * sinP;
-      return [cx + a * cosY - z1 * sinY, cy + b * cosP + c * sinP, a * sinY + z1 * cosY];
-    },
   };
 }
 

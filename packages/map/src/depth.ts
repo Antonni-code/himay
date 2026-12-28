@@ -5,6 +5,7 @@ import { createPainter, type Rgb } from './gl/painter.ts';
 import { createPace } from './pace.ts';
 import { createPanes, type Pane } from './panes.ts';
 import type { Scene } from './scene.ts';
+import { createSkin } from './skin.ts';
 import type { Colours } from './types.ts';
 
 /** Reads what a browser says a colour is: rgb(1 2 3) or color(srgb .1 .2 .3). */
@@ -40,6 +41,7 @@ export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks)
   const camera: Camera = createCamera();
   const panes = createPanes();
   const dress = createDress();
+  const skin = createSkin();
   let size = [1, 1, 1] as [number, number, number];
   let pace = createPace(1);
   let pointer: readonly [number, number] = [-999, -999];
@@ -82,7 +84,8 @@ export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks)
         strands,
         camera,
         ball: Math.max(1, r),
-        spin: scene.spin(),
+        wool: skin.pack(scene.ball, camera),
+        lead: [scene.lead, scene.ball.ran()],
         ...dress.ball(),
         clock: look.clock ?? 0,
         threads: dress.threads(),

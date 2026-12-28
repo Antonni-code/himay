@@ -5,10 +5,6 @@ import { cross, dot, long, mix, type Point, plus, size, soft } from './vector.ts
 export { type Curve, curve, K, type Path } from './bow.ts';
 export type { Point };
 
-/** How wide a thread is on a ball with a radius of 1. */
-export const THREAD = 0.05;
-/** Windings that lie side by side. */
-export const SIDE = 6;
 const TURN = Math.PI * 2;
 
 export type Core = { x: number; y: number; r: number };
@@ -20,42 +16,18 @@ function ring(u: Point, across: Point, r: number, beside: number): Ring {
   return { u, q, pole: cross(u, q), wide: r * Math.cos(beside), off: r * Math.sin(beside) };
 }
 
-/** One winding of a ball with a radius of 1. A hand lays a few side by side, then turns the ball and goes over them. */
-export function winding(slot: number): Ring {
-  const band = `band${Math.floor(slot / SIDE)}`;
-  const [turn, tilt] = [chance(band, 2) * TURN, chance(band, 3) * 2 - 1];
-  const wide = Math.sqrt(1 - tilt * tilt);
-  const lean = chance(band, 4) * TURN;
-  // No hand is exact, so neighbours lie a little closer or further apart.
-  const beside = ((slot % SIDE) - SIDE / 2 + chance(String(slot), 6) * 0.3) * THREAD * 0.98;
-  return ring(
-    [Math.cos(turn) * wide, tilt, Math.sin(turn) * wide],
-    [Math.cos(lean), Math.sin(lean), chance(band, 5) - 0.5],
-    0.974 + 0.016 * chance(band, 7),
-    beside + (chance(band, 8) - 0.5) * 0.5,
-  );
-}
-
 /** A ring around the ball that begins at the given point of it. */
-export function through(name: string, core: Core, scale: number, at: { x: number; y: number }): Ring {
+export function through(name: string, core: Core, at: { x: number; y: number }): Ring {
   const [x, y] = [(at.x - core.x) / core.r, (at.y - core.y) / core.r];
   const lean = chance(name, 4) * TURN;
   const u = long([x, y, Math.sqrt(Math.max(0, 1 - x * x - y * y))], 1);
-  return ring(u, [Math.cos(lean), Math.sin(lean), chance(name, 5) - 0.5], core.r * scale * 1.006, 0);
+  return ring(u, [Math.cos(lean), Math.sin(lean), chance(name, 5) - 0.5], core.r * 1.006, 0);
 }
 
-/** The same winding on a ball of another size that was turned, begun at another of its points. */
-export function turned({ u, q, pole, wide, off }: Ring, r: number, spin: number, begin: number): Ring {
-  const [cos, sin] = [Math.cos(spin), Math.sin(spin)];
-  const turn = ([x, y, z]: Point): Point => [x * cos + z * sin, y, z * cos - x * sin];
+/** The same winding on a ball of another size, begun at another of its points. */
+export function lying({ u, q, pole, wide, off }: Ring, r: number, begin: number): Ring {
   const [c, s] = [Math.cos(begin), Math.sin(begin)];
-  return {
-    u: turn([u[0] * c + q[0] * s, u[1] * c + q[1] * s, u[2] * c + q[2] * s]),
-    q: turn([q[0] * c - u[0] * s, q[1] * c - u[1] * s, q[2] * c - u[2] * s]),
-    pole: turn(pole),
-    wide: wide * r,
-    off: off * r,
-  };
+  return { u: plus(long(u, c), q, s), q: plus(long(q, c), u, -s), pole, wide: wide * r, off: off * r };
 }
 
 /** The side of a ring that a thread to `to` comes over: where it goes, and rather in front of the ball than behind it. */
@@ -77,7 +49,7 @@ const ROUND = Array.from({ length: K }, (_, k) => {
   return [Math.cos(angle), Math.sin(angle)] as const;
 });
 
-/** Most strands lie on the ball in most pictures, so this one makes nothing new. */
+/** A whole winding. */
 export function wound(path: Path, { x, y }: Core, { u, q, pole, wide, off }: Ring): Path {
   for (let k = 0; k < K; k++) {
     const [cos, sin] = ROUND[k] as (typeof ROUND)[number];
@@ -87,28 +59,6 @@ export function wound(path: Path, { x, y }: Core, { u, q, pole, wide, off }: Rin
     path[k * 3 + 2] = u[2] * a + q[2] * b + pole[2] * off;
   }
   return path;
-}
-
-/** The same ring wound the other way round. */
-export const flipped = ({ u, q, pole, wide, off }: Ring): Ring => ({
-  u,
-  q: long(q, -1),
-  pole: long(pole, -1),
-  wide,
-  off: -off,
-});
-
-/** True when two rings run round the ball the same way, so one can turn into the other without folding. */
-export const agree = (a: Ring, b: Ring): boolean => dot(a.pole, b.pole) >= 0;
-
-/** A strand that stays on the ball slides over it to where it belongs. It never leaves the wool. */
-export function slide(path: Path, core: Core, from: Ring, to: Ring, share: number): Path {
-  const t = soft(0, 1, share);
-  const u = long(mix(from.u, to.u, t), 1);
-  const lean = mix(from.pole, to.pole, t);
-  const pole = long(plus(lean, u, -dot(lean, u)), 1);
-  const wide = from.wide + (to.wide - from.wide) * t;
-  return wound(path, core, { u, q: cross(pole, u), pole, wide, off: from.off + (to.off - from.off) * t });
 }
 
 /** What is still wound, as one point of a path. `drift` pulls its end to where the thread will stay fixed. */
@@ -150,13 +100,13 @@ export function unwind(path: Path, core: Core, one: Ring, over: 1 | -1, where: C
   // The last bit of it ends up where the thread will stay fixed.
   const drift = plus(long(root, r), start, -1);
   const late = soft(0.25, 1, t);
-  const lying = (angle: number): Point => {
+  const spotAt = (angle: number): Point => {
     lie(spot, 0, one, drift, late, angle);
     return [spot[0] as number, spot[1] as number, spot[2] as number];
   };
   const leave = t * TURN;
-  const foot = lying(leave);
-  const way = long(plus(lying(leave - 0.05), foot, -1), 1);
+  const foot = spotAt(leave);
+  const way = long(plus(spotAt(leave - 0.05), foot, -1), 1);
   const out = soft(0, 0.6, t);
   const tip = mix(mix(start, long(start, r * 1.5), out), mix(long(start, r * 1.5), to, out), out);
   const far = size(plus(tip, foot, -1));

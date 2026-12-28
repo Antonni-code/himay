@@ -87,8 +87,7 @@ export function Stage(props: Props) {
     const thicken = () => made.setSolid(clear.matches);
     thicken();
     clear.addEventListener('change', thicken);
-    const follow = (event: PointerEvent) =>
-      made.follow(event.clientX, event.clientY, event.pointerType === 'mouse' && event.target === element);
+    const follow = (event: PointerEvent) => made.follow(event.clientX, event.clientY);
     addEventListener('pointermove', follow, { passive: true });
     const dark = matchMedia('(prefers-color-scheme: dark)');
     const calm = matchMedia('(prefers-reduced-motion: reduce)');

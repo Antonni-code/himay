@@ -58,8 +58,8 @@ export function createView(
   let depth: Depth | null = deep ? createDepth(deep, { onLost: flatten, fixed }) : null;
   if (deep && !depth) queueMicrotask(() => onFlat?.());
 
-  const see = (point: [number, number, number]): [number, number, number] =>
-    depth ? depth.camera.see(point) : [point[0], point[1], 1];
+  const see = (p: [number, number, number]): [number, number, number] =>
+    depth ? depth.camera.see(p) : [p[0], p[1], 1];
   const kick = () => {
     if (frame) return;
     last = performance.now();
@@ -72,7 +72,7 @@ export function createView(
     const more = phase === 'scanning' || arranger.busy();
     // Whoever looks for something should not have to wait until its thread is out.
     const reach = pull.step(scene.marks(), time, still || lens || hot ? null : (seconds ?? 0), more);
-    comes = scene.aim(reach, phase, lens, box, still ? null : seconds);
+    comes = scene.aim(reach, phase, lens, still ? null : seconds);
   };
 
   const arranger = createArranger(solve, {
@@ -102,14 +102,14 @@ export function createView(
     clock += seconds;
     const { still, phase } = state;
     const goal = isWhole(phase) || phase === 'scanning' ? 1 : 0;
-    rest = still ? goal : rest + (goal - rest) * Math.min(1, seconds * 6);
-    if (Math.abs(goal - rest) < 0.01) rest = goal;
-    const turn = depth && !still ? winding.step(pull.busy() ? 'scanning' : phase, seconds) : 0;
-    if (turn) scene.wind(turn);
+    rest = still || Math.abs(goal - rest) < 0.01 ? goal : rest + (goal - rest) * Math.min(1, seconds * 6);
     // By the clock, not by the picture: a slow computer draws fewer steps, but nobody waits longer.
-    if (turn || pull.busy() || comes) place(Math.min(0.25, gap));
+    const passed = Math.min(0.25, gap);
+    if (phase === 'scanning' || pull.busy() || comes) place(passed);
+    const run = still ? 0 : winding.step(phase, pull.busy() || scene.shrinks(), scene.back(), passed);
+    const turn = scene.wind(run, passed, box);
     if (still) scene.strands.settle();
-    const moves = !still && scene.strands.step(seconds, hands.poke());
+    const moves = !still && scene.strands.step(seconds);
     g.clearRect(0, 0, box.w, box.h);
     labels.clear();
     const dots = !document.hidden && travels(state, scene.marks(), pull.reach());

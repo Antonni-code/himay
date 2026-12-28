@@ -1,19 +1,11 @@
-import { chance } from './types.ts';
-import { type Core, K, type Path, type Point, SIDE, THREAD } from './unwind.ts';
+import { type Core, K, type Path, type Point } from './unwind.ts';
 
-export { type Core, K, type Point, THREAD };
+export { type Core, K, type Point };
 
 /** Numbers per point as the graphics card reads them. */
 const FOUR = 4;
-/** Which winding lies over which, in thicknesses. The core of the ball is at 0. */
-export const levelOf = (slot: number): number => 1 + ((Math.floor(slot / SIDE) * 5) % 17) * 1.3;
-/** What the site itself loads lies over every winding. */
-export const TOP = 25;
-
 /** Where a number of a path is kept: three to a point there, four here. */
 const place = (slot: number, at: number): number => (slot * K + Math.floor(at / 3)) * FOUR + (at % 3);
-
-export type Poke = { at: Point; reach: number; push: number };
 
 /** Every strand is a row of points on springs, in space. Flat arrays, so a frame touches little memory. */
 export function createStrands() {
@@ -68,28 +60,16 @@ export function createStrands() {
         goal[i] = to;
       }
     },
-    /** Turns and scales a strand together with the ball it lies on. */
-    swing(slot: number, { x, y }: Core, scale: number, cos: number, sin: number) {
-      const to = (slot + 1) * K * FOUR;
-      for (const row of [now, goal])
-        for (let j = slot * K * FOUR; j < to; j += FOUR) {
-          const [dx, dz] = [((row[j] as number) - x) * scale, (row[j + 2] as number) * scale];
-          row[j] = x + dx * cos + dz * sin;
-          row[j + 1] = y + ((row[j + 1] as number) - y) * scale;
-          row[j + 2] = dz * cos - dx * sin;
-        }
-    },
     /** Puts a strand, or all of them, where it is heading. */
     settle(slot?: number) {
       const [from, to] = slot === undefined ? [0, size] : [slot, slot + 1];
       now.set(goal.subarray(from * K * FOUR, to * K * FOUR), from * K * FOUR);
       speed.fill(0, from * K * FOUR, to * K * FOUR);
     },
-    /** Moves everything by one frame. A poke parts the strands around it. False once nothing moves any more. */
-    step(seconds: number, poke: Poke | null = null): boolean {
+    /** Moves everything by one frame. False once nothing moves any more. */
+    step(seconds: number): boolean {
       const h = seconds / 2;
       let most = 0;
-      if (poke) asleep.fill(0);
       for (let slot = 0; slot < size; slot++) {
         if (asleep[slot]) continue;
         // The free end of a thread leads. A winding has none, so it moves as one.
@@ -101,45 +81,28 @@ export function createStrands() {
           if (!k) own = 0;
           const pull = closed ? 110 : 70 + (90 * k) / (K - 1);
           const drag = 1.55 * Math.sqrt(pull);
-          let away = 0;
-          if (poke) {
-            const far = Math.hypot(
-              (now[j] as number) - poke.at[0],
-              (now[j + 1] as number) - poke.at[1],
-              (now[j + 2] as number) - poke.at[2],
-            );
-            if (far < poke.reach) away = ((1 - far / poke.reach) ** 2 * poke.push) / Math.max(4, far);
-          }
           for (let axis = 0; axis < 3; axis++) {
             const i = j + axis;
             const at = now[i] as number;
             const gap = (goal[i] as number) - at;
-            const shove = away ? away * (at - (poke?.at[axis] as number)) : 0;
-            const next = (speed[i] as number) + (pull * gap - drag * (speed[i] as number) + shove) * h;
+            const next = (speed[i] as number) + (pull * gap - drag * (speed[i] as number)) * h;
             speed[i] = next;
             now[i] = at + next * h;
-            const moving = Math.abs(next) + (away ? 0 : Math.abs(gap));
+            const moving = Math.abs(next) + Math.abs(gap);
             if (moving > own) own = moving;
           }
         }
         if (own > most) most = own;
-        if (!poke && own < 0.05) asleep[slot] = 1;
+        if (own < 0.05) asleep[slot] = 1;
       }
       return most > 0.4;
     },
-    /** Shakes the whole ball, every strand its own way. */
-    pluck(core: Core, push: number) {
-      asleep.fill(0);
-      for (let point = 0; point < size * K; point++) {
-        const j = point * FOUR;
-        const slot = Math.floor(point / K);
-        // What is far from the ball is not shaken harder for it.
-        const near = (axis: number, middle: number) =>
-          Math.max(-1.2, Math.min(1.2, ((now[j + axis] as number) - middle) / core.r));
-        const own = push * (chance(String(slot), 13) - 0.3);
-        speed[j] = (speed[j] as number) + near(0, core.x) * own;
-        speed[j + 1] = (speed[j + 1] as number) + near(1, core.y) * own;
-        speed[j + 2] = (speed[j + 2] as number) + near(2, 0) * own;
+    /** Sends a wave along a thread, for a tug at its end. */
+    pluck(slot: number, push: number) {
+      asleep[slot] = 0;
+      for (let k = 1; k < K - 2; k++) {
+        const j = (slot * K + k) * FOUR + 1;
+        speed[j] = (speed[j] as number) - push * Math.sin((k / (K - 3)) * Math.PI * 2);
       }
     },
     /** Runs for every strand of every flat picture, so it makes nothing that has to be thrown away. */
