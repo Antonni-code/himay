@@ -1,3 +1,5 @@
+import type { Coil } from './coil.ts';
+
 export type Leak = 'confirmed' | 'possible' | null;
 
 /** One request, with only what the map and the list need. */
@@ -51,7 +53,9 @@ export type Placed = {
   x: Float32Array;
   y: Float32Array;
   r: Float32Array;
-  core: { x: number; y: number; r: number; ball: number; unit: number };
+  /** For the site's own marks: how far along the yarn each one hangs, from 0 to 1. */
+  along: Float32Array;
+  core: { x: number; y: number; r: number; ball: number; unit: number; coil: Coil };
   bundles: Bundle[];
 };
 

@@ -1,4 +1,4 @@
-import type { Point } from './strands.ts';
+import type { Point } from './vector.ts';
 
 /** How far away the eye is, in pixels. Things in the plane of the page keep their size and place. */
 export const EYE = 1500;
@@ -15,6 +15,8 @@ export function createCamera() {
   /** What the hand has turned, and the little that follows the pointer. */
   let [turned, tipped, leanX, leanY] = [0, 0, 0, 0];
   let held = false;
+  /** How far the table is tipped back, and how far it should be. */
+  let [tilt, wish] = [0, 0];
   let [flingX, flingY] = [0, 0];
 
   return {
@@ -25,6 +27,10 @@ export function createCamera() {
     middle: () => [cx, cy] as const,
     lean(x: number, y: number) {
       [leanX, leanY] = [x, y];
+    },
+    /** Tips the table back, to see how high things lie on it. */
+    tilt(to: number) {
+      wish = to;
     },
     drag(dx: number, dy: number, passed: number) {
       held = true;
@@ -42,7 +48,8 @@ export function createCamera() {
       [turned, tipped, flingX, flingY] = [whole, 0, 0, 0];
     },
     settle() {
-      [yaw, pitch, yawSpeed, pitchSpeed, flingX, flingY] = [turned, tipped, 0, 0, 0, 0];
+      tilt = wish;
+      [yaw, pitch, yawSpeed, pitchSpeed, flingX, flingY] = [turned, tipped + tilt, 0, 0, 0, 0];
     },
     /** Returns false once it is at rest. */
     step(h: number): boolean {
@@ -52,9 +59,11 @@ export function createCamera() {
         tipped = Math.max(-1.2, Math.min(1.2, tipped + flingY * h));
         [flingX, flingY] = [flingX * slow, flingY * slow];
       }
+      tilt = Math.abs(wish - tilt) < 0.001 ? wish : tilt + (wish - tilt) * (1 - Math.exp(-h * 1.4));
+      const level = tipped + leanY + tilt;
       [yaw, yawSpeed] = spring(yaw, yawSpeed, turned + leanX, 90, 17, h);
-      [pitch, pitchSpeed] = spring(pitch, pitchSpeed, tipped + leanY, 90, 17, h);
-      const off = Math.abs(turned + leanX - yaw) + Math.abs(tipped + leanY - pitch);
+      [pitch, pitchSpeed] = spring(pitch, pitchSpeed, level, 90, 17, h);
+      const off = Math.abs(turned + leanX - yaw) + Math.abs(level - pitch) + Math.abs(wish - tilt);
       const speed = Math.abs(yawSpeed) + Math.abs(pitchSpeed) + Math.abs(flingX) + Math.abs(flingY);
       return off + speed > 0.002;
     },

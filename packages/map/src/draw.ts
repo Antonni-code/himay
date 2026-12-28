@@ -53,9 +53,10 @@ export function draw(
     g.stroke();
     g.globalAlpha = 1;
   };
+  line(scene.rope.slots, c.yarn, look.hot ? 0.5 : 0.9, Math.max(1.6, scene.thick() * 0.34));
+  // The ball lies on the end of its own yarn.
   body(g, scene, c);
   windings(g, scene, c, look);
-  line([scene.lead], c.yarn, 0.9, Math.max(1.4, scene.thick() * 0.3));
   if (whole || !scene.placed()) return;
 
   const groups: Record<keyof typeof LINES, number[]> = { dim: [], out: [], hot: [] };
@@ -63,7 +64,7 @@ export function draw(
     const slot = scene.slotOf(at);
     if (!scene.off(slot) || isRed(mark, look)) return;
     const hot = look.hot?.has(mark.id);
-    // The site's own threads are the ball. One of them shows only when it is picked.
+    // The site's own files hang on the one long yarn. A piece of it shows only when it is picked.
     if (!mark.self || hot) groups[look.hot ? (hot ? 'hot' : 'dim') : 'out'].push(slot);
   });
   for (const name of Object.keys(LINES) as (keyof typeof LINES)[]) {
@@ -100,9 +101,13 @@ function windings(g: CanvasRenderingContext2D, scene: Scene, c: Colours, look: L
   const { x, y, r } = scene.core();
   if (r < 1) return;
   const wide = scene.ball.wide();
+  const layers = scene.ball.layers();
+  // A small ball gets fewer lines, or they run together into a grey disc.
+  const all = layers.reduce((sum, layer) => sum + layer.threads, 0);
+  const every = Math.max(1, Math.round(all / (r * 0.8)));
   g.beginPath();
-  for (const { pole, lean, threads, low, high } of scene.ball.layers())
-    for (let n = low; n < threads - high; n++) {
+  for (const { pole, lean, threads } of layers)
+    for (let n = every >> 1; n < threads; n += every) {
       const beside = lean + (n + 0.5 - threads / 2) * wide;
       const [far, off] = [Math.cos(beside) * r, Math.sin(beside) * r];
       const flat = Math.abs(pole[2]);

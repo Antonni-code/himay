@@ -24,8 +24,8 @@ in vec2 spot;
 uniform float ball, wide, whole, quiet, rolled;
 uniform vec3 yarn, accent;
 uniform vec4 band[${LAYERS * 3}];
-/** Windings gone from its two edges, where the running one began, and how much of that is gone. */
-uniform vec4 front;
+/** Where the stripping of the outermost band began, and how much of it is gone. */
+uniform vec2 front;
 out vec4 ink;
 const float TURN = 6.28318;
 void main() {
@@ -45,14 +45,16 @@ void main() {
     float around = atan(dot(at, cross(a.xyz, b.xyz)), dot(at, b.xyz));
     lat += sin(around * 2. + c.x) * .012 + sin(around * 5. + c.x * 3.) * .005;
     float row = lat / wide + threads * .5;
-    float low = 0., top = threads;
+    float cut = 1.;
     if (i == 0) {
-      float been = fract((around - front.z) * sign(front.w) / TURN);
-      low = front.x + step(been, abs(front.w));
-      top -= front.y;
+      // The whole band is being stripped, one winding a little after the other. Each one dives where it is still held.
+      float been = fract((around - front.x) * sign(front.y) / TURN + clamp(floor(row), 0., threads) * wide * .42);
+      float left = min(been - abs(front.y), 1. - been);
+      float cap = clamp(1. - left / (wide * .08), 0., 1.);
+      if (front.y != 0. && abs(fract(row) * 2. - 1.) >= sqrt(1. - cap * cap)) continue;
+      if (front.y != 0.) cut = smoothstep(0., wide * .5, left);
     }
-    if (top <= low) continue;
-    float over = max(low - row, row - top);
+    float over = max(-row, row - threads);
     if (beside) {
       if (over < 0.) rim = max(rim, inner);
       continue;
@@ -62,6 +64,7 @@ void main() {
       which = c.x * 40. + floor(row);
       across = fract(row) * 2. - 1.;
       along = around * cos(lat) / wide + hash(vec2(which, 2.)) * 9.;
+      deep *= mix(.25, 1., cut);
       cover = 1. - smoothstep(inner - dot_ * 1.5, inner, out_);
       break;
     }

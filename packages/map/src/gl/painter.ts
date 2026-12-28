@@ -1,20 +1,22 @@
 import type { Camera } from '../camera.ts';
 import { K, type Strands } from '../strands.ts';
 import { BALL, BALL_INK } from './ball.ts';
+import { BEAD, BEAD_INK, BEADS } from './drops.ts';
 import { FULL, GLASS_INK, PANES, TABLE_INK } from './glass.ts';
 import { program, rows, sheet } from './program.ts';
-import { BEAD, BEAD_INK, BEADS, PIECES, SHADOW_INK, STRAND, YARN, YARN_INK } from './yarn.ts';
+import { PIECES, SHADOW_INK, STRAND, YARN, YARN_INK } from './yarn.ts';
 
 export type Rgb = [number, number, number];
-type Point4 = readonly [number, number, number, number];
+type Point3 = readonly [number, number, number];
 export type Frame = {
   strands: Strands;
   camera: Camera;
   ball: number;
   /** The bands of the ball, three times four numbers each, and what is gone of the outermost. */
-  wool: { bands: Float32Array; front: Point4; wide: number; rolled: number };
-  /** The thread whose end runs, and how much of it has. */
-  lead: readonly [number, number];
+  wool: { bands: Float32Array; front: readonly [number, number]; wide: number; rolled: number };
+  /** The first strand of the one long yarn, how many it has, and how far it has run. */
+  rope: Point3;
+  thick: number;
   /** How far the untouched colours show, and how far the ball steps back. */
   whole: number;
   quiet: number;
@@ -74,7 +76,7 @@ export function createPainter(canvas: HTMLCanvasElement | OffscreenCanvas) {
       scene.size(canvas.width, canvas.height);
       shadow.size(Math.ceil(w / 3), Math.ceil(h / 3));
     },
-    paint({ strands, camera, ball, wool, lead, clock, tones, panes, pointer, solid, ...what }: Frame) {
+    paint({ strands, camera, ball, wool, rope, thick, clock, tones, panes, pointer, solid, ...what }: Frame) {
       const [yaw, pitch] = camera.angles();
       const dusk = tones.dark ? 1 : 0;
       const stand = (one: ReturnType<typeof program>) => {
@@ -86,6 +88,8 @@ export function createPainter(canvas: HTMLCanvasElement | OffscreenCanvas) {
         one.set('paper', ...tones.paper);
         one.set('dusk', dusk);
         one.set('clock', clock);
+        one.set('rope', ...rope);
+        one.set('girth', thick);
         one.whole('points', 0);
       };
       const count = strands.count();
@@ -127,7 +131,6 @@ export function createPainter(canvas: HTMLCanvasElement | OffscreenCanvas) {
       gl.bindTexture(gl.TEXTURE_2D, points);
       stand(yarn);
       yarn.set('thrown', 0);
-      yarn.set('lead', ...lead);
       threads.draw((PIECES + 1) * 2, what.threads.count);
       if (what.beads.count) {
         // The drops look through at the thread, so that has to be readable first.

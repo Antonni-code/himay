@@ -18,8 +18,7 @@ export function createSkin() {
       };
       const { part, begin } = ball.front();
       const layers = ball.layers();
-      const [top] = layers;
-      const gone = top ? (top.low + top.high + Math.abs(part)) / top.threads : 0;
+      const gone = Math.abs(part);
       layers.forEach(({ index, u, pole, lean, threads }, n) => {
         // What comes to light rises a little, until it is the outermost band itself.
         const deep = n ? 1 - Math.exp((gone - n) * 0.4) : 0;
@@ -31,7 +30,7 @@ export function createSkin() {
       });
       return {
         bands,
-        front: [top?.low ?? 0, top?.high ?? 0, begin, part] as const,
+        front: [begin, part] as const,
         wide: ball.wide(),
         rolled: ball.rolled(),
       };

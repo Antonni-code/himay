@@ -3,82 +3,68 @@ import { createBall } from '../src/ball.ts';
 import { dot, type Point, plus, size } from '../src/vector.ts';
 
 const FRAME = 1 / 60;
-const LEFT: Point = [-1, 0.2, 0.1];
+const TURN = Math.PI * 2;
 const apart = (a: Point, b: Point) => size(plus(a, b, -1));
-
-function start() {
-  const ball = createBall();
-  ball.roll(0, LEFT, null);
-  return ball;
-}
-/** Windings left on the outermost bands, and which band is the first. */
-const left = (ball: ReturnType<typeof createBall>) => {
-  const [top] = ball.layers();
-  return { first: top?.index ?? 0, windings: (top?.threads ?? 0) - (top?.low ?? 0) - (top?.high ?? 0) };
-};
+const first = (ball: ReturnType<typeof createBall>) => ball.layers()[0]?.index ?? 0;
 
 describe('the ball of yarn', () => {
-  it('really loses every winding that runs off it, and shows the band under it', () => {
-    const ball = start();
-    const lost: number[] = [];
-    let before = left(ball);
-    for (let turn = 0; turn < 30; turn++) {
-      const under = ball.layers()[1];
-      for (let n = 0; n < 60; n++) ball.run((Math.PI * 2) / 60 + 1e-9);
-      const now = left(ball);
-      lost.push(now.first === before.first ? before.windings - now.windings : before.windings);
-      if (now.first !== before.first) expect(ball.layers()[0]?.index).toBe(under?.index);
-      before = now;
+  it('really loses a band every time the yarn has gone round it, and shows the one under it', () => {
+    const ball = createBall();
+    for (let turn = 1; turn <= 12; turn++) {
+      const under = ball.layers()[1]?.index;
+      let gone = 0;
+      for (let n = 0; n < 60; n++) {
+        ball.run(TURN / 60 + 1e-9);
+        const now = Math.abs(ball.front().part);
+        if (n < 59) expect(now).toBeGreaterThan(gone);
+        gone = now;
+      }
+      expect(first(ball)).toBe(turn);
+      expect(first(ball)).toBe(under);
     }
-    expect(lost).toEqual(lost.map(() => 1));
-    expect(before.first).toBeGreaterThan(3);
-  });
-
-  it('gives a winding of its own to every thread, and takes them all back', () => {
-    const ball = start();
-    const whole = left(ball);
-    const rings = Array.from({ length: 300 }, () => ball.take());
-    expect(new Set(rings.map(({ pole, off }) => `${pole} ${off}`)).size).toBe(300);
-    expect(left(ball).first).toBeGreaterThan(30);
-    for (let n = 0; n < 300; n++) ball.give();
-    expect(left(ball)).toEqual(whole);
   });
 
   it('is wound up again by the same way', () => {
-    const ball = start();
-    const whole = left(ball);
+    const ball = createBall();
     for (let n = 0; n < 900; n++) ball.run(0.1);
-    expect(left(ball).first).toBeGreaterThan(whole.first);
-    for (let n = 0; n < 899; n++) ball.run(-0.1);
-    expect(left(ball).first).toBeCloseTo(whole.first, 0);
+    expect(first(ball)).toBe(14);
+    for (let n = 0; n < 900; n++) ball.run(-0.1);
+    expect(Math.abs(first(ball) + Math.abs(ball.front().part))).toBeCloseTo(0, 5);
   });
 
-  it('rolls so that the end leaves it low in front, towards who pulls, and never jumps', () => {
-    const ball = start();
+  it('is no wheel: the yarn goes round it, and it only tumbles a little to bring the next band under the end', () => {
+    const ball = createBall();
+    ball.turn(0, 0, null);
+    let angle = 0;
     let { foot } = ball.end();
-    let [most, seen, toward] = [0, 0, 0];
-    for (let n = 0; n < 1200; n++) {
-      ball.run(0.12);
-      ball.roll(0.12, LEFT, FRAME);
-      const now = ball.end();
-      most = Math.max(most, apart(now.foot, foot));
-      if (now.foot[1] > 0.2 && now.foot[2] > 0) seen++;
-      if (dot(now.away, LEFT) > 0.6) toward++;
-      expect(size(now.foot)).toBeCloseTo(1, 5);
-      foot = now.foot;
+    let [most, tumbled] = [0, 0];
+    let [last] = ball.layers();
+    for (let n = 0; n < 900; n++) {
+      angle -= 0.05;
+      ball.run(0.05);
+      ball.turn(angle, 0, FRAME);
+      const { foot: now, on } = ball.end();
+      expect(size(now)).toBeCloseTo(1, 5);
+      expect(dot(now, on)).toBeCloseTo(0, 5);
+      expect(Math.cos(Math.atan2(now[1], now[0]) - angle)).toBeCloseTo(1, 5);
+      most = Math.max(most, apart(now, foot));
+      foot = now;
+      const [top] = ball.layers();
+      if (top && last && top.index === last.index) tumbled = Math.max(tumbled, apart(top.pole, last.pole));
+      last = top;
     }
-    expect(most).toBeLessThan(0.2);
-    expect(seen).toBeGreaterThan(1100);
-    expect(toward).toBeGreaterThan(1100);
+    expect(most).toBeLessThan(0.1);
+    expect(tumbled).toBeLessThan(0.03);
   });
 
-  it('lies still when nobody pulls', () => {
-    const ball = start();
+  it('lies still soon after nobody pulls any more', () => {
+    const ball = createBall();
     for (let n = 0; n < 60; n++) {
       ball.run(0.1);
-      ball.roll(0.1, LEFT, FRAME);
+      ball.turn(-0.1 * n, 0, FRAME);
     }
-    for (let n = 0; n < 120; n++) ball.roll(0, LEFT, FRAME);
-    expect(ball.still()).toBe(true);
+    let frames = 0;
+    while (ball.rest(FRAME) && frames < 600) frames++;
+    expect(frames).toBeLessThan(120);
   });
 });
