@@ -15,13 +15,8 @@ export function names(
   const marks = scene.marks();
   const placed = scene.placed();
   if (!placed) return;
-  const { x: cx, y: cy, r: ball } = scene.core();
-  /** In space a name waits until a thread of its bundle has left the ball. */
-  const out = (loose: number[]): boolean =>
-    loose.some((at) => {
-      const [x, y] = scene.strands.end(scene.slotOf(at));
-      return Math.hypot(x - cx, y - cy) > ball * 1.12;
-    });
+  /** A name waits until a drop of its bundle is nearly there. */
+  const out = (loose: number[]): boolean => loose.some((at) => scene.off(scene.slotOf(at)) > 0.72);
   // The owners with most to say get their name first; the rest only where there is room.
   const told = placed.bundles
     .map((bundle) => {
@@ -31,7 +26,7 @@ export function names(
       const count = seen.reduce((sum, mark) => sum + mark.members.length, 0);
       return { bundle, loose, seen, bytes, count, bad: seen.some((mark) => mark.leak === 'confirmed') };
     })
-    .filter(({ loose }) => loose.length && (!see || out(loose)))
+    .filter(({ loose }) => loose.length && out(loose))
     .sort((a, b) => Number(b.bad) - Number(a.bad) || b.count - a.count);
   const most = placed.core.unit < 0.72 ? 6 : 24;
   /** How far a bundle is from where it was laid out. */

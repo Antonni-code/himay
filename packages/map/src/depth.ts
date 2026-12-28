@@ -26,6 +26,9 @@ export function tonesOf({ bg, acc, leak, yarn, sheet }: Colours): Tones {
 /** Milliseconds for one picture that nobody would call moving. */
 const SLOW = 60;
 
+/** How far the table is tipped back while a page comes apart. To be read it lies straight again. */
+const TILT = 0.46;
+
 type Hooks = { onLost: () => void; fixed: boolean };
 
 /** Everything in space: the thread, the camera that turns it and the glass in front of it. */
@@ -72,6 +75,7 @@ export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks)
     paint(scene: Scene, look: Look, tones: Tones, seconds: number | null, gap: number): boolean {
       const { x, y, r } = scene.core();
       camera.centre(x, y);
+      camera.tilt(look.phase === 'scanning' && seconds !== null ? TILT : 0);
       if (seconds === null) {
         camera.settle();
         panes.settle();
@@ -85,11 +89,12 @@ export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks)
         camera,
         ball: Math.max(1, r),
         wool: skin.pack(scene.ball, camera),
-        lead: [scene.lead, scene.ball.ran()],
+        rope: [scene.rope.slots[0] as number, scene.rope.slots.length, scene.flow()],
+        thick: scene.thick(),
         ...dress.ball(),
         clock: look.clock ?? 0,
         threads: dress.threads(),
-        beads: dress.beads(scene, look, tones, seconds),
+        beads: dress.beads(scene, look, tones),
         panes: panes.pack(),
         pointer,
         tones,

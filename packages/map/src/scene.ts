@@ -1,190 +1,192 @@
 import { type Ball, createBall, THREAD } from './ball.ts';
-import { leash } from './leash.ts';
-import { createReel, type Way } from './reel.ts';
-import { createStrands, type Point } from './strands.ts';
-import {
-  type Box,
-  type Bundle,
-  chance,
-  isWhole,
-  type Lens,
-  type Mark,
-  type Phase,
-  type Placed,
-} from './types.ts';
-import { K } from './unwind.ts';
-
-/** Threads that leave before most of the ball is gone. */
-const MOST = 32;
-/** How quickly the ball follows what has left it. */
-const SHRINK = 3.4;
-/** Seconds of waiting for a page, and how much of the ball has run off by the end of them. */
-const PATIENCE = 4;
-const RUNS_OFF = 0.42;
+import { createBranches, type Way } from './branch.ts';
+import { EYE } from './camera.ts';
+import { BEGIN, type Coil, nearer, ruler, TURN } from './coil.ts';
+import { createDew } from './dew.ts';
+import { createRope, LIFT, table } from './rope.ts';
+import { createSlots } from './slots.ts';
+import { createStrands } from './strands.ts';
+import { type Box, type Bundle, chance, type Lens, type Mark, type Phase, type Placed } from './types.ts';
+import { long, type Point, plus } from './vector.ts';
+import { createWay } from './way.ts';
 
 /** Every owner floats at a depth of its own, so turning the map tells its bundles apart. */
 const depthOf = (mark: Mark, r: number): number =>
-  (chance(mark.owner, 8) - 0.35) * r * 1.5 + (chance(mark.id, 9) - 0.5) * r * 0.4;
+  (chance(mark.owner, 8) - 0.2) * r * 1.2 + (chance(mark.id, 9) - 0.5) * r * 0.4;
 
 /** Decides where every strand should be. Says nothing about how it gets there or what it looks like. */
 export function createScene() {
   const strands = createStrands();
   const ball: Ball = createBall();
-  const reel = createReel(strands, ball);
-  const slots = new Map<string, number>();
-  /** The loose end: it runs from under the glass to the ball, and is what someone pulls who types an address. */
-  const lead = strands.add();
-  const spare: number[] = [];
+  const rope = createRope(strands, ball);
+  const branches = createBranches(strands, rope);
+  const dew = createDew(strands, rope);
+  const way = createWay();
+  const slots = createSlots(strands, (slot) => {
+    branches.forget(slot);
+    dew.forget(slot);
+  });
   let marks: Mark[] = [];
   let placed: Placed | null = null;
   let index = new Map<string, number>();
-  /** Radius of the ball as it is now, between whole and all pulled out, and where it is heading. */
-  let [size, goal] = [0, 0];
-  let waited = 0;
-  let still = true;
-  const line = new Float32Array(K * 3);
+  /** The site's own marks in the order in which they hang along the yarn. */
+  let own: number[] = [];
+  let rule = ruler({ x: 1, y: 1, inner: 0.5, turns: 1 });
+  /** How the yarn lies now. Another layout wants it elsewhere, and it goes there without a jump. */
+  let coil: Coil | null = null;
+  /** Radius of the ball as it is now. */
+  let size = 0;
+  /** How far the yarn was laid when the ball was last turned, and how far it has run off without being laid. */
+  let [laid, flow, still] = [0, 0, true];
 
-  const slotOf = (at: number): number => slots.get((marks[at] as Mark).id) as number;
+  const slotOf = (at: number): number => slots.of((marks[at] as Mark).id);
+  const thick = () => (placed?.core.ball ?? 0) * THREAD;
 
   return {
     strands,
     ball,
-    lead,
+    rope,
     slotOf,
     marks: () => marks,
     placed: () => placed,
     at: (id: string): number | undefined => index.get(id),
-    off: reel.off,
+    /** How far a mark is out: 0 is wound up, 1 is there. */
+    off: (slot: number): number => (dew.has(slot) ? dew.off(slot) : branches.off(slot)),
+    /** How large its drop is by now, from 0 to 1. */
+    swollen: (slot: number): number => (dew.has(slot) ? dew.swollen(slot) : branches.swollen(slot)),
     core: () => ({ x: placed?.core.x ?? 0, y: placed?.core.y ?? 0, r: size }),
-    /** How thick the yarn is on the ball. It does not get finer when the ball gets smaller. */
-    thick: () => (placed?.core.ball ?? 0) * THREAD,
-    /** True while more yarn has left than the ball shows. */
-    shrinks: () => goal < size * 0.98,
-    /** True while the ball is being wound up again. */
-    back: () => goal > size * 1.02,
+    /** How thick the yarn is. It does not get finer when the ball gets smaller. */
+    thick,
+    /** How far the yarn has run past its place, for its twist. */
+    flow: () => flow,
 
     /** Starts again with a whole ball. */
     reset() {
-      for (const slot of slots.values()) {
-        reel.forget(slot);
-        spare.push(slot);
-      }
       slots.clear();
       marks = [];
-      // The ball stays where it was. What was around it belongs to the page before.
-      if (placed) placed = { ...placed, ids: [], bundles: [] };
+      own = [];
+      // The yarn stays where it was, and is wound up. What hung around it belongs to the page before.
+      if (placed) placed = { ...placed, ids: [], bundles: [], along: new Float32Array(0) };
       index = new Map();
-      waited = 0;
+      way.reset();
     },
 
     /** Every new mark gets a strand, which lies on the ball until its turn has come. */
     set(next: Mark[], where: Placed) {
-      const ids = new Set(next.map(({ id }) => id));
-      const idle = new Map<string, number[]>();
-      for (const { id, owner } of marks) {
-        const slot = slots.get(id);
-        if (ids.has(id) || slot === undefined) continue;
-        slots.delete(id);
-        idle.set(owner, [...(idle.get(owner) ?? []), slot]);
-      }
-      // A busy page is grouped anew all the time. A thread that already hangs at its owner then goes on for another one.
-      for (const { id, owner } of next)
-        if (!slots.has(id)) slots.set(id, idle.get(owner)?.pop() ?? spare.pop() ?? strands.add());
-      for (const slot of [...idle.values()].flat()) {
-        reel.forget(slot);
-        spare.push(slot);
-      }
+      slots.take(marks, next);
       marks = next;
       placed = where;
       index = new Map(next.map(({ id }, at) => [id, at]));
+      own = next.flatMap(({ self }, at) => (self ? [at] : []));
+      own.sort((a, b) => (where.along[a] as number) - (where.along[b] as number));
+      rule = ruler(where.core.coil);
     },
 
-    /** Lets the end of the yarn run by an angle, and rolls the ball after it. False once it lies still. */
+    /** Turns the ball after the yarn, and puts the yarn and its drops where they are now. False once all lies still. */
     wind(by: number, seconds: number, { h, w }: Box): boolean {
-      if (!placed || !size) return false;
+      if (!placed || !coil) return false;
       const { x, y } = placed.core;
+      const { head, loose, pulled } = way.now();
+      const orbit = head - laid;
+      laid = head;
+      // The end that is drawn in goes back on the ball.
+      const run = by - (pulled * w * 0.45) / size;
+      flow += by * size;
       ball.size(size / placed.core.ball);
-      if (by) ball.run(by);
-      ball.roll(by, [-x - 90, h * (w < 900 ? 0.5 : 0.74) - y, size * 0.3], still ? null : seconds);
-      const { foot, away } = ball.end();
-      leash(
-        line,
-        { x, y, r: size },
-        foot,
-        away,
-        placed.core.ball * THREAD,
-        h,
-        w < 900,
-        Math.abs(by) / seconds,
-      );
-      if (still) {
-        strands.lay(lead, line);
-        strands.settle(lead);
-      } else strands.carry(lead, line);
+      if (orbit + run) ball.run(orbit + run);
+      const moves = still || orbit !== 0 || run !== 0;
+      const angle = BEGIN - head - LIFT;
+      const rolls = moves ? ball.turn(angle, -run, still ? null : seconds) : ball.rest(seconds);
+      // It comes in behind the glass of the address field, never over the words above it. The table lies further away.
+      const deep = 1 + size / 2 / EYE;
+      const height = w < 900 ? y + size * 0.5 : Math.max(h * 0.85, h - 156);
+      const from = [x - (x + 90) * deep, y + (height - y) * deep, 0] as const;
+      rope.lay({ x, y, size, thick: thick(), coil, head, loose, from });
+      rope.pose(still || loose < 1);
+      let before: number | null = null;
+      for (const at of own) {
+        const slot = slotOf(at);
+        dew.pose(slot, before);
+        if (dew.off(slot)) before = slot;
+      }
       still = false;
-      return by !== 0 || !ball.still();
+      return moves || rolls;
     },
 
-    /** With `seconds` the ball and its strands get there bit by bit. Returns false once they have. */
+    /** With `seconds` the yarn and its strands get there bit by bit. Returns false once they have. */
     aim(time: number, phase: Phase, lens: Lens, seconds: number | null = null): boolean {
       if (!placed) return false;
-      const { core, x, y, bundles } = placed;
-      if (phase === 'scanning') waited += seconds ?? 0;
+      const { core, x, y, along, bundles } = placed;
+      const before = coil;
+      coil = seconds === null || !coil ? core.coil : nearer(coil, core.coil, 1 - Math.exp(-seconds * 3));
+      const all = coil.turns * TURN;
       const gone = marks.reduce((sum, mark) => sum + (mark.start > time ? 0 : 1), 0);
-      // Nobody knows how many are to come while the page loads. Once we do, the last one leaves the ball at its smallest.
-      const last = phase === 'scanning' ? 0 : Math.exp(-Math.max(1, marks.length) / MOST);
-      const ran = 1 - RUNS_OFF * (1 - Math.exp(-waited / PATIENCE));
-      const share = isWhole(phase) ? 1 : (ran * (Math.exp(-gone / MOST) - last)) / (1 - last);
-      goal = core.r + (core.ball - core.r) * share;
-      if (seconds === null || !size || Math.abs(goal - size) < 0.2) size = goal;
-      else size += (goal - size) * (1 - Math.exp(-seconds * SHRINK));
-      ball.size(size / core.ball);
-      reel.turn({ x: core.x, y: core.y, r: size });
-      let moves = false;
-      const move = (slot: number, way: Way | null) => {
-        if (reel.move(slot, way, seconds)) moves = true;
+      // While more is to come the drops share the yarn there is by then. They move up along it when it gets longer.
+      const share = way.share(marks.length, marks.length, phase);
+      const room = rule.of(all * share);
+      const goals = own.map((at) => rule.at((along[at] as number) * room));
+      const last = own.reduce(
+        (far, at, i) => ((marks[at] as Mark).start > time ? far : (goals[i] as number)),
+        0,
+      );
+      const turns = way.go(Math.max(last, all * way.share(gone, marks.length, phase)), phase, seconds);
+      const { head } = way.now();
+      const was = size;
+      size = core.r + (core.ball - core.r) * (1 - Math.min(1, head / all)) ** 1.5;
+      rope.lay({ x: core.x, y: core.y, size, thick: thick(), coil, head, loose: 0, from: [0, 0, 0] });
+      const same = before === coil && was === size;
+      branches.turn(same && !turns);
+      let moves = turns || !same;
+      own.forEach((at, i) => {
+        const goal = (marks[at] as Mark).start > time ? null : (goals[i] as number);
+        if (dew.move(slotOf(at), goal, head, seconds)) moves = true;
+      });
+
+      const move = (slot: number, to: Way | null) => {
+        if (branches.move(slot, to, seconds)) moves = true;
       };
       const home = new Map(bundles.map((bundle) => [bundle.owner, bundle]));
-      const out = (bundle: Bundle, part: number) =>
-        [core.x + (bundle.x - core.x) * part, core.y + (bundle.y - core.y) * part, core.r * 0.8] as const;
-      const strandEnd = (at: number): Point => {
-        const mark = marks[at] as Mark;
-        const flat = [x[at] as number, y[at] as number] as const;
-        const [dx, dy] = [flat[0] - core.x, flat[1] - core.y];
-        // Marks of the site itself lie on the ball, the others float around it.
-        return [
-          ...flat,
-          mark.self ? Math.sqrt(Math.max(0, size ** 2 - dx * dx - dy * dy)) : depthOf(mark, core.ball * 0.6),
-        ];
+      const endOf = (at: number): Point =>
+        (marks[at] as Mark).self
+          ? rope.at(goals[own.indexOf(at)] as number)
+          : [x[at] as number, y[at] as number, depthOf(marks[at] as Mark, core.ball * 0.6)];
+      /** Threads of one bundle leave the outermost turn side by side, in the direction in which the yarn lies. */
+      const leave = (bundle: Bundle, mark: Mark, to: Point): Way => {
+        const lay = core.coil;
+        const angle = Math.atan2((bundle.y - core.y) / lay.y, (bundle.x - core.x) / lay.x);
+        const back = 0.8 + (chance(mark.id, 6) - 0.5) * 0.26;
+        const c = Math.min(head, (((BEGIN - angle - back) % TURN) + TURN) % TURN);
+        const [from, next] = [rope.at(c), rope.at(c + 0.03)];
+        const far = Math.hypot(to[0] - from[0], to[1] - from[1]);
+        const bend = plus(from, long(plus(next, from, -1), 1), far * 0.5);
+        return { on: c, from, bend: [bend[0], bend[1], table(size) + far * 0.22], to };
       };
       for (const [at, mark] of marks.entries()) {
+        if (mark.self) continue;
         const slot = slotOf(at);
         // Between two layouts only the ball and what is on its way can move.
-        if (seconds && reel.rests(slot, mark.start <= time)) continue;
-        const [ex, ey] = [x[at] as number, y[at] as number];
-        const end = strandEnd(at);
+        if (seconds && branches.rests(slot, mark.start <= time)) continue;
         const bundle = home.get(mark.owner);
-        const parent = lens === 'calls' && mark.parent ? index.get(mark.parent) : undefined;
-        const asker = parent === undefined ? undefined : marks[parent];
-        if (mark.start > time) move(slot, null);
-        else if (mark.self) move(slot, { name: mark.id, x: ex, y: ey });
-        else if (!bundle) move(slot, null);
-        else if (parent === undefined || asker?.id === 'r0') {
-          const angle = Math.atan2(bundle.y - core.y, bundle.x - core.x) + (chance(mark.id, 6) - 0.5) * 0.9;
-          const edge = size * 0.97;
-          const from = [core.x + Math.cos(angle) * edge, core.y + Math.sin(angle) * edge, 0] as const;
-          move(slot, { from, bend: out(bundle, 0.62), to: end });
-        } else {
-          const start = strandEnd(parent);
-          const [sx, sy] = start;
-          const bend =
-            asker?.owner === mark.owner
-              ? ([(sx + ex) / 2 + (ey - sy) * 0.35, (sy + ey) / 2 - (ex - sx) * 0.35, core.r * 0.5] as const)
-              : out(bundle, 0.62);
-          move(slot, { from: start, bend, to: end });
+        if (mark.start > time || !bundle) {
+          move(slot, null);
+          continue;
         }
+        const to = endOf(at);
+        const parent = lens === 'calls' && mark.parent ? index.get(mark.parent) : undefined;
+        if (parent === undefined || (marks[parent] as Mark).id === 'r0') {
+          move(slot, leave(bundle, mark, to));
+          continue;
+        }
+        const from = endOf(parent);
+        const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+        const bend = [
+          (from[0] + to[0]) / 2 + dy * 0.3,
+          (from[1] + to[1]) / 2 - dx * 0.3,
+          core.ball * 0.2,
+        ] as const;
+        move(slot, { from, bend, to });
       }
-      return moves || size !== goal;
+      return moves;
     },
   };
 }

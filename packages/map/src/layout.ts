@@ -1,13 +1,13 @@
 import { forceCollide, forceSimulation, forceX, forceY, type SimulationNodeDatum } from 'd3-force';
+import { THREAD } from './ball.ts';
+import { type Coil, lies, ruler, string, TURN } from './coil.ts';
 import { type Box, type Bundle, chance, type Mark, type Placed } from './types.ts';
 
-type Node = SimulationNodeDatum & { x: number; y: number; r: number; tx: number; ty: number; self: boolean };
+type Node = SimulationNodeDatum & { x: number; y: number; r: number; tx: number; ty: number; at: number };
 
 export type LayoutInput = { marks: Mark[]; box: Box; from?: Pick<Placed, 'ids' | 'x' | 'y'> };
 
-const TURN = Math.PI * 2;
-
-/** The site's own requests gather in the middle, everyone else's around it, one bundle per owner. */
+/** The site's own requests hang along the yarn that lies around the ball, everyone else's around it, one bundle per owner. */
 export function layout({ marks, box, from }: LayoutInput): Placed {
   const width = Math.max(1, box.w - box.l - box.r);
   const height = Math.max(1, box.h - box.t - box.b);
@@ -16,79 +16,96 @@ export function layout({ marks, box, from }: LayoutInput): Placed {
   const small = Math.min(width, height);
   const unit = Math.max(0.5, Math.min(1.25, small / 620));
   // A page with few requests gets bigger marks, so it is as easy to read and to touch as a busy one.
-  const grain = Math.max(1.7, Math.min(7, 1.7 * Math.sqrt(200 / Math.max(1, marks.length))));
-  const radius = (bytes: number) => Math.min(34, grain + 13 * Math.sqrt(Math.max(0, bytes) / 4e5)) * unit;
+  const others = marks.reduce((sum, { self }) => sum + (self ? 0 : 1), 0);
+  const grain = Math.max(2, Math.min(9, 1.9 * Math.sqrt(200 / Math.max(1, others))));
+  const heavy = (bytes: number) => 13 * Math.sqrt(Math.min(1, Math.max(0, bytes) / 1e6));
+  const radius = (bytes: number) => (grain + heavy(bytes)) * unit;
 
   const bundles = around(marks, { cx, cy, width, height, small });
+  const [ball, core] = [small * 0.4, small * 0.088];
+  const thick = ball * THREAD;
+  const coil = room({ width, height, small }, core, thick, bundles.length === 0);
+
+  // The yarn is one line, so the order in which the page asked for its files can be read along it.
+  const own = marks.flatMap(({ self }, at) => (self ? [at] : []));
+  own.sort((a, b) => (marks[a] as Mark).start - (marks[b] as Mark).start || a - b);
+  const { whole, at: angle } = ruler(coil);
+  // Never so small that the yarn would not fit through.
+  const sizes = own.map((at) => thick * 0.8 + heavy((marks[at] as Mark).bytes) * unit);
+  const { fit, along: places } = string(
+    own.map((at) => (marks[at] as Mark).id),
+    sizes,
+    whole,
+  );
+  const [x, y, r, along] = [0, 1, 2, 3].map(() => new Float32Array(marks.length)) as [
+    Float32Array<ArrayBuffer>,
+    Float32Array<ArrayBuffer>,
+    Float32Array<ArrayBuffer>,
+    Float32Array<ArrayBuffer>,
+  ];
+  own.forEach((at, i) => {
+    along[at] = places[i] as number;
+    const [dx, dy] = lies(coil, angle((places[i] as number) * whole));
+    [x[at], y[at], r[at]] = [cx + dx, cy + dy, (sizes[i] as number) * fit];
+  });
+
   const place = new Map(bundles.map((bundle) => [bundle.owner, bundle]));
   const before = new Map(from?.ids.map((id, at) => [id, at]));
-  // With nobody around it the ball may take the room itself.
-  const alone = bundles.length === 0;
-  const home = spread(marks, radius, small * (alone ? 0.17 : 0.115));
-  const nodes = marks.map((mark, at): Node => {
-    const [hx, hy] = home.get(at) ?? [0, 0];
-    const { x: tx, y: ty } = place.get(mark.owner) ?? { x: cx + hx, y: cy + hy };
+  const nodes = marks.flatMap((mark, at): Node[] => {
+    if (mark.self) return [];
+    const { x: tx, y: ty } = place.get(mark.owner) as Bundle;
     const old = before.get(mark.id);
     const turn = chance(mark.id) * TURN;
     const far = chance(mark.id, 1) * 30;
-    const x = old === undefined ? tx + Math.cos(turn) * far : (from?.x[old] as number);
-    const y = old === undefined ? ty + Math.sin(turn) * far : (from?.y[old] as number);
-    return { x, y, tx, ty, r: radius(mark.bytes), self: mark.self };
+    const px = old === undefined ? tx + Math.cos(turn) * far : (from?.x[old] as number);
+    const py = old === undefined ? ty + Math.sin(turn) * far : (from?.y[old] as number);
+    return [{ x: px, y: py, tx, ty, r: radius(mark.bytes), at }];
   });
-
-  const clear = small * 0.3 + 32 * unit;
-  const pull = (node: Node) => (node.self ? 0.07 : 0.12);
+  const free = 26 * unit;
   const simulation = forceSimulation(nodes)
     .stop()
-    .force('x', forceX<Node>((node) => node.tx).strength(pull))
-    .force('y', forceY<Node>((node) => node.ty).strength(pull))
-    .force('collide', forceCollide<Node>((node) => node.r + (node.self ? 0.8 : 1.5) * unit).iterations(3))
-    .force('core', () => {
+    .force('x', forceX<Node>((node) => node.tx).strength(0.12))
+    .force('y', forceY<Node>((node) => node.ty).strength(0.12))
+    .force('collide', forceCollide<Node>((node) => node.r + 1.5 * unit).iterations(3))
+    .force('coil', () => {
       for (const node of nodes) {
-        if (node.self) continue;
-        const dx = node.x - cx;
-        const dy = node.y - cy;
-        const far = Math.hypot(dx, dy) || 1;
-        if (far >= clear) continue;
-        node.x = cx + (dx / far) * clear;
-        node.y = cy + (dy / far) * clear;
+        const [dx, dy] = [node.x - cx, node.y - cy];
+        const far = Math.hypot(dx / (coil.x + free), dy / (coil.y + free)) || 1;
+        if (far >= 1) continue;
+        node.x = cx + dx / far;
+        node.y = cy + dy / far;
       }
     });
   simulation.tick(from ? 60 : 140);
-
-  const x = Float32Array.from(nodes, (node) => node.x);
-  const y = Float32Array.from(nodes, (node) => node.y);
-  const r = Float32Array.from(nodes, (node) => node.r);
-  let inner = 0;
-  for (const node of nodes)
-    if (node.self) inner = Math.max(inner, Math.hypot(node.x - cx, node.y - cy) + node.r);
-  const core = Math.max(inner + 9 * unit, small * (alone ? 0.21 : 0.15));
+  for (const node of nodes) [x[node.at], y[node.at], r[node.at]] = [node.x, node.y, node.r];
   label(bundles, { x, y, r }, cx, cy, width);
   return {
     ids: marks.map(({ id }) => id),
     x,
     y,
     r,
-    core: { x: cx, y: cy, r: core, unit, ball: Math.max(core * 1.2, small * 0.4) },
+    along,
+    core: { x: cx, y: cy, r: core, unit, ball, coil },
     bundles,
   };
 }
 
-/** The site's own marks lie all over the ball, small ones in the middle and heavy ones further out. */
-function spread(marks: Mark[], radius: (bytes: number) => number, least: number) {
-  const own = marks.flatMap(({ self, bytes }, at) => (self ? [{ at, r: radius(bytes) }] : []));
-  own.sort((a, b) => a.r - b.r || a.at - b.at);
-  const wide = Math.max(least, Math.sqrt(own.reduce((sum, { r }) => sum + (r + 1) ** 2, 0)) * 1.1);
-  return new Map(
-    own.map(({ at }, i) => {
-      const far = wide * Math.sqrt((i + 0.5) / own.length) * 0.92;
-      return [at, [Math.cos(i * 2.4) * far, Math.sin(i * 2.4) * far]] as const;
-    }),
-  );
-}
-
 type Room = { cx: number; cy: number; width: number; height: number; small: number };
 
+/** How much of the table the yarn takes. With nobody around it, nearly all of it. */
+function room(
+  { width, height, small }: Pick<Room, 'width' | 'height' | 'small'>,
+  core: number,
+  thick: number,
+  alone: boolean,
+): Coil {
+  const least = small * (alone ? 0.39 : 0.295);
+  const reach = (side: number) => Math.max(least, Math.min(least * 1.34, side * (alone ? 0.4 : 0.26)));
+  const [x, y] = [reach(width), reach(height)];
+  const inner = (core * 1.12 + thick * 1.6) / Math.min(x, y);
+  const turns = Math.max(2.2, Math.min(5, ((1 - inner) * Math.min(x, y)) / (thick * 2.4)));
+  return { x, y, inner, turns };
+}
 /** Shares the circle between owners by how many requests they have. Neighbours in time end up near each other. */
 function around(marks: Mark[], { cx, cy, width, height, small }: Room): Bundle[] {
   const byOwner = new Map<string, number[]>();
@@ -117,8 +134,8 @@ function around(marks: Mark[], { cx, cy, width, height, small }: Room): Bundle[]
     angle += wide;
     return {
       owner,
-      x: cx + Math.cos(at) * reachX * 0.78,
-      y: cy + Math.sin(at) * reachY * 0.8,
+      x: cx + Math.cos(at) * reachX * 0.87,
+      y: cy + Math.sin(at) * reachY * 0.86,
       label: { x: 0, y: 0, align: 'center' as const },
       marks: list,
       edges: [0, 0, 0, 0],

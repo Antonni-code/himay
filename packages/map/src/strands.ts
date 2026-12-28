@@ -1,6 +1,7 @@
-import { type Core, K, type Path, type Point } from './unwind.ts';
-
-export { type Core, K, type Point };
+/** Points per strand. */
+export const K = 18;
+/** The points of one strand, x, y and z after each other. The last one is the free end. */
+export type Path = Float32Array;
 
 /** Numbers per point as the graphics card reads them. */
 const FOUR = 4;
@@ -15,6 +16,8 @@ export function createStrands() {
   let goal = new Float32Array(0);
   /** Strands that lie where they should. Their springs have nothing to do until something moves them. */
   let asleep = new Uint8Array(0);
+  /** Strands that are part of a longer yarn. All their points hang on equal springs, or the parts would come apart. */
+  let whole = new Uint8Array(0);
 
   const grow = (count: number) => {
     const wider = (old: Float32Array<ArrayBuffer>) => {
@@ -23,19 +26,16 @@ export function createStrands() {
       return next;
     };
     [now, speed, goal] = [wider(now), wider(speed), wider(goal)];
-    const longer = new Uint8Array(count);
-    longer.set(asleep);
-    asleep = longer;
+    const longer = (old: Uint8Array<ArrayBuffer>) => {
+      const next = new Uint8Array(count);
+      next.set(old);
+      return next;
+    };
+    [asleep, whole] = [longer(asleep), longer(whole)];
   };
   const read = (slot: number, k: number): [number, number, number] => {
     const j = (slot * K + k) * FOUR;
     return [now[j] as number, now[j + 1] as number, now[j + 2] as number];
-  };
-
-  const isClosed = (j: number): boolean => {
-    for (let i = j; i < j + 3; i++)
-      if (Math.abs((goal[i] as number) - (goal[i + (K - 1) * FOUR] as number)) >= 0.5) return false;
-    return true;
   };
 
   return {
@@ -60,6 +60,14 @@ export function createStrands() {
         goal[i] = to;
       }
     },
+    /** Says how far along a longer yarn every point of a strand is, for its twist. */
+    measure(slot: number, along: ArrayLike<number>) {
+      for (let k = 0; k < K; k++) {
+        const i = (slot * K + k) * FOUR + 3;
+        now[i] = along[k] as number;
+        goal[i] = now[i] as number;
+      }
+    },
     /** Puts a strand, or all of them, where it is heading. */
     settle(slot?: number) {
       const [from, to] = slot === undefined ? [0, size] : [slot, slot + 1];
@@ -72,14 +80,13 @@ export function createStrands() {
       let most = 0;
       for (let slot = 0; slot < size; slot++) {
         if (asleep[slot]) continue;
-        // The free end of a thread leads. A winding has none, so it moves as one.
-        const closed = isClosed(slot * K * FOUR);
+        // The free end of a thread leads. The long yarn has none here, so it moves as one.
         let own = 0;
         for (let point = 0; point < K * 2; point++) {
           const k = point % K;
           const j = (slot * K + k) * FOUR;
           if (!k) own = 0;
-          const pull = closed ? 110 : 70 + (90 * k) / (K - 1);
+          const pull = whole[slot] ? 110 : 70 + (90 * k) / (K - 1);
           const drag = 1.55 * Math.sqrt(pull);
           for (let axis = 0; axis < 3; axis++) {
             const i = j + axis;
@@ -97,12 +104,17 @@ export function createStrands() {
       }
       return most > 0.4;
     },
-    /** Sends a wave along a thread, for a tug at its end. */
-    pluck(slot: number, push: number) {
-      asleep[slot] = 0;
-      for (let k = 1; k < K - 2; k++) {
-        const j = (slot * K + k) * FOUR + 1;
-        speed[j] = (speed[j] as number) - push * Math.sin((k / (K - 3)) * Math.PI * 2);
+    /** Sends a wave along a yarn of several strands, for a tug at its end. */
+    pluck(slots: number[], push: number) {
+      const last = slots.length * (K - 1);
+      for (const [part, slot] of slots.entries()) {
+        asleep[slot] = 0;
+        if (slots.length > 1) whole[slot] = 1;
+        for (let k = 0; k < K; k++) {
+          const share = (part * (K - 1) + k) / last / (slots.length > 1 ? 0.82 : 1);
+          const j = (slot * K + k) * FOUR + 1;
+          if (share < 1) speed[j] = (speed[j] as number) - push * Math.sin(share * Math.PI * 2);
+        }
       }
     },
     /** Runs for every strand of every flat picture, so it makes nothing that has to be thrown away. */

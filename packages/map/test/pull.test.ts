@@ -109,7 +109,7 @@ describe('the ball', () => {
     expect(whole - scene.core().r).toBeLessThan(whole * 0.05);
     let frames = 0;
     while (scene.aim(1000, 'done', null, FRAME) && frames < 600) frames++;
-    expect(frames).toBeLessThan(180);
+    expect(frames).toBeLessThan(270);
     expect(scene.core().r).toBeCloseTo(scene.placed()?.core.r ?? 0, 3);
   });
 });

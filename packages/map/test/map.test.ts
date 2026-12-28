@@ -49,7 +49,7 @@ describe('layout', () => {
     expect(layout({ marks, box })).toEqual(layout({ marks, box }));
   });
 
-  it('keeps marks inside the canvas, apart, and other owners outside the ball', () => {
+  it('keeps marks inside the canvas, apart, and other owners outside the yarn', () => {
     const marks = toMarks(many(300));
     const { x, y, r, core } = layout({ marks, box });
     let overlaps = 0;
@@ -59,8 +59,8 @@ describe('layout', () => {
       expect(ax).toBeLessThan(box.w);
       expect(ay).toBeGreaterThan(0);
       expect(ay).toBeLessThan(box.h);
-      const far = Math.hypot(ax - core.x, ay - core.y);
-      if (!mark.self) expect(far).toBeGreaterThan(core.r - ar);
+      const far = Math.hypot((ax - core.x) / core.coil.x, (ay - core.y) / core.coil.y);
+      if (!mark.self) expect(far).toBeGreaterThan(1);
       for (let b = a + 1; b < marks.length; b++) {
         const gap = Math.hypot(ax - (x[b] as number), ay - (y[b] as number)) - ar - (r[b] as number);
         if (gap < -1) overlaps++;
@@ -95,6 +95,7 @@ it('pulls threads out of the ball, and comes to rest', () => {
   const marks: Mark[] = toMarks(many(30));
   scene.set(marks, layout({ marks, box }));
   scene.aim(100, 'done', null);
+  scene.wind(0, 1 / 60, box);
   let steps = 0;
   while (scene.strands.step(1 / 60) && steps < 1000) steps++;
   expect(steps).toBeLessThan(240);

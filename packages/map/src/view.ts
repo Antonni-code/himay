@@ -106,8 +106,7 @@ export function createView(
     // By the clock, not by the picture: a slow computer draws fewer steps, but nobody waits longer.
     const passed = Math.min(0.25, gap);
     if (phase === 'scanning' || pull.busy() || comes) place(passed);
-    const run = still ? 0 : winding.step(phase, pull.busy() || scene.shrinks(), scene.back(), passed);
-    const turn = scene.wind(run, passed, box);
+    const turn = scene.wind(still ? 0 : winding.step(phase, passed), passed, box);
     if (still) scene.strands.settle();
     const moves = !still && scene.strands.step(seconds);
     g.clearRect(0, 0, box.w, box.h);

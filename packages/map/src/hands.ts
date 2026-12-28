@@ -42,7 +42,7 @@ export function createHands({ scene, winding, kick, depth, state, box }: Around)
       /** A tug at the thread, for every key someone types into the address. */
       pluck(push: number) {
         if (!depth() || state().still) return;
-        scene.strands.pluck(scene.lead, push * 2.4);
+        scene.strands.pluck(scene.rope.slots, push * 2.4);
         winding.pull(push / 90);
         kick();
       },
