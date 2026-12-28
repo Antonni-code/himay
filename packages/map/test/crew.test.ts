@@ -35,9 +35,15 @@ class Helper {
         for (const piece of helper.todo.splice(0)) helper.onmessage?.({ data: work(piece) });
   }
 }
+/** What was done to the pictures: cleared, or which row a piece was put on. */
+let drawn: ('clear' | number)[] = [];
 beforeEach(() => {
   Helper.all = [];
-  const context = { putImageData: () => {} };
+  drawn = [];
+  const context = {
+    clearRect: () => drawn.push('clear'),
+    putImageData: (_: ImageData, __: number, row: number) => drawn.push(row),
+  };
   vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
   vi.stubGlobal('ImageData', class {});
   vi.stubGlobal('navigator', { hardwareConcurrency: 6 });
@@ -77,6 +83,20 @@ it('shows the last picture until the next one is done, and gets fine once the ba
   }
   expect(picture({ key: 'b', finest: 60, look })).toMatchObject({ r: 60, coarse: false });
   expect(Helper.all).toHaveLength(4);
+});
+
+it('leaves nothing of the picture before around a ball that got smaller', () => {
+  const { picture } = crew();
+  for (const finest of [60, 58, 56, 54]) {
+    picture({ key: String(finest), finest, look });
+    Helper.work();
+  }
+  const begins = drawn.flatMap((what, n) => (what === 0 ? [n] : []));
+  expect(begins).toHaveLength(4);
+  // Its pieces come back in any order, but none before the picture was cleared.
+  const pictures = drawn.join().split('clear').slice(1);
+  expect(pictures).toHaveLength(4);
+  for (const pieces of pictures) expect(pieces.match(/\d+/g)).toHaveLength(12);
 });
 
 it('says that there is no picture when a helper cannot start, and sends the others home', () => {
