@@ -14,3 +14,17 @@ export const mix = (a: Rgb, b: Rgb, much: number): Rgb =>
 
 /** Shade on whatever lies there. */
 export const shade = (alpha: number): string => `rgba(12, 9, 5, ${alpha})`;
+
+const numbers = new WeakMap<Rgb, number>();
+const words: string[] = [];
+/** A small number for a colour, the same one for the same colour. For pictures that are kept, which every drop asks for. */
+export function numberOf(tone: Rgb): number {
+  let known = numbers.get(tone);
+  if (known === undefined) {
+    const word = tone.map((part) => part.toFixed(2)).join();
+    known = words.indexOf(word);
+    if (known < 0) known = words.push(word) - 1;
+    numbers.set(tone, known);
+  }
+  return known;
+}

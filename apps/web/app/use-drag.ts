@@ -20,7 +20,7 @@ export function useDrag(view: RefObject<View | null>, onPick?: (id: string | nul
     onPointerDown(event: Event) {
       if (hand.current || event.button) return;
       event.currentTarget.setPointerCapture(event.pointerId);
-      view.current?.press(event.clientX, event.clientY);
+      view.current?.press(event.clientX, event.clientY, event.pointerType === 'touch' ? 24 : 12);
       hand.current = { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp, far: 0 };
     },
     onPointerMove(event: Event) {

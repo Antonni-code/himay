@@ -71,9 +71,7 @@ export async function createFilm(
     else scene.strands.step(passed);
     g.fillStyle = colours.bg;
     g.fillRect(0, 0, w, h);
-    labels.clear();
-    // In the picture nothing moves, so a name can make room for the drops of the site itself.
-    if (jump) for (const box of scene.drops()) labels.shun(box);
+    labels.clear(jump ? null : passed);
     const look: Look = {
       phase: 'done',
       time,
@@ -87,7 +85,7 @@ export async function createFilm(
       depth.paint(scene, look, tones, jump ? null : passed, 0);
       g.drawImage(deep, 0, 0, w, h);
       names(scene, look, colours, labels, depth.camera.see);
-    } else draw(g, scene, look, colours, labels, true);
+    } else draw(g, scene, look, colours, labels);
     const seen = marks.reduce((sum, mark) => sum + (mark.start <= time ? mark.members.length : 0), 0);
     text.draw(words(Math.max(0, time)), seen, told);
   };

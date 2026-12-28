@@ -14,7 +14,13 @@ function rgb(text: string): Rgb {
   return text.startsWith('rgb') ? [r / 255, g / 255, b / 255] : [r, g, b];
 }
 
-export function tonesOf({ bg, acc, leak, yarn, sheet }: Colours): Tones {
+const known = new WeakMap<Colours, Tones>();
+export function tonesOf(colours: Colours): Tones {
+  const tones = known.get(colours) ?? toned(colours);
+  known.set(colours, tones);
+  return tones;
+}
+function toned({ bg, acc, leak, yarn, sheet }: Colours): Tones {
   const paper = rgb(bg);
   const dark = paper[0] + paper[1] + paper[2] < 1.5;
   // As a line on paper thread has to be dark. As a thing in the light it shows its own colour: raw hemp.

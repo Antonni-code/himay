@@ -1,7 +1,8 @@
 import { plyOf, runners, stateOf } from './cord-look.ts';
 import { tonesOf } from './depth.ts';
 import { drawBall } from './flat/ball.ts';
-import { drawDrop } from './flat/drops.ts';
+import type { Crew } from './flat/crew.ts';
+import { drawDrop, ration } from './flat/drops.ts';
 import { drawYarn } from './flat/yarn.ts';
 import type { Labels } from './labels.ts';
 import { names } from './names.ts';
@@ -39,8 +40,8 @@ export function draw(
   look: Look,
   c: Colours,
   labels: Labels,
-  /** A film takes its time: every computer makes the same one. */
-  filmed = false,
+  /** Who draws the ball. A film has nobody and takes its time: every computer makes the same one. */
+  crew: Crew | null = null,
 ): boolean {
   const { strands, rope } = scene;
   const tones = tonesOf(c);
@@ -48,13 +49,14 @@ export function draw(
   const whole = isWhole(look.phase);
   const quiet = look.hot ? 0.45 : 0;
   // Milliseconds for the ball while it moves. Next to a crowd of threads it has to be quick.
-  const patience = filmed ? null : whole ? 6 : Math.max(1.5, 4 - marks.length / 100);
+  const patience = !crew ? null : whole ? 6 : Math.max(1.5, 4 - marks.length / 100);
   const thick = Math.max(2, scene.thick());
-  const yarn = { width: thick, alpha: 1 - quiet, flow: scene.flow() };
+  const { dark } = tones;
+  const yarn = { width: thick, alpha: 1 - quiet, flow: scene.flow(), dark };
   drawYarn(g, strands, rope.slots, { ...yarn, tone: tones.yarn });
   if (whole) drawYarn(g, strands, rope.slots, { ...yarn, tone: tones.accent, alpha: look.rest });
   // The ball lies on the end of its own yarn.
-  const coarse = drawBall(g, scene, tones, { rest: whole ? look.rest : 0, quiet, patience });
+  const coarse = drawBall(g, scene, tones, { rest: whole ? look.rest : 0, quiet, patience, crew });
   const placed = scene.placed();
   if (whole || !placed) return coarse;
 
@@ -66,9 +68,10 @@ export function draw(
       width: plyOf(scene, cord) * (hot || red ? 1.16 : 1),
       alpha: !look.hot || hot ? 1 : red ? 0.4 : 0.3,
       dash: red && !sure,
+      dark,
     });
   }
-  drawYarn(g, strands, scene.links.slots(), { tone: tones.accent, width: Math.max(2, thick * 0.24) });
+  drawYarn(g, strands, scene.links.slots(), { tone: tones.accent, width: Math.max(2, thick * 0.24), dark });
   marks.forEach((mark, at) => {
     const slot = scene.slotOf(at);
     const [hot, red] = [look.hot?.has(mark.id), isRed(mark, look)];
@@ -77,9 +80,10 @@ export function draw(
     scene.piece(at);
     const alpha = !look.hot || hot ? 1 : 0.35;
     const dash = red && mark.leak === 'possible';
-    drawYarn(g, strands, [slot], { tone: red ? tones.leak : tones.accent, width: thick, alpha, dash });
+    drawYarn(g, strands, [slot], { tone: red ? tones.leak : tones.accent, width: thick, alpha, dash, dark });
   });
   const scale = g.getTransform().a;
+  ration(crew ? 1 : Number.POSITIVE_INFINITY);
   marks.forEach((mark, at) => {
     const slot = scene.slotOf(at);
     if (mark.start > look.time || !scene.off(slot)) return;
@@ -88,16 +92,24 @@ export function draw(
     const [x, y] = strands.end(slot);
     g.globalAlpha = !look.hot || hot ? 1 : leaks ? 0.45 : 0.4;
     const arrived = mark.end !== null && mark.end <= look.now;
+    const cord = mark.self ? null : scene.cords.of(mark.owner);
     drawDrop(
       g,
       {
         x,
         y,
         r: (placed.r[at] as number) * scene.swollen(slot) * (1 + 0.16 * scene.lit(x, y)),
+        full: placed.r[at] as number,
         tone: leaks ? tones.leak : hot ? tones.accent : null,
         kind: !arrived ? 'loading' : mark.members.length > 1 ? 'group' : 'full',
+        yarn: {
+          tone: tones.yarn,
+          width: cord ? plyOf(scene, cord) : thick,
+          way: strands.heading(slot),
+          ends: scene.where(slot) - (cord?.front ?? 0) < 3,
+        },
       },
-      tones.dark,
+      tones,
       scale,
     );
     g.globalAlpha = 1;

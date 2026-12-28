@@ -1,4 +1,22 @@
-import type { Lens, Mark, Phase } from './types.ts';
+import type { LayoutInput } from './layout.ts';
+import type { Away } from './panes.ts';
+import type { Tag } from './rings.ts';
+import type { Lens, Mark, Phase, Placed } from './types.ts';
+
+export type Options = {
+  solve: (input: LayoutInput) => Promise<Placed>;
+  tag: Tag;
+  /** Starts one more thread, to help with drawing the ball flat. */
+  help?: () => Worker;
+  /** Holds the canvas that is drawn on in space. Without it, or without WebGL2, everything is drawn flat on the first one. */
+  deep?: HTMLElement;
+  /** Keeps the full quality, however slow. */
+  fixed?: boolean;
+  /** Whenever the drawing in space comes or goes. */
+  onSpace?: (deep: boolean) => void;
+  /** Where the glass is, after every picture, for words that travel on it. */
+  onFlow?: (away: Map<string, Away>) => void;
+};
 
 export type ViewState = {
   phase: Phase;

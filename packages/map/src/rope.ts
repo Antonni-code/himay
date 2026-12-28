@@ -2,8 +2,9 @@ import type { Ball } from './ball.ts';
 import { EYE } from './camera.ts';
 import { type Coil, lies, TURN } from './coil.ts';
 import { find, read } from './measure.ts';
+import type { Ripple } from './ripple.ts';
 import { K, type Path, type Strands } from './strands.ts';
-import { size as far, long, mix, type Point, plus, soft } from './vector.ts';
+import { bent, size as far, long, mix, type Point, plus, soft } from './vector.ts';
 
 /** Strands in a row that make up the one long yarn. Neighbours share the point where they meet. */
 const PARTS = 15;
@@ -34,7 +35,7 @@ export const table = (size: number): number => -0.5 * size;
  * The one long yarn. The ball feeds it: it comes down in one place and is pushed on along its way round the ball, and
  * everything on it goes along. A place on it is counted in pixels from its free end.
  */
-export function createRope(strands: Strands, ball: Ball) {
+export function createRope(strands: Strands, ball: Ball, ripple: Ripple) {
   const slots = Array.from({ length: PARTS }, () => strands.add());
   /** The way on the table, outwards from the ball, and how long it is up to each point. */
   const way = new Float64Array((TABLE + 1) * 2);
@@ -58,11 +59,6 @@ export function createRope(strands: Strands, ball: Ball) {
   /** What has no room yet lies packed around the ball, and slackens when the ball gets smaller. */
   const flat = ({ coil, size, thick }: Lay, w: number): [number, number] => {
     return clear(lies(coil, w), size, thick, 0.9 + (1.3 * w) / TURN);
-  };
-  const bent = (a: Point, da: Point, b: Point, db: Point, t: number): Point => {
-    const s = 1 - t;
-    const [p, q, m, n] = [s * s * (1 + 2 * t), s * s * t, t * t * (3 - 2 * t), -t * t * s];
-    return plus(plus(plus(long(a, far(a) * p), da, q), b, m), db, n);
   };
   /** A point of the way, `at` steps from the ball. */
   const spot = (at: number): [number, number] => [read(way, 2, 0, at), read(way, 2, 1, at)];
@@ -118,7 +114,10 @@ export function createRope(strands: Strands, ball: Ball) {
             share,
           );
           const [mx, my, mz] = mix(p, held, hung);
-          put([...clear([mx, my], size, thick, 0.9), mz]);
+          // Where it comes down it is clear already, and pushed once more it would have a kink there.
+          const [cx, cy] = clear([mx, my], size, thick, 0.9);
+          const free = soft(0.7, 1, share);
+          put([cx + (mx - cx) * free, cy + (my - cy) * free, mz]);
         }
       }
       const { foot, on } = ball.end();
@@ -137,6 +136,7 @@ export function createRope(strands: Strands, ball: Ball) {
         const dives = Math.max(size * 0.3, size - thick * 3.4 * soft(0, HELD, more));
         put(long(plus(foot, on, Math.tan(more)), dives));
       }
+      ripple.bend(fine, length);
     },
     /** Where the yarn is, so many pixels from its free end. */
     at(m: number): Point {
@@ -150,13 +150,17 @@ export function createRope(strands: Strands, ball: Ball) {
       const at = Math.min(w, reached) / (step || 1);
       const [[x, y], [ax, ay], [bx, by]] = [spot(at), spot(at - 0.5), spot(at + 0.5)];
       const wide = Math.hypot(bx - ax, by - ay) || 1;
+      const m = Math.max(0, (length[TABLE] as number) - read(laid, 1, 0, at));
+      const [dx, dy] = ripple.at(m / (length[ALL - 1] || 1));
       return {
-        x: x + (lay?.x ?? 0),
-        y: y + (lay?.y ?? 0),
+        x: x + dx + (lay?.x ?? 0),
+        y: y + dy + (lay?.y ?? 0),
         heading: [(bx - ax) / wide, (by - ay) / wide],
-        m: Math.max(0, (length[TABLE] as number) - read(laid, 1, 0, at)),
+        m,
       };
     },
+    /** Gives it a push so many pixels from its free end. */
+    push: (m: number, x: number, y: number) => ripple.push(m / (length[ALL - 1] || 1), x, y),
     /** How much of it lies on the table, and how much can be seen in all. In pixels. */
     fed: () => length[TABLE] as number,
     whole: () => length[ALL - 1] as number,

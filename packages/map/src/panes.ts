@@ -12,9 +12,22 @@ export type Pane = Rect & {
 export type Away = { corner: [x: number, y: number]; middle: [x: number, y: number] };
 
 type Edges = [left: number, top: number, right: number, bottom: number];
-type Drop = { pane: Pane; now: Edges; speed: Edges; here: number; gone: boolean };
+/** `was` is how wide and how high it was when it set out. */
+type Drop = { pane: Pane; now: Edges; speed: Edges; was: [number, number]; here: number; gone: boolean };
+
+/** Pixels that a pane gets longer at most on its way. More, and one that has far to go would cover everything. */
+const STRETCH = 48;
 
 const edges = ({ x, y, w, h }: Rect): Edges => [x, y, x + w, y + h];
+const sides = ([l, t, r, b]: Edges): [number, number] => [r - l, b - t];
+const within = (low: number, high: number, value: number) => Math.max(low, Math.min(high, value));
+/** The piece of glass that a new pane comes out of: no larger than itself, and there where it has the shortest way. */
+const piece = (from: Rect, { x, y, w, h }: Rect): Edges => {
+  const [wide, high] = [Math.min(from.w, w), Math.min(from.h, h)];
+  const left = within(from.x, from.x + from.w - wide, x + (w - wide) / 2);
+  const top = within(from.y, from.y + from.h - high, y + (h - high) / 2);
+  return [left, top, left + wide, top + high];
+};
 
 /**
  * Glass that behaves like liquid. The edge that leads is pulled harder than the one that follows, so a pane on its way
@@ -54,8 +67,11 @@ export function createPanes() {
       for (const drop of drops) drop.gone = !panes.some(({ id }) => id === drop.pane.id);
       for (const pane of panes) {
         const old = drops.find(({ pane: { id } }) => id === pane.id);
-        if (old) old.pane = pane;
-        else {
+        if (old) {
+          const [a, b] = [edges(old.pane), edges(pane)];
+          if (a.some((edge, i) => Math.abs(edge - (b[i] as number)) > 1)) old.was = sides(old.now);
+          old.pane = pane;
+        } else {
           const [l, t, r, b] = edges(pane);
           const small: Edges = [
             l + (r - l) * 0.04,
@@ -63,8 +79,9 @@ export function createPanes() {
             r - (r - l) * 0.04,
             b - (b - t) * 0.04,
           ];
-          const now = pane.from ? edges(pane.from) : small;
-          drops.push({ pane, now, speed: [0, 0, 0, 0], here: pane.from ? 1 : 0, gone: false });
+          const now = pane.from ? piece(pane.from, pane) : small;
+          const here = pane.from ? 1 : 0;
+          drops.push({ pane, now, speed: [0, 0, 0, 0], was: sides(now), here, gone: false });
         }
       }
     },
@@ -86,6 +103,17 @@ export function createPanes() {
           drop.speed[i] = speed;
           drop.now[i] = (drop.now[i] as number) + speed * h;
           most = Math.max(most, Math.abs(gap) + Math.abs(speed) * 0.05);
+        }
+        for (const i of [0, 1] as const) {
+          const most = Math.max((goal[i + 2] as number) - (goal[i] as number), drop.was[i]) + STRETCH;
+          const over = (drop.now[i + 2] as number) - (drop.now[i] as number) - most;
+          if (over <= 0) continue;
+          // The end that is behind is taken along.
+          const low = Math.abs((goal[i] as number) - (drop.now[i] as number));
+          const high = Math.abs((goal[i + 2] as number) - (drop.now[i + 2] as number));
+          const [late, by] = low > high ? [i, over] : [i + 2, -over];
+          drop.now[late] = (drop.now[late] as number) + by;
+          drop.speed[late] = drop.speed[late === i ? i + 2 : i] as number;
         }
         const wish = drop.gone ? 0 : 1;
         drop.here += (wish - drop.here) * (1 - Math.exp(-h * (drop.gone ? 26 : 16)));

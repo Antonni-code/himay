@@ -38,8 +38,11 @@ const FIBRES = Float32Array.from({ length: 256 }, (_, at) => 0.92 + 0.16 * chanc
 const bands = new Float64Array(LAYERS * ROW);
 const tones = new Float32Array(LAYERS * KEPT * 4);
 
+/** The ball as it is now, in plain numbers, so that another thread can be told. */
+export type Wound = ReturnType<Ball['front']> & { layers: ReturnType<Ball['layers']>; wide: number };
+export const wound = (ball: Ball): Wound => ({ ...ball.front(), layers: ball.layers(), wide: ball.wide() });
 export type Weave = {
-  ball: Pick<Ball, 'layers' | 'front' | 'wide'>;
+  ball: Wound;
   yarn: Rgb;
   accent: Rgb;
   dark: boolean;
@@ -49,13 +52,20 @@ export type Weave = {
 
 /**
  * The ball of yarn, worked out pixel by pixel without a graphics card. It follows `gl/ball.ts` line by line, so both show
- * the same windings. Fills a square with a ball of `r` pixels in its middle.
+ * the same windings. The picture is a square with a ball of `r` pixels in its middle, `data` its rows from one to before
+ * another.
  */
-export function weave(data: Uint8ClampedArray, side: number, r: number, look: Weave): void {
+export function weave(
+  data: Uint8ClampedArray,
+  side: number,
+  r: number,
+  look: Weave,
+  from = 0,
+  to = side,
+): void {
   const { ball, yarn, accent, dark, touch } = look;
-  const layers = ball.layers();
-  const { part, begin } = ball.front();
-  const [wide, count] = [ball.wide(), layers.length];
+  const { layers, part, begin, wide } = ball;
+  const count = layers.length;
   const detail = Math.max(0, Math.min(1, (r * wide - 2) / 3));
   layers.forEach(({ index, u, pole, lean, threads }, n) => {
     const all = n === count - 1 ? 999 : threads;
@@ -68,9 +78,9 @@ export function weave(data: Uint8ClampedArray, side: number, r: number, look: We
       const which = own * 40 + at;
       const blue = chance(which, 5) >= 0.87;
       const light = blue ? 1 : 0.88 + 0.22 * chance(which, 3);
-      const from = blue ? accent : yarn;
+      const wool = blue ? accent : yarn;
       tones.set(
-        [from[0] * light, from[1] * light, from[2] * light, chance(which, 2) * 9],
+        [wool[0] * light, wool[1] * light, wool[2] * light, chance(which, 2) * 9],
         (n * KEPT + at) * 4,
       );
     }
@@ -83,7 +93,7 @@ export function weave(data: Uint8ClampedArray, side: number, r: number, look: We
   const down = dark ? 0.2 : 0.12;
   const middle = side / 2;
 
-  for (let row = 0, o = 0; row < side; row++) {
+  for (let row = from, o = 0; row < to; row++) {
     const sy = (row + 0.5 - middle) / r;
     for (let column = 0; column < side; column++, o += 4) {
       const sx = (column + 0.5 - middle) / r;

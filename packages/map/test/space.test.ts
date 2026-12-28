@@ -39,6 +39,24 @@ it('lets glass flow out of what was pressed, stretch on its way, and settle', ()
   expect(panes.pack().count).toBe(0);
 });
 
+it('keeps a pane that has far to go about as large as it is, or it would cover everything', () => {
+  const panes = createPanes();
+  const pane = { id: 'a', x: 40, y: 700, w: 800, h: 60, round: 30 };
+  panes.set([pane]);
+  panes.settle();
+  panes.set([{ ...pane, x: 160, y: 20, w: 400, h: 50 }]);
+  panes.set([
+    { ...pane, x: 160, y: 20, w: 400, h: 50 },
+    { ...pane, id: 'b', x: 20, y: 90, w: 360, h: 270, from: pane },
+  ]);
+  while (panes.step(1 / 60)) {
+    const { shape } = panes.pack();
+    expect((shape[3] as number) * 2).toBeLessThan(60 + 60);
+    expect((shape[6] as number) * 2).toBeLessThan(360 + 60);
+  }
+  expect((panes.pack().shape[3] as number) * 2).toBeCloseTo(50, 0);
+});
+
 it('draws coarser on a slow computer, flat on a very slow one, and is not fooled by a browser that saves power', () => {
   const run = (gap: (density: number) => number, frames = 400) => {
     const pace = createPace(2);

@@ -28,6 +28,12 @@ export const soft = (from: number, to: number, x: number): number => {
   const t = Math.max(0, Math.min(1, (x - from) / (to - from)));
   return t * t * (3 - 2 * t);
 };
+/** A bow from one point to another that sets out along `da` and comes in along `db`. */
+export const bent = (a: Point, da: Point, b: Point, db: Point, t: number): Point => {
+  const s = 1 - t;
+  const [p, q, m, n] = [s * s * (1 + 2 * t), s * s * t, t * t * (3 - 2 * t), -t * t * s];
+  return plus(plus(plus([a[0] * p, a[1] * p, a[2] * p], da, q), b, m), db, n);
+};
 
 /** Where the three axes of a turned thing point. */
 export type Matrix = readonly [Point, Point, Point];

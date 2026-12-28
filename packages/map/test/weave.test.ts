@@ -1,14 +1,14 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createBall } from '../src/ball.ts';
 import { drawBall } from '../src/flat/ball.ts';
-import { weave } from '../src/flat/weave.ts';
+import { weave, wound } from '../src/flat/weave.ts';
 
 const SIDE = 82;
 const R = 40;
 const none = { x: 0, y: 0, much: 0 };
 const paint = (ball = createBall(), touch = none, accent: [number, number, number] = [0, 0, 1]) => {
   const data = new Uint8ClampedArray(SIDE * SIDE * 4);
-  weave(data, SIDE, R, { ball, yarn: [0.8, 0.8, 0.8], accent, dark: true, touch });
+  weave(data, SIDE, R, { ball: wound(ball), yarn: [0.8, 0.8, 0.8], accent, dark: true, touch });
   return data;
 };
 
@@ -80,7 +80,7 @@ it('is as fine as the screen once it lies still, however slow its first picture 
   };
   const wool: [number, number, number] = [0.8, 0.7, 0.6];
   const tones = { paper: wool, pane: wool, accent: wool, leak: wool, yarn: wool, dark: false };
-  const draw = () => drawBall(g, scene as never, tones, { rest: 1, quiet: 0, patience: 6 });
+  const draw = () => drawBall(g, scene as never, tones, { rest: 1, quiet: 0, patience: 6, crew: null });
   draw();
   expect(canvas.width).toBeLessThan(400);
   let pictures = 0;
