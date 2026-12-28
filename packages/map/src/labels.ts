@@ -1,10 +1,12 @@
 import type { Box, Colours } from './types.ts';
 
+type Edges = [number, number, number, number];
 type Align = 'left' | 'right' | 'center';
 
 /** Writes names next to bundles without letting two of them overlap or leave the canvas. */
 export function createLabels(g: CanvasRenderingContext2D, colours: () => Colours, room: () => Box) {
-  let taken: [number, number, number, number][] = [];
+  let taken: Edges[] = [];
+  let shunned: Edges[] = [];
   const widths = new Map<string, number>();
   const measure = (font: string, text: string): number => {
     const key = font + text;
@@ -24,24 +26,33 @@ export function createLabels(g: CanvasRenderingContext2D, colours: () => Colours
   return {
     clear() {
       taken = [];
+      shunned = [];
     },
     /** Marks a name must not cover. */
-    avoid(edges: [number, number, number, number]) {
+    avoid(edges: Edges) {
       taken.push(edges);
+    },
+    /** Marks a name keeps off if there is room beside them. */
+    shun(edges: Edges) {
+      shunned.push(edges);
     },
     forget: () => widths.clear(),
     write(name: string, value: string, x: number, y: number, align: Align, colour: string, alpha: number) {
       const { sans, mono, bg } = colours();
-      const { w, h, l, r } = room();
+      const { w, h, l, r, t, b } = room();
       const [big, small] = [`500 14px ${sans}`, `13px ${mono}`];
       const wide = Math.max(measure(big, name), digits(small, value));
       const shift = align === 'left' ? 0 : align === 'right' ? -wide : -wide / 2;
       const left = Math.max(l - 6, Math.min(w - r + 6 - wide, x + shift));
-      let top = Math.max(16, Math.min(h - 22, y));
-      const hits = () =>
-        taken.some(([l, t, r, b]) => left < r && left + wide > l && top - 13 < b && top + 21 > t);
-      for (let tries = 0; tries < 3 && hits(); tries++) top += y < h / 2 ? -12 : 12;
-      if (hits() || top < 14 || top > h - 18) return;
+      const place = (all: Edges[]): number | null => {
+        let top = Math.max(t + 14, Math.min(h - b - 20, y));
+        const hits = () =>
+          all.some(([x1, y1, x2, y2]) => left < x2 && left + wide > x1 && top - 13 < y2 && top + 21 > y1);
+        for (let tries = 0; tries < 3 && hits(); tries++) top += y < h / 2 ? -12 : 12;
+        return hits() || top < 14 || top > h - b ? null : top;
+      };
+      const top = (shunned.length ? place([...taken, ...shunned]) : null) ?? place(taken);
+      if (top === null) return;
       taken.push([left, top - 13, left + wide, top + 21]);
       const at = left - shift;
       g.textAlign = align;

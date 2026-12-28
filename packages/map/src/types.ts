@@ -1,4 +1,5 @@
 import type { Coil } from './coil.ts';
+import type { Curl } from './curl.ts';
 
 export type Leak = 'confirmed' | 'possible' | null;
 
@@ -38,20 +39,24 @@ export type Mark = {
 /** The canvas, and the edges that other things cover. */
 export type Box = { w: number; h: number; l: number; r: number; t: number; b: number };
 
+/** What belongs to one outside service. */
 export type Bundle = {
   owner: string;
+  /** The middle of its drops, and how far they reach from there. */
   x: number;
   y: number;
-  label: { x: number; y: number; align: 'left' | 'right' | 'center' };
+  reach: number;
+  /** In the order in which they were asked for, and how far from the tip of their cord each one hangs. */
   marks: number[];
-  /** Left, top, right and bottom of its marks. */
-  edges: [number, number, number, number];
+  places: number[];
+  curl: Curl;
+  side: 1 | -1;
+  /** Where its name stands: to the left or right of its drops, over or under them. */
+  label: 'left' | 'right' | 'over' | 'under';
 };
 
 export type Placed = {
-  ids: string[];
-  x: Float32Array;
-  y: Float32Array;
+  /** How large every mark is. */
   r: Float32Array;
   /** For the site's own marks: how far along the yarn each one hangs, from 0 to 1. */
   along: Float32Array;

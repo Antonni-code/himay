@@ -1,3 +1,4 @@
+import { plyOf, runners, stateOf } from './cord-look.ts';
 import { tonesOf } from './depth.ts';
 import { drawBall } from './flat/ball.ts';
 import { drawDrop } from './flat/drops.ts';
@@ -57,33 +58,27 @@ export function draw(
   const placed = scene.placed();
   if (whole || !placed) return coarse;
 
-  const fine = Math.max(
-    1.4,
-    Math.min(thick * 0.6, 4.4 * placed.core.unit * Math.min(1, Math.sqrt(90 / marks.length))),
-  );
-  const [back, front, red]: [number[], number[], [number, Mark][]] = [[], [], []];
+  for (const cord of scene.cords.all()) {
+    if (!cord.used) continue;
+    const { red, sure, hot } = stateOf(cord, marks, look);
+    drawYarn(g, strands, cord.slots.slice(0, cord.used), {
+      tone: red ? tones.leak : hot ? tones.accent : tones.yarn,
+      width: plyOf(scene, cord) * (hot || red ? 1.16 : 1),
+      alpha: !look.hot || hot ? 1 : red ? 0.4 : 0.3,
+      dash: red && !sure,
+    });
+  }
+  drawYarn(g, strands, scene.links.slots(), { tone: tones.accent, width: Math.max(2, thick * 0.24) });
   marks.forEach((mark, at) => {
     const slot = scene.slotOf(at);
-    if (!scene.off(slot)) return;
-    if (isRed(mark, look)) red.push([slot, mark]);
-    else if (look.hot?.has(mark.id)) front.push(slot);
-    // The site's own files hang on the one long yarn. A piece of it shows only when it is picked.
-    else if (!mark.self) back.push(slot);
+    const [hot, red] = [look.hot?.has(mark.id), isRed(mark, look)];
+    // The site's own files hang on the one long yarn. A piece of it shows only when there is something to say about it.
+    if (!mark.self || !scene.off(slot) || (!hot && !red)) return;
+    scene.piece(at);
+    const alpha = !look.hot || hot ? 1 : 0.35;
+    const dash = red && mark.leak === 'possible';
+    drawYarn(g, strands, [slot], { tone: red ? tones.leak : tones.accent, width: thick, alpha, dash });
   });
-  drawYarn(g, strands, back, { tone: tones.yarn, width: fine, alpha: look.hot ? 0.3 : 1 });
-  drawYarn(g, strands, front, { tone: tones.accent, width: fine * 1.25 });
-  for (const [slot, mark] of red) {
-    const forward = !look.hot || look.hot.has(mark.id);
-    const width = mark.self ? thick : fine * 1.3;
-    const dash = mark.leak === 'possible';
-    drawYarn(g, strands, [slot], { tone: tones.leak, width, alpha: forward ? 1 : 0.35, dash });
-    if (look.clock === null || !forward || mark.self || dash) continue;
-    const [x, y] = strands.along(slot, (look.clock * 0.45 + slot * 0.31) % 1);
-    g.beginPath();
-    g.arc(x, y, width * 0.9, 0, Math.PI * 2);
-    g.fillStyle = c.leak;
-    g.fill();
-  }
   const scale = g.getTransform().a;
   marks.forEach((mark, at) => {
     const slot = scene.slotOf(at);
@@ -98,7 +93,7 @@ export function draw(
       {
         x,
         y,
-        r: (placed.r[at] as number) * scene.swollen(slot),
+        r: (placed.r[at] as number) * scene.swollen(slot) * (1 + 0.16 * scene.lit(x, y)),
         tone: leaks ? tones.leak : hot ? tones.accent : null,
         kind: !arrived ? 'loading' : mark.members.length > 1 ? 'group' : 'full',
       },
@@ -107,6 +102,12 @@ export function draw(
     );
     g.globalAlpha = 1;
   });
+  for (const { at, r } of runners(scene, look)) {
+    g.beginPath();
+    g.arc(at[0], at[1], r, 0, Math.PI * 2);
+    g.fillStyle = c.leak;
+    g.fill();
+  }
   names(scene, look, c, labels);
   return coarse;
 }

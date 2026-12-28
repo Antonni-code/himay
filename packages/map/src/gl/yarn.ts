@@ -7,8 +7,8 @@ export const PIECES = 96;
 /** The strip is wider than the thread, because down stands off it. */
 const DOWN = 1.5;
 const TWIST = 0.62;
-/** Slot, length, colour and width, then fade, dash, pulse and lift. */
-export const STRAND = [2, 4, 4];
+/** Slot, length, the slots it goes on in, colour and width, then fade, dash, pulse and lift. */
+export const STRAND = [4, 4, 4];
 export const SPACE = `
 uniform vec2 room, mid;
 uniform vec4 turn;
@@ -26,7 +26,7 @@ uniform sampler2D points;
 uniform float ball, clock, thrown, girth;
 /** The one long yarn: its first strand, how many it has, and how far it has run. */
 uniform vec3 rope;
-layout(location = 0) in vec2 who;
+layout(location = 0) in vec4 who;
 layout(location = 1) in vec4 tone;
 layout(location = 2) in vec4 wear;
 out vec3 body;
@@ -38,11 +38,11 @@ vec4 row(int k) { return texelFetch(points, ivec2(k, int(who.x)), 0); }
 vec3 at(int k) { return row(k).xyz; }
 /** A winding of the ball ends where it began, so its neighbours are found on the other side. */
 bool ring;
-/** A strand of the long yarn finds them in the strand before and after it. */
+/** A part of something longer finds them in the strand before and after it. */
 bool part;
 vec3 beside(int k) {
-  if (part && k < 0 && who.x > rope.x) return texelFetch(points, ivec2(${K - 2}, int(who.x) - 1), 0).xyz;
-  if (part && k > ${K - 1} && who.x < rope.x + rope.y - 1.) return texelFetch(points, ivec2(1, int(who.x) + 1), 0).xyz;
+  if (part && k < 0 && who.z >= 0.) return texelFetch(points, ivec2(${K - 2}, int(who.z)), 0).xyz;
+  if (part && k > ${K - 1} && who.w >= 0.) return texelFetch(points, ivec2(1, int(who.w)), 0).xyz;
   if (k < 0) return at(ring ? ${K - 2} : 0);
   if (k > ${K - 1}) return at(ring ? 1 : ${K - 1});
   return at(k);
@@ -55,10 +55,10 @@ vec3 curve(float u) {
   return b + .5 * t * (c - a + t * (2. * a - 5. * b + 4. * c - d + t * (3. * (b - c) + d - a)));
 }
 void main() {
-  part = who.x >= rope.x && who.x < rope.x + rope.y;
+  part = who.y < 0.;
   ring = !part && distance(at(0), at(${K - 1})) < 1.;
   float u = float(gl_VertexID / 2) / ${PIECES}.;
-  // The parts of the long yarn reach a little into each other, so that no light falls through between them.
+  // Parts reach a little into each other, so that no light falls through between them.
   if (part) u = mix(-.01, 1.01, u);
   across = float(gl_VertexID % 2) * 2. - 1.;
   vec3 p = curve(u);
@@ -87,14 +87,20 @@ void main() {
     float f = u * ${K - 1}.;
     int k = clamp(int(f), 0, ${K - 2});
     tip = mix(row(k).w, row(k + 1).w, f - float(k));
-    along = vec2(tip, (tip + rope.z) / tone.a);
+    along = vec2(tip, (tip + (who.x < rope.x + rope.y ? rope.z : 0.)) / tone.a);
   }
   colour = tone;
   worn = wear;
   gl_Position = place(spot, here.z + wear.w);
 }`;
 
-export const YARN_INK = `${WOOL}
+/** Light that runs out from the ball once everything is there. */
+export const WAVE = `
+uniform float wave;
+float lit(float far) { float off = (far - wave) / 60.; return exp(-off * off); }`;
+
+export const YARN_INK = `${WOOL}${WAVE}
+uniform float ball;
 in vec3 body;
 in vec2 along, heading, where;
 in float across, thick, beat, away, tip;
@@ -121,6 +127,7 @@ void main() {
   vec3 normal = normalize(vec3(vec2(-heading.y, heading.x) * side, round + .05));
   float deep = mix(smoothstep(.93, .97, away), 1., step(1.12, away));
   vec3 seen = wool(colour.rgb, normal, body, side, turns, smoothstep(2., 6., thick), max(.45, deep)) + beat * .2;
+  seen += (colour.rgb * .4 + .12) * lit(length(body.xy) * ball) * round;
   ink = vec4(mix(seen, paper, worn.x), cover);
   // A thread is round: where two cross, the nearer one wins and neither is cut into a point.
   gl_FragDepth = gl_FragCoord.z - (round - .5) * thick / 12000.;

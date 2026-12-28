@@ -80,7 +80,7 @@ export function createView(
     /** While a page is still loading, marks start from where they are. */
     from: () => {
       const old = scene.placed();
-      return state.phase === 'scanning' && old?.ids.length ? { ids: old.ids, x: old.x, y: old.y } : undefined;
+      return state.phase === 'scanning' && old?.bundles.length ? { bundles: old.bundles } : undefined;
     },
     box: () => box,
     done(marks, placed, jump) {
@@ -90,7 +90,6 @@ export function createView(
       kick();
     },
   });
-
   const winding = createWinding();
   const hands = createHands({ scene, winding, kick, depth, state: () => state, box: () => box });
 

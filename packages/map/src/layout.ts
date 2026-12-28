@@ -1,13 +1,17 @@
 import { forceCollide, forceSimulation, forceX, forceY, type SimulationNodeDatum } from 'd3-force';
 import { THREAD } from './ball.ts';
-import { type Coil, lies, ruler, string, TURN } from './coil.ts';
+import { type Coil, lengthOf, string, TURN } from './coil.ts';
+import { type Curl, span } from './curl.ts';
 import { type Box, type Bundle, chance, type Mark, type Placed } from './types.ts';
 
-type Node = SimulationNodeDatum & { x: number; y: number; r: number; tx: number; ty: number; at: number };
+type Node = SimulationNodeDatum & { x: number; y: number; r: number; tx: number; ty: number; bundle: Bundle };
 
-export type LayoutInput = { marks: Mark[]; box: Box; from?: Pick<Placed, 'ids' | 'x' | 'y'> };
+export type LayoutInput = { marks: Mark[]; box: Box; from?: Pick<Placed, 'bundles'> };
 
-/** The site's own requests hang along the yarn that lies around the ball, everyone else's around it, one bundle per owner. */
+/**
+ * The site's own files hang along the yarn that lies around the ball. Around that every other owner has a cord of its own,
+ * with its files on the end of it.
+ */
 export function layout({ marks, box, from }: LayoutInput): Placed {
   const width = Math.max(1, box.w - box.l - box.r);
   const height = Math.max(1, box.h - box.t - box.b);
@@ -17,93 +21,133 @@ export function layout({ marks, box, from }: LayoutInput): Placed {
   const unit = Math.max(0.5, Math.min(1.25, small / 620));
   // A page with few requests gets bigger marks, so it is as easy to read and to touch as a busy one.
   const others = marks.reduce((sum, { self }) => sum + (self ? 0 : 1), 0);
-  const grain = Math.max(2, Math.min(9, 1.9 * Math.sqrt(200 / Math.max(1, others))));
-  const heavy = (bytes: number) => 13 * Math.sqrt(Math.min(1, Math.max(0, bytes) / 1e6));
-  const radius = (bytes: number) => (grain + heavy(bytes)) * unit;
-
+  const grain = Math.max(2.8, Math.min(8, 2.8 * Math.sqrt(200 / Math.max(1, others))));
+  // Most files are small, and the few heavy ones should be seen at once.
+  const heavy = (bytes: number) => 17 * Math.min(1, Math.max(0, bytes) / 1e6) ** 0.62;
+  const [r, along] = [new Float32Array(marks.length), new Float32Array(marks.length)];
+  /** The order in which the page asked for them can be read along every line. */
+  const inOrder = (list: number[]) =>
+    list.sort((a, b) => (marks[a] as Mark).start - (marks[b] as Mark).start || a - b);
+  marks.forEach(({ bytes, self }, at) => {
+    if (!self) r[at] = (grain + heavy(bytes)) * unit;
+  });
   const bundles = around(marks, { cx, cy, width, height, small });
-  const [ball, core] = [small * 0.4, small * 0.088];
-  const thick = ball * THREAD;
-  const coil = room({ width, height, small }, core, thick, bundles.length === 0);
+  for (const bundle of bundles) Object.assign(bundle, strung(inOrder(bundle.marks), marks, r, unit));
 
-  // The yarn is one line, so the order in which the page asked for its files can be read along it.
-  const own = marks.flatMap(({ self }, at) => (self ? [at] : []));
-  own.sort((a, b) => (marks[a] as Mark).start - (marks[b] as Mark).start || a - b);
-  const { whole, at: angle } = ruler(coil);
+  const [ball, core] = [small * 0.4, small * 0.09];
+  const thick = ball * THREAD;
+  const own = inOrder(marks.flatMap(({ self }, at) => (self ? [at] : [])));
   // Never so small that the yarn would not fit through.
-  const sizes = own.map((at) => thick * 0.8 + heavy((marks[at] as Mark).bytes) * unit);
+  const sizes = own.map((at) => thick * 0.74 + heavy((marks[at] as Mark).bytes) * unit);
+  const need = sizes.reduce((sum, size) => sum + size * 2, 0);
+  const coil = room({ width, height, small }, core, thick, need, bundles.length === 0);
   const { fit, along: places } = string(
     own.map((at) => (marks[at] as Mark).id),
     sizes,
-    whole,
+    lengthOf(coil),
   );
-  const [x, y, r, along] = [0, 1, 2, 3].map(() => new Float32Array(marks.length)) as [
-    Float32Array<ArrayBuffer>,
-    Float32Array<ArrayBuffer>,
-    Float32Array<ArrayBuffer>,
-    Float32Array<ArrayBuffer>,
-  ];
   own.forEach((at, i) => {
     along[at] = places[i] as number;
-    const [dx, dy] = lies(coil, angle((places[i] as number) * whole));
-    [x[at], y[at], r[at]] = [cx + dx, cy + dy, (sizes[i] as number) * fit];
+    r[at] = (sizes[i] as number) * fit;
   });
 
-  const place = new Map(bundles.map((bundle) => [bundle.owner, bundle]));
-  const before = new Map(from?.ids.map((id, at) => [id, at]));
-  const nodes = marks.flatMap((mark, at): Node[] => {
-    if (mark.self) return [];
-    const { x: tx, y: ty } = place.get(mark.owner) as Bundle;
-    const old = before.get(mark.id);
-    const turn = chance(mark.id) * TURN;
-    const far = chance(mark.id, 1) * 30;
-    const px = old === undefined ? tx + Math.cos(turn) * far : (from?.x[old] as number);
-    const py = old === undefined ? ty + Math.sin(turn) * far : (from?.y[old] as number);
-    return [{ x: px, y: py, tx, ty, r: radius(mark.bytes), at }];
+  spread(bundles, { box, coil, unit, cx, cy, width, from });
+  return { r, along, core: { x: cx, y: cy, r: core, unit, ball, coil }, bundles };
+}
+
+/** Bare cord before the first drop that already curls, so that a single one hangs on a tendril too. */
+const LEAD = 64;
+/** How the drops of one owner hang on the end of its cord. The first one closes the tip. */
+function strung(list: number[], marks: Mark[], r: Float32Array, unit: number) {
+  const most = Math.max(...list.map((at) => r[at] as number));
+  const mean = list.reduce((sum, at) => sum + (r[at] as number), 0) / list.length;
+  const places: number[] = [];
+  let at = 0;
+  for (const [n, mark] of list.entries()) {
+    const wide = r[mark] as number;
+    if (n)
+      at +=
+        (r[list[n - 1] as number] as number) + wide + (1 + 2 * chance((marks[mark] as Mark).id, 7)) * unit;
+    places.push(at);
+  }
+  const curl: Curl = { length: at + LEAD * unit, pitch: most + mean + 3 * unit };
+  return {
+    places,
+    curl,
+    reach: span(curl).reach + most,
+    side: chance(marks[list[0] as number]?.owner ?? '', 5) < 0.5 ? 1 : -1,
+  };
+}
+
+type Table = {
+  box: Box;
+  coil: Coil;
+  unit: number;
+  cx: number;
+  cy: number;
+  width: number;
+  from: LayoutInput['from'];
+};
+
+/** Gives the end of every cord a place of its own: off the yarn, off the others, and with room for its name. */
+function spread(bundles: Bundle[], { box, coil, unit, cx, cy, width, from }: Table): void {
+  const before = new Map(from?.bundles.map(({ owner, x, y }) => [owner, { x, y }]));
+  const nodes = bundles.map((bundle): Node => {
+    const { x: tx, y: ty, owner, reach } = bundle;
+    const old = before.get(owner) ?? { x: tx, y: ty };
+    return { x: old.x, y: old.y, tx, ty, r: reach + 11 * unit, bundle };
   });
-  const free = 26 * unit;
-  const simulation = forceSimulation(nodes)
+  const narrow = width < 520;
+  const free = 16 * unit;
+  const [left, right, top, bottom] = [box.l, box.w - box.r, box.t, box.h - box.b];
+  const clamp = (at: number, low: number, high: number) =>
+    low > high ? (low + high) / 2 : Math.max(low, Math.min(high, at));
+  simulate(nodes, from ? 60 : 160, (node) => {
+    const { reach } = node.bundle;
+    const [dx, dy] = [node.x - cx, node.y - cy];
+    const far = Math.hypot(dx / (coil.x * 1.04 + free + reach), dy / (coil.y * 1.04 + free + reach)) || 1;
+    if (far < 1) [node.x, node.y] = [cx + dx / far, cy + dy / far];
+    // A name stands beside its drops where there is room, and over or under them where there is not.
+    const words = narrow ? 8 : 24;
+    node.x = clamp(node.x, left + reach + words, right - reach - words);
+    node.y = clamp(node.y, top + reach + (node.y < cy ? 36 : 6), bottom - reach - (node.y > cy ? 40 : 6));
+  });
+  for (const { bundle, x, y } of nodes) {
+    [bundle.x, bundle.y] = [x, y];
+    const onRight = x > cx;
+    const free = (onRight ? right - x : x - left) - bundle.reach;
+    const beside = !narrow && free > 140 && Math.abs(x - cx) > width * 0.16;
+    bundle.label = beside ? (onRight ? 'right' : 'left') : y > cy ? 'under' : 'over';
+  }
+}
+
+function simulate(nodes: Node[], ticks: number, hold: (node: Node) => void): void {
+  forceSimulation(nodes)
     .stop()
     .force('x', forceX<Node>((node) => node.tx).strength(0.12))
     .force('y', forceY<Node>((node) => node.ty).strength(0.12))
-    .force('collide', forceCollide<Node>((node) => node.r + 1.5 * unit).iterations(3))
-    .force('coil', () => {
-      for (const node of nodes) {
-        const [dx, dy] = [node.x - cx, node.y - cy];
-        const far = Math.hypot(dx / (coil.x + free), dy / (coil.y + free)) || 1;
-        if (far >= 1) continue;
-        node.x = cx + dx / far;
-        node.y = cy + dy / far;
-      }
-    });
-  simulation.tick(from ? 60 : 140);
-  for (const node of nodes) [x[node.at], y[node.at], r[node.at]] = [node.x, node.y, node.r];
-  label(bundles, { x, y, r }, cx, cy, width);
-  return {
-    ids: marks.map(({ id }) => id),
-    x,
-    y,
-    r,
-    along,
-    core: { x: cx, y: cy, r: core, unit, ball, coil },
-    bundles,
-  };
+    .force('collide', forceCollide<Node>((node) => node.r).iterations(3))
+    .force('hold', () => nodes.forEach(hold))
+    .tick(ticks);
 }
 
 type Room = { cx: number; cy: number; width: number; height: number; small: number };
 
-/** How much of the table the yarn takes. With nobody around it, nearly all of it. */
+/** How much of the table the yarn takes. With nobody around it, nearly all of it. It goes round as often as its drops need. */
 function room(
   { width, height, small }: Pick<Room, 'width' | 'height' | 'small'>,
   core: number,
   thick: number,
+  need: number,
   alone: boolean,
 ): Coil {
   const least = small * (alone ? 0.39 : 0.295);
   const reach = (side: number) => Math.max(least, Math.min(least * 1.34, side * (alone ? 0.4 : 0.26)));
   const [x, y] = [reach(width), reach(height)];
   const inner = (core * 1.12 + thick * 1.6) / Math.min(x, y);
-  const turns = Math.max(2.2, Math.min(5, ((1 - inner) * Math.min(x, y)) / (thick * 2.4)));
+  const round = 0.78 * TURN * Math.sqrt((x * x + y * y) / 2);
+  const most = Math.max(1.7, Math.min(3.6, ((1 - inner) * Math.min(x, y)) / (thick * 2.6)));
+  const turns = Math.max(1.7, Math.min(most, (need * 1.9) / round));
   return { x, y, inner, turns };
 }
 /** Shares the circle between owners by how many requests they have. Neighbours in time end up near each other. */
@@ -136,31 +180,12 @@ function around(marks: Mark[], { cx, cy, width, height, small }: Room): Bundle[]
       owner,
       x: cx + Math.cos(at) * reachX * 0.87,
       y: cy + Math.sin(at) * reachY * 0.86,
-      label: { x: 0, y: 0, align: 'center' as const },
+      reach: 0,
       marks: list,
-      edges: [0, 0, 0, 0],
+      places: [],
+      curl: { length: 0, pitch: 1 },
+      side: 1 as const,
+      label: 'under' as const,
     };
   });
-}
-
-function label(
-  bundles: Bundle[],
-  { x, y, r }: Pick<Placed, 'x' | 'y' | 'r'>,
-  cx: number,
-  cy: number,
-  width: number,
-): void {
-  for (const bundle of bundles) {
-    const edge = (sign: 1 | -1, axis: Float32Array) =>
-      sign * Math.max(...bundle.marks.map((at) => sign * (axis[at] as number) + (r[at] as number)));
-    const [left, right, top, bottom] = [edge(-1, x), edge(1, x), edge(-1, y), edge(1, y)];
-    bundle.edges = [left, top, right, bottom];
-    const middle = (left + right) / 2;
-    const beside = width >= 520 && Math.abs(middle - cx) > width * 0.16;
-    const onRight = middle > cx;
-    const below = (top + bottom) / 2 > cy;
-    bundle.label = beside
-      ? { x: onRight ? right + 9 : left - 9, y: (top + bottom) / 2 - 3, align: onRight ? 'left' : 'right' }
-      : { x: middle, y: below ? bottom + 19 : top - 24, align: 'center' };
-  }
 }

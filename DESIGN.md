@@ -4,7 +4,7 @@ A page starts as one object and comes apart into what it is made of. The object 
 
 `himay` is Filipino for separating something strand by strand, by hand.
 
-**Direction: Strand, under liquid glass** (owner, 2026-12-24). The object is a ball of yarn that lies on a table, lit from the upper left. Taking a page apart peels the yarn off and lays it around the ball in one loose coil. The site's own files are drops of water strung on that yarn in the order they were asked for; outside services branch off it, one bundle per owner, so who gets what is the first thing you see. Everything you press or read floats above it on glass that behaves like liquid. Type: Mona Sans and JetBrains Mono.
+**Direction: Strand, under liquid glass** (owner, 2026-12-24). The object is a ball of yarn that lies on a table, lit from the upper left. Taking a page apart draws the yarn off and lays it around the ball in one loose coil, the way a hand would. The site's own files are drops of water strung on that yarn in the order they were asked for. Every outside service has one cord that leaves the yarn, with its files like pearls on the end of it, so who gets what is the first thing you see. Everything you press or read floats above it on glass that behaves like liquid. Type: Mona Sans and JetBrains Mono.
 
 ## The three materials
 
@@ -49,13 +49,15 @@ Findings are sentences a shop owner understands: "The main picture takes 2.8 s t
 
 ## Motion
 
-- From the moment somebody presses Scan the ball draws in its loose end, then comes apart: the yarn is peeled off around it and laid down turn by turn, and the ball gets smaller until a small core is left. The ball does not spin in place and does not travel: what moves is the yarn that leaves it. Nobody ever waits in front of a ball that lies still.
-- A drop swells where the yarn leaves the ball and runs down the yarn to its place. Drops keep their order and make room for each other.
-- An outside service begins the same way. Its drop runs along the outer turn, lets go where the yarn points at its owner, and pulls its own thread out behind it. The thread trembles when it arrives, and only then the name appears (`branch.ts`).
+- From the moment somebody presses Scan a hand pulls the yarn out of the ball: it pulls, takes hold again and pulls (`way.ts`). The yarn comes down in one place and is pushed on around the ball like a snake, and the ball gets smaller until a small core is left. The ball does not spin in place and does not travel: what moves is the yarn that leaves it. Nobody ever waits in front of a ball that lies still.
+- A drop swells where the yarn leaves the ball and rides on the yarn to its place. Drops keep their order and make room for each other.
+- An outside service has one cord, however much it is asked for (`cords.ts`). The cord is a ply of the yarn: it leaves the outermost turn in the direction in which that lies, bows over and curls up at its end, tighter the longer it gets (`curl.ts`). The files hang on that end in the order they were asked for, the first one at the tip. Ten bend it over, eighty-eight make a spiral of pearls. Never a thread for every file: that looked like a broom.
+- A drop that arrives gives its cord a push. The name appears once the cord is drawn out far enough.
+- When everything is out, one light runs out from the ball over all of it, once. That is how a scan says it is done (`wave.ts`).
 - In a replay a request leaves at the moment it started. While a page is first taken apart, requests leave one at a time in that same order (`pull.ts`, `way.ts`): eight a second when few wait, faster for a crowd. Going back winds the yarn up again.
 - While a page is taken apart the table is tipped back, so that the coil is seen to lie on it. When everything is out it comes up straight, and is read like a map.
 - Whoever picks something or changes the lens does not wait: then every thread is out at once.
-- What leaks travels along a red thread as a swelling, in the direction the data goes.
+- What leaks runs along the red cord as small drops, in the direction the data goes. "Contacts" draws a blue thread from each file to what it asked for.
 - A new pane flows out of the button that made it. Its leading edge is pulled harder than the one that follows, so it stretches on its way. Words fade in when the glass has arrived.
 - A hand turns the thread in space, and it swings back to the front when the view changes. The pointer moves the light on the rims.
 - The ball turns by itself for 7 seconds after somebody arrives. Then it lies still.
