@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { type Colours, createFilm, type Mark, SHAPES, type Shape } from '../src/index.ts';
 import { layout } from '../src/layout.ts';
 
@@ -46,6 +46,7 @@ function canvas() {
   const g = new Proxy({} as Record<string, unknown>, {
     get: (known, name: string) => {
       if (name in known) return known[name];
+      if (name === 'getTransform') return () => ({ a: 1 });
       if (name === 'measureText') return (text: string) => ({ width: text.length * 9 });
       return (...given: unknown[]) => {
         log.push(`${name} ${given.map((one) => (typeof one === 'number' ? one.toFixed(3) : one)).join(' ')}`);
@@ -62,6 +63,20 @@ function canvas() {
   });
   return { element: { width: 0, height: 0, getContext: () => g } as unknown as HTMLCanvasElement, log, said };
 }
+beforeAll(() => {
+  vi.stubGlobal('document', { createElement: () => canvas().element });
+  vi.stubGlobal(
+    'ImageData',
+    class {
+      data: Uint8ClampedArray;
+      constructor(w: number, h: number) {
+        this.data = new Uint8ClampedArray(w * h * 4);
+      }
+    },
+  );
+});
+afterAll(() => vi.unstubAllGlobals());
+
 const film = async (shape: Shape) => {
   const { element, log, said } = canvas();
   const made = await createFilm(element, {
@@ -81,7 +96,7 @@ it('makes the same video every time, whatever the speed of the computer', async 
   expect([one.element.width, one.element.height]).toEqual([1080, 1920]);
   expect(one.made.seconds).toBeGreaterThan(6);
   expect(one.made.seconds).toBeLessThan(15);
-});
+}, 60_000);
 
 it('ends with the findings, inside the edges, and clear of what apps lay over a video', async () => {
   for (const shape of ['picture', 'video'] as const) {

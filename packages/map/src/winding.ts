@@ -13,12 +13,12 @@ export function createWinding() {
       awake = Math.max(awake, 1.5);
       tug = Math.min(5, tug + push);
     },
-    /** By what angle the end runs in this frame. Zero once it lies still. */
-    step(phase: Phase, seconds: number): number {
+    /** By what angle the end runs in this frame. Zero once it lies still. Not every computer can turn it `alone`. */
+    step(phase: Phase, seconds: number, alone: boolean): number {
       awake = Math.max(0, awake - seconds);
       tug *= Math.exp(-seconds * 1.7);
       if (tug < 0.03 || phase !== 'empty') tug = 0;
-      const goal = phase === 'empty' ? tug + 0.22 * Math.min(1, awake / 2) : 0;
+      const goal = phase === 'empty' ? tug + (alone ? 0.22 * Math.min(1, awake / 2) : 0) : 0;
       speed += (goal - speed) * (1 - Math.exp(-seconds * (goal > speed ? 5 : 3.4)));
       if (speed < 0.03 && goal === 0) speed = 0;
       return speed * seconds;

@@ -59,6 +59,7 @@ Findings are sentences a shop owner understands: "The main picture takes 2.8 s t
 - A new pane flows out of the button that made it. Its leading edge is pulled harder than the one that follows, so it stretches on its way. Words fade in when the glass has arrived.
 - A hand turns the thread in space, and it swings back to the front when the view changes. The pointer moves the light on the rims.
 - The ball turns by itself for 7 seconds after somebody arrives. Then it lies still.
+- It is there to be touched: a pointer rolls it and parts the yarn it passes over, a press squeezes it, and it springs back a little past its own size (`touch.ts`).
 - One family of springs. In CSS only `transform` and `opacity` move: 160 ms for a press, 320 ms for a switch, up to 560 ms when a whole pane travels.
 - With reduced motion everything is simply there. With reduced transparency the glass is nearly solid.
 - Past 300 requests, the small ones of one owner share a mark with a groove in it, so it does not pass for one heavy file.
@@ -72,7 +73,7 @@ Keys on the map: left and right between requests, up and down between owners, En
 
 ## When a computer cannot do this
 
-It draws with WebGL2 on the graphics card. A slow one gets fewer pixels first (`pace.ts`). One that still cannot follow, or has no WebGL2, gets the flat map on Canvas 2D and the browser's own blur. Nothing is missing there but depth. On a phone, panes that scroll with the page always use the browser's blur, because it moves with the finger.
+It draws with WebGL2 on the graphics card. A slow one gets fewer pixels first (`pace.ts`). One that still cannot follow, or has no WebGL2, gets the flat map on Canvas 2D and the browser's own blur (`flat/`). The ball there is the same ball, worked out by the processor. Nothing is missing but depth. When a graphics card drops the drawing, the flat one steps in and the real one comes back by itself (`space.ts`). On a phone, panes that scroll with the page always use the browser's blur, because it moves with the finger.
 
 `?draw=full` and `?draw=flat` choose for you, for tests and films.
 

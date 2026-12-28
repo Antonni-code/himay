@@ -17,6 +17,14 @@
 [data-flat="true"] .deep {
   display: none;
 }
+.deep canvas {
+  animation: appear 0.5s ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
 /* Behind the list the map is only a blur. Its names would lie on top of the words. */
 [data-list="true"] .flat {
   visibility: hidden;

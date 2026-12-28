@@ -5,6 +5,7 @@ import {
   kind,
   type Lens,
   type Mark,
+  type Pane,
   type Phase,
   type Placed,
   size,
@@ -14,7 +15,7 @@ import {
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import { colours, roomFor, solver, WIDE, wish } from './canvas.ts';
 import { carry, watchGlass } from './glass.ts';
-import { useDrag } from './use-drag.ts';
+import { followPointer, useDrag } from './use-drag.ts';
 
 type Props = {
   run: number;
@@ -48,7 +49,7 @@ function tell(mark: Mark, items: Map<string, Item>) {
 export function Stage(props: Props) {
   const { run, phase, items, marks, time, lens, hot, selected, open } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
-  const deep = useRef<HTMLCanvasElement>(null);
+  const deep = useRef<HTMLDivElement>(null);
   const view = useRef<View | null>(null);
   const known = useRef({ items, marks, phase, open });
   known.current = { items, marks, phase, open };
@@ -59,15 +60,22 @@ export function Stage(props: Props) {
   useEffect(() => {
     const element = canvas.current as HTMLCanvasElement;
     const { solve, stop } = solver<Placed>();
-    const flatten = () => {
-      (app.current as HTMLDivElement).dataset.soft = 'true';
-      onFlat(true);
+    let glass: Pane[] = [];
+    const spread = () => {
+      // What scrolls with a phone's page is faster on the browser's own glass, which moves with the finger.
+      const drawn = made.deep() && (innerWidth >= WIDE || known.current.phase === 'empty');
+      made.setPanes(drawn ? glass : []);
+      (app.current as HTMLDivElement).dataset.soft = String(!drawn);
+    };
+    const onSpace = (drawn: boolean) => {
+      spread();
+      onFlat(!drawn);
     };
     const made = createView(element, {
       solve,
-      ...(wish !== 'flat' && { deep: deep.current as HTMLCanvasElement }),
+      ...(wish !== 'flat' && { deep: deep.current as HTMLDivElement }),
       fixed: wish === 'full',
-      onFlat: flatten,
+      onSpace,
       onFlow: (away) => carry(app.current as HTMLDivElement, away),
       tag: (id) => {
         const mark = known.current.marks.find((each) => each.id === id);
@@ -75,20 +83,17 @@ export function Stage(props: Props) {
       },
     });
     view.current = made;
-    if (wish === 'flat') flatten();
+    if (wish === 'flat') onSpace(false);
     tug.current = made.pluck;
     const unwatch = watchGlass(app.current as HTMLDivElement, (panes) => {
-      // What scrolls with a phone's page is faster on the browser's own glass, which moves with the finger.
-      const drawn = made.deep() && (innerWidth >= WIDE || known.current.phase === 'empty');
-      made.setPanes(drawn ? panes : []);
-      (app.current as HTMLDivElement).dataset.soft = String(!drawn);
+      glass = panes;
+      spread();
     });
     const clear = matchMedia('(prefers-reduced-transparency: reduce)');
     const thicken = () => made.setSolid(clear.matches);
     thicken();
     clear.addEventListener('change', thicken);
-    const follow = (event: PointerEvent) => made.follow(event.clientX, event.clientY);
-    addEventListener('pointermove', follow, { passive: true });
+    const unfollow = followPointer(made);
     const dark = matchMedia('(prefers-color-scheme: dark)');
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     const paint = () => made.setColours(colours(element));
@@ -107,7 +112,7 @@ export function Stage(props: Props) {
       observer.disconnect();
       unwatch();
       clear.removeEventListener('change', thicken);
-      removeEventListener('pointermove', follow);
+      unfollow();
       dark.removeEventListener('change', paint);
       removeEventListener('look', paint);
       calm.removeEventListener('change', settle);
@@ -163,7 +168,7 @@ export function Stage(props: Props) {
   const pointer = useDrag(view, live ? props.onPick : undefined);
   return (
     <div className="stage">
-      <canvas ref={deep} className="deep" />
+      <div ref={deep} className="deep" />
       <canvas
         ref={canvas}
         className="flat"

@@ -25,17 +25,19 @@ export function tonesOf({ bg, acc, leak, yarn, sheet }: Colours): Tones {
 
 /** Milliseconds for one picture that nobody would call moving. */
 const SLOW = 60;
+/** Pixels to draw at most. Smoothed four times over they already take some 160 MB of a laptop's memory. */
+const MOST = 5e6;
 
 /** How far the table is tipped back while a page comes apart. To be read it lies straight again. */
 const TILT = 0.46;
 
-type Hooks = { onLost: () => void; fixed: boolean };
+type Hooks = { onLost: (slow: boolean) => void; fixed: boolean };
 
 /** Everything in space: the thread, the camera that turns it and the glass in front of it. */
 export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks) {
   let painter: ReturnType<typeof createPainter> = null;
   try {
-    painter = createPainter(canvas);
+    painter = createPainter(canvas, fixed);
   } catch (problem) {
     // A graphics driver that cannot build our programs. The flat drawing shows the same.
     console.warn(problem);
@@ -51,10 +53,13 @@ export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks)
   let solid = 0;
   const lost = (event: Event) => {
     event.preventDefault();
-    onLost();
+    onLost(false);
   };
   canvas.addEventListener('webglcontextlost', lost);
-  const fit = () => painter.size(size[0], size[1], pace.density());
+  const fit = () => {
+    const [w, h] = size;
+    painter.size(w, h, fixed ? pace.density() : Math.min(pace.density(), Math.sqrt(MOST / (w * h))));
+  };
 
   return {
     camera,
@@ -74,6 +79,7 @@ export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks)
     /** `seconds` is null when nothing may travel: then everything is simply there. */
     paint(scene: Scene, look: Look, tones: Tones, seconds: number | null, gap: number): boolean {
       const { x, y, r } = scene.core();
+      const touch = scene.touch.now();
       camera.centre(x, y);
       camera.tilt(look.phase === 'scanning' && seconds !== null ? TILT : 0);
       if (seconds === null) {
@@ -92,6 +98,7 @@ export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks)
         rope: [scene.rope.slots[0] as number, scene.rope.slots.length, scene.flow()],
         thick: scene.thick(),
         ...dress.ball(),
+        touch: [touch.x, touch.y, touch.much],
         clock: look.clock ?? 0,
         threads: dress.threads(),
         beads: dress.beads(scene, look, tones),
@@ -101,18 +108,24 @@ export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks)
         solid,
       });
       if (!fixed) {
-        const now = pace.pass(gap);
-        if (now === 'flat') {
+        let now = pace.pass(gap);
+        if (now === 'stuck' || now === 'flat') {
           // A covered window gets few frames too, however quick the computer is. So look at the work itself.
           const began = performance.now();
           painter.done();
-          if (performance.now() - began > SLOW) onLost();
-          else pace = createPace(size[2]);
-        } else if (now === 'changed') fit();
+          const over = (performance.now() - began) / SLOW;
+          if (over > 1) now = pace.coarser(over);
+          else [now, pace] = ['changed', createPace(size[2])];
+        }
+        if (now === 'flat') onLost(true);
+        else if (now === 'changed') fit();
       }
       return turning || flowing || changing;
     },
-    stop: () => canvas.removeEventListener('webglcontextlost', lost),
+    stop() {
+      canvas.removeEventListener('webglcontextlost', lost);
+      painter.free();
+    },
   };
 }
 

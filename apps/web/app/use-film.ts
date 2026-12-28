@@ -19,6 +19,8 @@ import { colours, solver, wish } from './canvas.ts';
 let surface: HTMLCanvasElement | undefined;
 const deep = () => {
   if (wish === 'flat') return {};
+  // One that the graphics card has dropped stays lost.
+  if (surface?.getContext('webgl2')?.isContextLost()) surface = undefined;
   surface ??= document.createElement('canvas');
   return { deep: surface, fixed: wish === 'full' };
 };

@@ -85,7 +85,7 @@ export async function createFilm(
       depth.paint(scene, look, tones, jump ? null : passed, 0);
       g.drawImage(deep, 0, 0, w, h);
       names(scene, look, colours, labels, depth.camera.see);
-    } else draw(g, scene, look, colours, labels);
+    } else draw(g, scene, look, colours, labels, true);
     const seen = marks.reduce((sum, mark) => sum + (mark.start <= time ? mark.members.length : 0), 0);
     text.draw(words(Math.max(0, time)), seen, told);
   };

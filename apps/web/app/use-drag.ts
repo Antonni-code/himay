@@ -20,6 +20,7 @@ export function useDrag(view: RefObject<View | null>, onPick?: (id: string | nul
     onPointerDown(event: Event) {
       if (hand.current || event.button) return;
       event.currentTarget.setPointerCapture(event.pointerId);
+      view.current?.press(event.clientX, event.clientY);
       hand.current = { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp, far: 0 };
     },
     onPointerMove(event: Event) {
@@ -47,5 +48,22 @@ export function useDrag(view: RefObject<View | null>, onPick?: (id: string | nul
     onPointerCancel: drop,
     onPointerLeave: () => view.current?.hover(null),
     onDoubleClick: () => view.current?.front(),
+  };
+}
+
+/** Tells the map where the pointer is, wherever on the page. Returns how to stop. */
+export function followPointer({ follow, leave }: View) {
+  const move = ({ clientX, clientY, timeStamp }: globalThis.PointerEvent) =>
+    follow(clientX, clientY, timeStamp);
+  // A finger that is up is nowhere. A mouse still is.
+  const up = ({ pointerType }: globalThis.PointerEvent) => pointerType !== 'mouse' && leave();
+  const page = document.documentElement;
+  addEventListener('pointermove', move, { passive: true });
+  addEventListener('pointerup', up);
+  page.addEventListener('pointerleave', leave);
+  return () => {
+    removeEventListener('pointermove', move);
+    removeEventListener('pointerup', up);
+    page.removeEventListener('pointerleave', leave);
   };
 }
