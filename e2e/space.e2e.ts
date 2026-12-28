@@ -61,3 +61,50 @@ test('a browser without WebGL2 gets the flat map and its own glass', async ({ pa
   const blur = await page.locator('.panel').evaluate((panel) => getComputedStyle(panel).backdropFilter);
   expect(blur).toContain('blur');
 });
+
+const ball = { x: 480, y: 90, width: 420, height: 330 };
+
+test('the drawing in space comes back after the graphics card has dropped it', async ({ page }) => {
+  test.setTimeout(90_000);
+  const app = page.locator('.app');
+  await page.goto('/?draw=full');
+  await expect(app).toHaveAttribute('data-flat', 'false', { timeout: 20_000 });
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    const watch = document.querySelector('.app') as HTMLElement;
+    new MutationObserver(() => seen.push(watch.dataset.flat ?? '')).observe(watch, {
+      attributeFilter: ['data-flat'],
+    });
+    Object.assign(window, { seen });
+    const canvas = document.querySelector('.deep canvas') as HTMLCanvasElement;
+    canvas.dataset.old = 'true';
+    canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+  });
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen), { timeout: 40_000 })
+    .toEqual(['true', 'false']);
+  await expect(page.locator('.deep canvas')).toHaveCount(1);
+  await expect(page.locator('.deep canvas[data-old]')).toHaveCount(0);
+});
+
+test('the ball gives way to a pointer and to a press, and lies still again', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/?draw=flat');
+  await expect(page.locator('.app')).toHaveAttribute('data-flat', 'true');
+  await page.mouse.move(300, 60);
+  await atRest(page);
+  const untouched = await page.screenshot({ clip: ball });
+  expect((await page.screenshot({ clip: ball })).equals(untouched)).toBe(true);
+  await page.mouse.move(640, 200);
+  await page.mouse.move(690, 230, { steps: 4 });
+  await atRest(page);
+  const hovered = await page.screenshot({ clip: ball });
+  expect(hovered.equals(untouched)).toBe(false);
+  await page.mouse.down();
+  await atRest(page);
+  const pressed = await page.screenshot({ clip: ball });
+  expect(pressed.equals(hovered)).toBe(false);
+  await page.mouse.up();
+  await atRest(page);
+  expect((await page.screenshot({ clip: ball })).equals(pressed)).toBe(false);
+});

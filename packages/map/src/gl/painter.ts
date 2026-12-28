@@ -20,6 +20,8 @@ export type Frame = {
   /** How far the untouched colours show, and how far the ball steps back. */
   whole: number;
   quiet: number;
+  /** The finger on the ball, in radii from its middle, and how deep it goes. */
+  touch: Point3;
   clock: number;
   threads: { data: Float32Array; count: number };
   beads: { data: Float32Array; count: number };
@@ -31,13 +33,15 @@ export type Frame = {
   solid: number;
 };
 
-/** Draws thread, beads and glass on the graphics card. Null where a browser has no WebGL2. */
-export function createPainter(canvas: HTMLCanvasElement | OffscreenCanvas) {
+/** Draws thread, beads and glass on the graphics card. Null where a browser has none for us. `slow` takes any. */
+export function createPainter(canvas: HTMLCanvasElement, slow = false) {
   const gl = canvas.getContext('webgl2', {
     alpha: false,
     antialias: false,
     depth: false,
     powerPreference: 'high-performance',
+    // Without a graphics card the flat drawing looks better than this one at two pictures a second.
+    failIfMajorPerformanceCaveat: !slow,
   }) as WebGL2RenderingContext | null;
   if (!gl) return null;
   const yarn = program(gl, YARN, YARN_INK);
@@ -69,6 +73,8 @@ export function createPainter(canvas: HTMLCanvasElement | OffscreenCanvas) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     },
+    /** Gives back all the memory. Nothing can be drawn after this. */
+    free: () => gl.getExtension('WEBGL_lose_context')?.loseContext(),
     size(width: number, height: number, density: number) {
       [w, h, ratio] = [width, height, density];
       canvas.width = Math.round(w * ratio);
@@ -127,6 +133,7 @@ export function createPainter(canvas: HTMLCanvasElement | OffscreenCanvas) {
       wound.set('accent', ...tones.accent);
       wound.set('whole', what.whole);
       wound.set('quiet', what.quiet);
+      wound.set('touch', ...what.touch);
       cover();
       gl.bindTexture(gl.TEXTURE_2D, points);
       stand(yarn);

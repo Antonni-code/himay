@@ -6,6 +6,7 @@ import { createDew } from './dew.ts';
 import { createRope, LIFT, table } from './rope.ts';
 import { createSlots } from './slots.ts';
 import { createStrands } from './strands.ts';
+import { createTouch } from './touch.ts';
 import { type Box, type Bundle, chance, type Lens, type Mark, type Phase, type Placed } from './types.ts';
 import { long, type Point, plus } from './vector.ts';
 import { createWay } from './way.ts';
@@ -22,6 +23,7 @@ export function createScene() {
   const branches = createBranches(strands, rope);
   const dew = createDew(strands, rope);
   const way = createWay();
+  const touch = createTouch();
   const slots = createSlots(strands, (slot) => {
     branches.forget(slot);
     dew.forget(slot);
@@ -47,6 +49,7 @@ export function createScene() {
     strands,
     ball,
     rope,
+    touch,
     slotOf,
     marks: () => marks,
     placed: () => placed,
@@ -55,7 +58,7 @@ export function createScene() {
     off: (slot: number): number => (dew.has(slot) ? dew.off(slot) : branches.off(slot)),
     /** How large its drop is by now, from 0 to 1. */
     swollen: (slot: number): number => (dew.has(slot) ? dew.swollen(slot) : branches.swollen(slot)),
-    core: () => ({ x: placed?.core.x ?? 0, y: placed?.core.y ?? 0, r: size }),
+    core: () => ({ x: placed?.core.x ?? 0, y: placed?.core.y ?? 0, r: size * touch.now().swell }),
     /** How thick the yarn is. It does not get finer when the ball gets smaller. */
     thick,
     /** How far the yarn has run past its place, for its twist. */

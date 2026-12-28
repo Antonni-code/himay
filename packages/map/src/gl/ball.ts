@@ -26,18 +26,28 @@ uniform vec3 yarn, accent;
 uniform vec4 band[${LAYERS * 3}];
 /** Where the stripping of the outermost band began, and how much of it is gone. */
 uniform vec2 front;
+/** A finger that parts the windings, and how deep it goes. */
+uniform vec3 touch;
 out vec4 ink;
 const float TURN = 6.28318;
 void main() {
   float far = dot(spot, spot), out_ = sqrt(far), dot_ = 1. / ball;
   float deep = 1., across = 0., along = 0., which = 0., high = 0., lift = 1., cover = 0., rim = 0.;
   vec3 pole = vec3(0., 1., 0.), n = vec3(0., 0., 1.);
+  vec3 tip = vec3(touch.xy, sqrt(max(0., 1. - dot(touch.xy, touch.xy))));
+  float dent = 0.;
   for (int i = 0; i < ${LAYERS}; i++) {
     vec4 a = band[i * 3], b = band[i * 3 + 1], c = band[i * 3 + 2];
     float inner = c.y;
     // Beside the ball only its outline counts, for the down that stands off it.
     bool beside = out_ > inner;
     vec3 at = beside ? vec3(spot / out_, 0.) : vec3(spot, sqrt(inner * inner - far)) / inner;
+    if (!beside && touch.z > .001) {
+      // Yarn gives way to a finger: the windings under it move apart, and those around it close up.
+      float off = distance(at, tip);
+      dent = touch.z * exp(-off * off * 11.);
+      at = normalize(mix(at, tip, dent * .42));
+    }
     bool last = i == ${LAYERS - 1};
     float threads = last ? 999. : b.w;
     float lat = asin(clamp(dot(at, a.xyz), -1., 1.)) - a.w;
@@ -89,6 +99,10 @@ void main() {
   float round = sqrt(1. - across * across);
   vec3 up = normalize(pole - n * dot(n, pole));
   vec3 normal = normalize(n * (round + .12) + up * across);
+  // The dent faces its own middle, and its floor lies in shade.
+  vec3 slope = tip - n;
+  normal = normalize(normal + slope * dent * 1.7);
+  deep *= 1. - dent * .34;
   vec3 tone = yarn * (.88 + .22 * hash(vec2(which, 3.)));
   tone = mix(tone, accent, whole * step(.87, hash(vec2(which, 5.))));
   vec3 look = wool(tone, normal, n, across, along, detail, deep);

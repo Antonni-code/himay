@@ -1,5 +1,5 @@
 import { createArranger } from './arrange.ts';
-import { createDepth, type Depth, tonesOf } from './depth.ts';
+import { tonesOf } from './depth.ts';
 import { draw, type Look } from './draw.ts';
 import type { Tones } from './dress.ts';
 import { createHands } from './hands.ts';
@@ -11,6 +11,7 @@ import type { Away, Pane } from './panes.ts';
 import { createPull } from './pull.ts';
 import { rings, type Tag } from './rings.ts';
 import { createScene } from './scene.ts';
+import { createSpace } from './space.ts';
 import { START, travels, type ViewState } from './state.ts';
 import { type Box, type Colours, isWhole, type Mark, type Placed } from './types.ts';
 import { createWinding } from './winding.ts';
@@ -18,11 +19,12 @@ import { createWinding } from './winding.ts';
 type Options = {
   solve: (input: LayoutInput) => Promise<Placed>;
   tag: Tag;
-  /** Where to draw in space. Without it, or without WebGL2, everything is drawn flat on the first canvas. */
-  deep?: HTMLCanvasElement;
+  /** Holds the canvas that is drawn on in space. Without it, or without WebGL2, everything is drawn flat on the first one. */
+  deep?: HTMLElement;
   /** Keeps the full quality, however slow. */
   fixed?: boolean;
-  onFlat?: () => void;
+  /** Whenever the drawing in space comes or goes. */
+  onSpace?: (deep: boolean) => void;
   /** Where the glass is, after every picture, for words that travel on it. */
   onFlow?: (away: Map<string, Away>) => void;
 };
@@ -30,36 +32,35 @@ type Options = {
 /** Owns the canvases. Everything it needs comes in through the functions it returns. */
 export function createView(
   canvas: HTMLCanvasElement,
-  { solve, tag, deep, fixed = false, onFlat, onFlow }: Options,
+  { solve, tag, deep, fixed = false, onSpace, onFlow }: Options,
 ) {
   const g = canvas.getContext('2d') as CanvasRenderingContext2D;
   const scene = createScene();
   const frames: number[] = [];
   let box: Box = { w: 1, h: 1, l: 0, r: 0, t: 0, b: 0 };
-  let colours = {} as Colours;
-  let tones: Tones | null = null;
-  let state = START;
-  let hover: string | null = null;
+  let [colours, tones]: [Colours, Tones | null] = [{} as Colours, null];
+  let [state, hover]: [ViewState, string | null] = [START, null];
   let [rest, clock, last, frame, comes] = [1, 0, 0, 0, false];
   const labels = createLabels(
     g,
     () => colours,
     () => box,
   );
-  const flow = () => onFlow?.(depth?.away() ?? new Map());
-  const flatten = () => {
-    if (!depth) return;
-    depth.stop();
-    depth = null;
-    flow();
-    onFlat?.();
-    kick();
-  };
-  let depth: Depth | null = deep ? createDepth(deep, { onLost: flatten, fixed }) : null;
-  if (deep && !depth) queueMicrotask(() => onFlat?.());
+  const space = deep
+    ? createSpace(deep, {
+        fixed,
+        changed(on) {
+          flow();
+          onSpace?.(on);
+          kick();
+        },
+      })
+    : null;
+  const depth = () => space?.now() ?? null;
+  const flow = () => onFlow?.(depth()?.away() ?? new Map());
 
   const see = (p: [number, number, number]): [number, number, number] =>
-    depth ? depth.camera.see(p) : [p[0], p[1], 1];
+    depth()?.camera.see(p) ?? [p[0], p[1], 1];
   const kick = () => {
     if (frame) return;
     last = performance.now();
@@ -91,7 +92,7 @@ export function createView(
   });
 
   const winding = createWinding();
-  const hands = createHands({ scene, winding, kick, depth: () => depth, state: () => state, box: () => box });
+  const hands = createHands({ scene, winding, kick, depth, state: () => state, box: () => box });
 
   function paint(at: number) {
     frame = 0;
@@ -106,7 +107,8 @@ export function createView(
     // By the clock, not by the picture: a slow computer draws fewer steps, but nobody waits longer.
     const passed = Math.min(0.25, gap);
     if (phase === 'scanning' || pull.busy() || comes) place(passed);
-    const turn = scene.wind(still ? 0 : winding.step(phase, passed), passed, box);
+    const felt = scene.touch.step(passed, still);
+    const turn = scene.wind(still ? 0 : winding.step(phase, passed, depth() !== null), passed, box);
     if (still) scene.strands.settle();
     const moves = !still && scene.strands.step(seconds);
     g.clearRect(0, 0, box.w, box.h);
@@ -114,16 +116,17 @@ export function createView(
     const dots = !document.hidden && travels(state, scene.marks(), pull.reach());
     const look: Look = { ...state, time: pull.reach(), now: state.time, rest, clock: dots ? clock : null };
     let flows = false;
-    if (depth && tones) {
-      flows = depth.paint(scene, look, tones, still ? null : seconds, gap);
+    const deeply = depth();
+    if (deeply && tones) {
+      flows = deeply.paint(scene, look, tones, still ? null : seconds, gap);
       // Painting may have shown that this computer cannot follow, and given up the space.
       flow();
       if (!isWhole(phase) && scene.placed()) names(scene, look, colours, labels, see);
-    } else if (tones) draw(g, scene, look, colours, labels);
+    } else if (tones) flows = draw(g, scene, look, colours, labels);
     if (!isWhole(phase)) rings(g, scene, { ...state, time: look.time, hover }, colours, labels, tag, see);
     frames.push(performance.now() - began);
     if (frames.length > 600) frames.shift();
-    if (!document.hidden && (moves || turn || flows || dots || rest !== goal || pull.busy() || comes))
+    if (!document.hidden && (moves || turn || felt || flows || dots || rest !== goal || pull.busy() || comes))
       frame ||= requestAnimationFrame(paint);
   }
 
@@ -131,7 +134,7 @@ export function createView(
   return {
     frames,
     /** False where everything is drawn flat. */
-    deep: () => depth !== null,
+    deep: () => depth() !== null,
     marks: scene.marks,
     /** `fresh` starts over with a whole ball. */
     setMarks(marks: Mark[], fresh = false) {
@@ -145,7 +148,7 @@ export function createView(
     setState(next: Partial<ViewState>) {
       const { phase, lens } = state;
       state = { ...state, ...next };
-      if (state.phase !== phase || state.lens !== lens) depth?.camera.front();
+      if (state.phase !== phase || state.lens !== lens) depth()?.camera.front();
       // Another lens lays threads elsewhere. Another moment only lets go of some, which the next picture does.
       if (state.lens !== lens) place(0);
       comes = true;
@@ -158,11 +161,11 @@ export function createView(
       kick();
     },
     setSolid(on: boolean) {
-      depth?.solid(on);
+      space?.solid(on);
       kick();
     },
     setPanes(panes: Pane[]) {
-      depth?.panes(panes);
+      space?.panes(panes);
       flow();
       kick();
     },
@@ -171,7 +174,7 @@ export function createView(
       if (jump) {
         canvas.width = Math.round(next.w * ratio);
         canvas.height = Math.round(next.h * ratio);
-        depth?.resize(next.w, next.h, ratio);
+        space?.resize(next.w, next.h, ratio);
       }
       box = next;
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -190,8 +193,7 @@ export function createView(
     stop() {
       arranger.drop();
       cancelAnimationFrame(frame);
-      depth?.stop();
-      depth = null;
+      space?.stop();
     },
   };
 }
