@@ -1,6 +1,6 @@
 import type { Labels } from './labels.ts';
 import { names } from './names.ts';
-import { RESTING, type Scene } from './scene.ts';
+import type { Scene } from './scene.ts';
 import { type Colours, isWhole, type Lens, type Mark, type Phase } from './types.ts';
 
 export type Look = {
@@ -19,9 +19,7 @@ export type Look = {
 };
 
 const LINES = {
-  inside: [0.16, 0.7],
   dim: [0.07, 0.7],
-  self: [0.2, 0.75],
   out: [0.42, 0.9],
   hot: [0.75, 1.1],
 } as const;
@@ -42,11 +40,9 @@ export function draw(
   c: Colours,
   labels: Labels,
 ): void {
-  const { strands, resting } = scene;
+  const { strands } = scene;
   const marks = scene.marks();
   const whole = isWhole(look.phase);
-  // Hundreds of strands in a small ball would run together into a grey disc, so they get finer.
-  const fine = Math.max(0.3, Math.min(1, (scene.core().r * 1.4) / Math.max(1, marks.length)));
   const line = (slots: number[], colour: string, alpha: number, width: number) => {
     if (!slots.length || alpha < 0.01) return;
     g.beginPath();
@@ -58,31 +54,22 @@ export function draw(
     g.globalAlpha = 1;
   };
   body(g, scene, c);
-  // The ball grows paler as it is used up.
-  const left = whole ? 1 : resting.length / RESTING;
-  line(resting, c.yarn, (0.24 + 0.22 * left) * Math.max(0.6, look.rest), 0.8 + 0.3 * left);
+  windings(g, scene, c, look);
+  line([scene.lead], c.yarn, 0.9, Math.max(1.4, scene.thick() * 0.3));
   if (whole || !scene.placed()) return;
 
-  const groups: Record<keyof typeof LINES, number[]> = { inside: [], dim: [], self: [], out: [], hot: [] };
+  const groups: Record<keyof typeof LINES, number[]> = { dim: [], out: [], hot: [] };
   marks.forEach((mark, at) => {
-    const seen = mark.start <= look.time;
-    if (seen && isRed(mark, look)) return;
-    const group = !seen
-      ? 'inside'
-      : look.hot
-        ? look.hot.has(mark.id)
-          ? 'hot'
-          : 'dim'
-        : mark.self
-          ? 'self'
-          : 'out';
-    groups[group].push(scene.slotOf(at));
+    const slot = scene.slotOf(at);
+    if (!scene.off(slot) || isRed(mark, look)) return;
+    const hot = look.hot?.has(mark.id);
+    // The site's own threads are the ball. One of them shows only when it is picked.
+    if (!mark.self || hot) groups[look.hot ? (hot ? 'hot' : 'dim') : 'out'].push(slot);
   });
   for (const name of Object.keys(LINES) as (keyof typeof LINES)[]) {
     const [alpha, width] = LINES[name];
     const crowded = name === 'hot' && groups.hot.length > 60;
-    const thin = name === 'out' || name === 'hot' ? 1 : fine;
-    line(groups[name], name === 'hot' ? c.acc : c.ink, crowded ? 0.4 : alpha, width * thin);
+    line(groups[name], name === 'hot' ? c.acc : c.ink, crowded ? 0.4 : alpha, width);
   }
   ends(g, scene, look, c);
   marks.forEach((mark, at) => {
@@ -105,6 +92,30 @@ function body(g: CanvasRenderingContext2D, scene: Scene, c: Colours): void {
   g.fillStyle = light;
   g.globalAlpha = 0.34;
   g.fill();
+  g.globalAlpha = 1;
+}
+
+/** The bands of the ball, as many as are left on it. */
+function windings(g: CanvasRenderingContext2D, scene: Scene, c: Colours, look: Look): void {
+  const { x, y, r } = scene.core();
+  if (r < 1) return;
+  const wide = scene.ball.wide();
+  g.beginPath();
+  for (const { pole, lean, threads, low, high } of scene.ball.layers())
+    for (let n = low; n < threads - high; n++) {
+      const beside = lean + (n + 0.5 - threads / 2) * wide;
+      const [far, off] = [Math.cos(beside) * r, Math.sin(beside) * r];
+      const flat = Math.abs(pole[2]);
+      // Only the half that lies in front.
+      const axis = Math.atan2(pole[1], pole[0]) + (pole[2] < 0 ? -Math.PI / 2 : Math.PI / 2);
+      const [cx, cy] = [x + pole[0] * off, y + pole[1] * off];
+      g.moveTo(cx + Math.cos(axis) * far, cy + Math.sin(axis) * far);
+      g.ellipse(cx, cy, far, far * flat, axis, 0, Math.PI);
+    }
+  g.strokeStyle = c.yarn;
+  g.globalAlpha = 0.3 + 0.2 * look.rest;
+  g.lineWidth = 1.1;
+  g.stroke();
   g.globalAlpha = 1;
 }
 

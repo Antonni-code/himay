@@ -28,3 +28,30 @@ export const soft = (from: number, to: number, x: number): number => {
   const t = Math.max(0, Math.min(1, (x - from) / (to - from)));
   return t * t * (3 - 2 * t);
 };
+
+/** Where the three axes of a turned thing point. */
+export type Matrix = readonly [Point, Point, Point];
+export const NONE: Matrix = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+];
+export const rotate = ([a, b, c]: Matrix, [x, y, z]: Point): Point => [
+  a[0] * x + b[0] * y + c[0] * z,
+  a[1] * x + b[1] * y + c[1] * z,
+  a[2] * x + b[2] * y + c[2] * z,
+];
+export const unrotate = ([a, b, c]: Matrix, p: Point): Point => [dot(a, p), dot(b, p), dot(c, p)];
+/** Turned further about an axis, by as much as the axis is long. */
+export function spun([a, b]: Matrix, axis: Point): Matrix {
+  const by = size(axis);
+  const [sin, cos] = [by ? Math.sin(by) / by : 1, by ? (1 - Math.cos(by)) / (by * by) : 0.5];
+  const turn = (p: Point): Point => {
+    const side = cross(axis, p);
+    return plus(plus(p, side, sin), cross(axis, side), cos);
+  };
+  // Set upright again every time, or thousands of small steps would bend it.
+  const x = long(turn(a), 1);
+  const y = long(plus(turn(b), x, -dot(turn(b), x)), 1);
+  return [x, y, cross(x, y)];
+}

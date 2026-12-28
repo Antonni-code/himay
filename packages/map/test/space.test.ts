@@ -19,19 +19,6 @@ it('straight on, the camera leaves the plane of the page as it is, and comes bac
   expect(Math.hypot(x - 620, y - 210)).toBeLessThan(1);
 });
 
-it('finds the point of the ball under a finger, from any side', () => {
-  const camera = createCamera();
-  camera.centre(500, 300);
-  camera.drag(170, 60, 0.016);
-  camera.settle();
-  const [x, y, z] = camera.touch(540, 280, 100) as [number, number, number];
-  expect(Math.hypot(x - 500, y - 300, z)).toBeCloseTo(100, 3);
-  const seen = camera.see([x, y, z]);
-  // The eye is not endlessly far away, so what is nearer lies a little further out.
-  expect(Math.hypot(seen[0] - 540, seen[1] - 280)).toBeLessThan(5);
-  expect(camera.touch(700, 300, 100)).toBeNull();
-});
-
 it('lets glass flow out of what was pressed, stretch on its way, and settle', () => {
   const panes = createPanes();
   const pane = (more: Partial<Pane>): Pane => ({ id: 'a', x: 0, y: 0, w: 100, h: 40, round: 20, ...more });

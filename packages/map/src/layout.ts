@@ -24,7 +24,7 @@ export function layout({ marks, box, from }: LayoutInput): Placed {
   const before = new Map(from?.ids.map((id, at) => [id, at]));
   // With nobody around it the ball may take the room itself.
   const alone = bundles.length === 0;
-  const home = spread(marks, radius, small * (alone ? 0.26 : 0.19));
+  const home = spread(marks, radius, small * (alone ? 0.17 : 0.115));
   const nodes = marks.map((mark, at): Node => {
     const [hx, hy] = home.get(at) ?? [0, 0];
     const { x: tx, y: ty } = place.get(mark.owner) ?? { x: cx + hx, y: cy + hy };
@@ -62,14 +62,14 @@ export function layout({ marks, box, from }: LayoutInput): Placed {
   let inner = 0;
   for (const node of nodes)
     if (node.self) inner = Math.max(inner, Math.hypot(node.x - cx, node.y - cy) + node.r);
-  const core = Math.max(inner + 9 * unit, small * (alone ? 0.33 : 0.235));
+  const core = Math.max(inner + 9 * unit, small * (alone ? 0.21 : 0.15));
   label(bundles, { x, y, r }, cx, cy, width);
   return {
     ids: marks.map(({ id }) => id),
     x,
     y,
     r,
-    core: { x: cx, y: cy, r: core, unit, ball: Math.max(core, small * 0.4) },
+    core: { x: cx, y: cy, r: core, unit, ball: Math.max(core * 1.2, small * 0.4) },
     bundles,
   };
 }

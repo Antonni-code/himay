@@ -2,21 +2,29 @@ import type { Phase } from './types.ts';
 
 /** Seconds the untouched ball turns by itself. After that it waits for a hand. */
 const AWAKE = 7;
+/** Radians of yarn a second: while a page is opened, and while its threads leave one by one. */
+const OPENING = 7.5;
+const LEAVING = 5;
 
-/** The ball turns while it is taken apart, and for a moment when somebody arrives. */
+/** The end of the yarn runs while a page is taken apart, and a little when somebody arrives or tugs at it. */
 export function createWinding() {
   let awake = AWAKE;
-  let speed = 0;
+  let [speed, tug] = [0, 0];
   return {
-    wake() {
+    /** Somebody pulls. */
+    pull(push: number) {
       awake = Math.max(awake, 1.5);
+      tug = Math.min(5, tug + push);
     },
-    /** How far it turns in this frame. Zero once it lies still. */
-    step(phase: Phase, seconds: number): number {
+    /** By what angle the end runs in this frame. Zero once it lies still, less when the ball is wound up again. */
+    step(phase: Phase, leaving: boolean, back: boolean, seconds: number): number {
       awake = Math.max(0, awake - seconds);
-      const goal = phase === 'scanning' ? 0.9 : phase === 'empty' ? 0.22 * Math.min(1, awake / 2) : 0;
-      speed += (goal - speed) * (1 - Math.exp(-seconds * 2.4));
-      if (speed < 0.004 && goal === 0) speed = 0;
+      tug *= Math.exp(-seconds * 1.7);
+      if (tug < 0.03) tug = 0;
+      const idle = phase === 'empty' ? 0.22 * Math.min(1, awake / 2) : 0;
+      const goal = back ? -11 : tug + (leaving ? LEAVING : phase === 'scanning' ? OPENING : idle);
+      speed += (goal - speed) * (1 - Math.exp(-seconds * (Math.abs(goal) > Math.abs(speed) ? 5 : 3.4)));
+      if (Math.abs(speed) < 0.03 && goal === 0) speed = 0;
       return speed * seconds;
     },
   };

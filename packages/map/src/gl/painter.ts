@@ -6,12 +6,15 @@ import { program, rows, sheet } from './program.ts';
 import { BEAD, BEAD_INK, BEADS, PIECES, SHADOW_INK, STRAND, YARN, YARN_INK } from './yarn.ts';
 
 export type Rgb = [number, number, number];
+type Point4 = readonly [number, number, number, number];
 export type Frame = {
   strands: Strands;
   camera: Camera;
   ball: number;
-  /** How far the ball has been wound. */
-  spin: number;
+  /** The bands of the ball, three times four numbers each, and what is gone of the outermost. */
+  wool: { bands: Float32Array; front: Point4; wide: number; rolled: number };
+  /** The thread whose end runs, and how much of it has. */
+  lead: readonly [number, number];
   /** How far the untouched colours show, and how far the ball steps back. */
   whole: number;
   quiet: number;
@@ -71,7 +74,7 @@ export function createPainter(canvas: HTMLCanvasElement | OffscreenCanvas) {
       scene.size(canvas.width, canvas.height);
       shadow.size(Math.ceil(w / 3), Math.ceil(h / 3));
     },
-    paint({ strands, camera, ball, spin, clock, tones, panes, pointer, solid, ...what }: Frame) {
+    paint({ strands, camera, ball, wool, lead, clock, tones, panes, pointer, solid, ...what }: Frame) {
       const [yaw, pitch] = camera.angles();
       const dusk = tones.dark ? 1 : 0;
       const stand = (one: ReturnType<typeof program>) => {
@@ -112,7 +115,10 @@ export function createPainter(canvas: HTMLCanvasElement | OffscreenCanvas) {
       gl.enable(gl.DEPTH_TEST);
       gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       stand(wound);
-      wound.set('turn', Math.cos(yaw + spin), Math.sin(yaw + spin), Math.cos(pitch), Math.sin(pitch));
+      wound.list('band', wool.bands);
+      wound.set('front', ...wool.front);
+      wound.set('wide', wool.wide);
+      wound.set('rolled', wool.rolled);
       wound.set('yarn', ...tones.yarn);
       wound.set('accent', ...tones.accent);
       wound.set('whole', what.whole);
@@ -121,6 +127,7 @@ export function createPainter(canvas: HTMLCanvasElement | OffscreenCanvas) {
       gl.bindTexture(gl.TEXTURE_2D, points);
       stand(yarn);
       yarn.set('thrown', 0);
+      yarn.set('lead', ...lead);
       threads.draw((PIECES + 1) * 2, what.threads.count);
       if (what.beads.count) {
         // The drops look through at the thread, so that has to be readable first.

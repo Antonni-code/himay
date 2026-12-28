@@ -8,7 +8,7 @@ A page starts as one object and comes apart into what it is made of. The object 
 
 ## The three materials
 
-- **Yarn** is what the page is made of. Real twisted strands in space, round to the eye at any size, with loose hairs, light, depth and a shadow on the table. The ball is wound from bands of the same wool around a closed core: no hole ever shows the inside, and it stays lit while something is picked. All wool gets its light from one place, `gl/wool.ts`. A loose end runs from under the glass to the ball: typing an address tugs at it.
+- **Yarn** is what the page is made of. Real twisted strands in space, round to the eye at any size, with loose hairs, light, depth and a shadow on the table. The ball is nothing but bands of windings over each other (`ball.ts`): a winding that comes off is gone and shows the one under it, and no hole ever shows the inside. The yarn stays as thick as it is while the ball gets smaller. The ball stays lit while something is picked. All wool gets its light from one place, `gl/wool.ts`. A loose end runs from under the glass to the ball: typing an address tugs at it.
 - **Drops** are the requests: glass beads that bend the thread behind them. Bigger means heavier. A rim alone is still loading, a groove means several small ones together.
 - **Liquid glass** carries every word and every button. It is one body: panes that come close swell together, a pane that leaves stretches a neck before it lets go. The rim bends what is behind it, red a little less than blue. The middle is frosted, and only as thick as the words on it need.
 
@@ -49,14 +49,15 @@ Findings are sentences a shop owner understands: "The main picture takes 2.8 s t
 
 ## Motion
 
+- From the moment somebody presses Scan the end of the yarn runs: windings come off one after the other, the ball rolls under the pull and gets smaller, and the leash that hung in a wave is pulled straight. Nobody ever waits in front of a ball that lies still.
 - A request leaves the ball as a drop on the end of its thread. In a replay that is the moment it started. While a page is first taken apart, threads leave one at a time in that same order (`pull.ts`): eight a second when few wait, faster for a crowd, so 300 are out in under 6 seconds.
 - A thread comes off the ball the way yarn does (`unwind.ts`): the free end is drawn to its owner, the place where it leaves the ball runs once around it, and what is loose swings over the ball in an open loop. What is still wound lies still, and no thread goes through the wool. It keeps the thickness it was wound with until it is nearly there. Going back winds it up again.
-- The ball gets smaller with every thread that leaves, and is at its smallest when the last one is out.
+- The ball gets smaller with every thread that leaves. When the last one is out, a small core is left of it.
 - Whoever picks something or changes the lens does not wait: then every thread is out at once.
 - What leaks travels along a red thread as a swelling, in the direction the data goes.
 - A new pane flows out of the button that made it. Its leading edge is pulled harder than the one that follows, so it stretches on its way. Words fade in when the glass has arrived.
 - A hand turns the thread in space, and it swings back to the front when the view changes. The pointer moves the light on the rims.
-- The ball turns by itself for 7 seconds after somebody arrives, and while it is taken apart. Then it lies still.
+- The ball turns by itself for 7 seconds after somebody arrives, and rolls while it is taken apart or wound up again. Then it lies still.
 - One family of springs. In CSS only `transform` and `opacity` move: 160 ms for a press, 320 ms for a switch, up to 560 ms when a whole pane travels.
 - With reduced motion everything is simply there. With reduced transparency the glass is nearly solid.
 - Past 300 requests, the small ones of one owner share a mark with a groove in it, so it does not pass for one heavy file.

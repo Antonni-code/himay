@@ -27,6 +27,8 @@ vec4 place(vec2 at, float z) { return vec4(at.x / room.x * 2. - 1., 1. - at.y / 
 export const YARN = `${SPACE}
 uniform sampler2D points;
 uniform float ball, clock, thrown;
+/** The thread whose end runs off the ball, and how far it has run. */
+uniform vec2 lead;
 layout(location = 0) in vec2 who;
 layout(location = 1) in vec4 tone;
 layout(location = 2) in vec4 wear;
@@ -70,6 +72,7 @@ void main() {
   // A ring gets a whole number of twists, so it has no seam. A loose thread keeps its twist while it gets longer.
   float turns = who.y / tone.a * ${TWIST};
   along = vec2(u * who.y, u * (ring ? floor(turns + .5) : turns) / ${TWIST});
+  if (abs(who.x - lead.x) < .5) along.y += lead.y;
   colour = tone;
   worn = wear;
   gl_Position = place(spot, here.z + wear.w);

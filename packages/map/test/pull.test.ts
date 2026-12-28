@@ -86,11 +86,11 @@ describe('the ball', () => {
     scene.reset();
     scene.set(marks, layout({ marks, box }));
     const sizes = [-1, 0, 1, 5, 20].map((time) => {
-      scene.aim(time, 'scanning', null, box);
+      scene.aim(time, 'scanning', null);
       return scene.core().r;
     });
     for (const time of [20, 30, 39]) {
-      scene.aim(time, 'done', null, box);
+      scene.aim(time, 'done', null);
       sizes.push(scene.core().r);
     }
     sizes.forEach((r, at) => {
@@ -103,12 +103,12 @@ describe('the ball', () => {
     const scene = createScene();
     const marks = many(40);
     scene.set(marks, layout({ marks, box }));
-    scene.aim(-1, 'scanning', null, box);
+    scene.aim(-1, 'scanning', null);
     const whole = scene.core().r;
-    expect(scene.aim(1000, 'done', null, box, FRAME)).toBe(true);
+    expect(scene.aim(1000, 'done', null, FRAME)).toBe(true);
     expect(whole - scene.core().r).toBeLessThan(whole * 0.05);
     let frames = 0;
-    while (scene.aim(1000, 'done', null, box, FRAME) && frames < 600) frames++;
+    while (scene.aim(1000, 'done', null, FRAME) && frames < 600) frames++;
     expect(frames).toBeLessThan(180);
     expect(scene.core().r).toBeCloseTo(scene.placed()?.core.r ?? 0, 3);
   });

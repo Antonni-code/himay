@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addEvent, type Item, type Mark, MOST_MARKS, toMarks } from '../src/index.ts';
 import { layout } from '../src/layout.ts';
-import { createScene, RESTING } from '../src/scene.ts';
+import { createScene } from '../src/scene.ts';
 
 const item = (n: number, more: Partial<Item> = {}): Item => ({
   id: `r${n}`,
@@ -92,11 +92,9 @@ describe('layout', () => {
 it('pulls threads out of the ball, and comes to rest', () => {
   const scene = createScene();
   scene.reset();
-  expect(scene.resting).toHaveLength(RESTING);
   const marks: Mark[] = toMarks(many(30));
   scene.set(marks, layout({ marks, box }));
-  expect(scene.resting).toHaveLength(RESTING - 30);
-  scene.aim(100, 'done', null, box);
+  scene.aim(100, 'done', null);
   let steps = 0;
   while (scene.strands.step(1 / 60) && steps < 1000) steps++;
   expect(steps).toBeLessThan(240);
@@ -112,7 +110,7 @@ it('starts over for another page without drawing the one before', () => {
   const { core } = scene.placed() ?? {};
   scene.reset();
   expect(scene.placed()).toMatchObject({ core, ids: [], bundles: [] });
-  scene.aim(0, 'scanning', null, box);
+  scene.aim(0, 'scanning', null);
 });
 
 it('follows live events, and marks personal data that leaves', () => {
