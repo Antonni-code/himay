@@ -108,3 +108,29 @@ test('the ball gives way to a pointer and to a press, and lies still again', asy
   await atRest(page);
   expect((await page.screenshot({ clip: ball })).equals(pressed)).toBe(false);
 });
+
+test('the ball is there, also when the browser cannot start a second thread', async ({ page }) => {
+  await page.addInitScript(() => {
+    class Broken {
+      onerror?: () => void;
+      constructor() {
+        setTimeout(() => this.onerror?.(), 50);
+      }
+      postMessage() {}
+      terminate() {}
+    }
+    Object.assign(window, { Worker: Broken });
+  });
+  await page.goto('/?draw=flat');
+  await expect(page.locator('.app')).toHaveAttribute('data-flat', 'true');
+  await atRest(page);
+  /** How much neighbouring pixels in the middle of the ball differ. Paper is all the same. */
+  const grain = await page.locator('canvas.flat').evaluate((canvas: HTMLCanvasElement) => {
+    const { data } = (canvas.getContext('2d') as CanvasRenderingContext2D).getImageData(600, 220, 120, 80);
+    let sum = 0;
+    for (let at = 4; at < data.length; at += 4)
+      sum += Math.abs((data[at] as number) - (data[at - 4] as number));
+    return sum / (data.length / 4);
+  });
+  expect(grain).toBeGreaterThan(6);
+});

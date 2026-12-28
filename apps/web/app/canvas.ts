@@ -1,4 +1,4 @@
-import type { Box, Colours, LayoutInput, Phase } from '@himay/map';
+import type { Box, Colours, LayoutInput, Phase, Placed } from '@himay/map';
 
 /**
  * For tests and films, which have no graphics card: ?draw=full draws in space however slow, ?draw=flat never does. Read
@@ -61,14 +61,22 @@ export function colours(near: Element): Colours {
   return found;
 }
 
-/** Works out layouts in a second thread, one at a time. */
-export function solver<Placed>() {
-  const worker = new Worker(new URL('./layout-worker.ts', import.meta.url), { type: 'module' });
+/** Works out layouts in a second thread, one at a time. Where that thread cannot start, in this one. */
+export function solver() {
+  let worker: Worker | null = new Worker(new URL('./layout-worker.ts', import.meta.url), { type: 'module' });
+  let rescue = () => {};
+  worker.onerror = () => {
+    worker = null;
+    rescue();
+  };
   const solve = (input: LayoutInput) =>
     new Promise<Placed>((done, fail) => {
+      rescue = () => {
+        import('@himay/map/layout').then(({ layout }) => done(layout(input))).catch(fail);
+      };
+      if (!worker) return rescue();
       worker.onmessage = ({ data }: MessageEvent<Placed>) => done(data);
-      worker.onerror = () => fail(new Error('the layout could not be worked out'));
       worker.postMessage(input);
     });
-  return { solve, stop: () => worker.terminate() };
+  return { solve, stop: () => worker?.terminate() };
 }
