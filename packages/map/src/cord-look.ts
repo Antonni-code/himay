@@ -21,7 +21,8 @@ export function stateOf(
 /** How thick a cord is: one ply of the yarn, and never too thick for the smallest drop on it. */
 export const plyOf = (scene: Scene, { bundle }: Cord): number => {
   const r = scene.placed()?.r;
-  const least = Math.min(...bundle.marks.map((at) => r?.[at] ?? 9));
+  let least = Number.POSITIVE_INFINITY;
+  for (const at of bundle.marks) least = Math.min(least, r?.[at] ?? 9);
   return Math.max(1.6, Math.min(scene.thick() * 0.58, least * 0.92));
 };
 

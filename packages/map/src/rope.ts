@@ -87,8 +87,9 @@ export function createRope(strands: Strands, ball: Ball, ripple: Ripple) {
         fine.set(p, i * 3);
         if (i) {
           const j = i * 3;
-          const [dx, dy, dz] = [0, 1, 2].map((n) => (fine[j + n] as number) - (fine[j + n - 3] as number));
-          length[i] = (length[i - 1] as number) + Math.hypot(dx as number, dy as number, dz as number);
+          const dx = p[0] - (fine[j - 3] as number);
+          const dy = p[1] - (fine[j - 2] as number);
+          length[i] = (length[i - 1] as number) + Math.hypot(dx, dy, p[2] - (fine[j - 1] as number));
         }
         i++;
       };

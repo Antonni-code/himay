@@ -152,9 +152,11 @@ export function createStrands() {
     end: (slot: number): [number, number, number] => read(slot, K - 1),
     /** Which way yarn runs at the drop on this strand, towards its free end. */
     heading(slot: number): [number, number] {
-      const [a, b] = [read(slot, K - 1), read(slot, K - 2)];
-      const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      return long < 0.01 ? [1, 0] : [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+      const j = (slot * K + K - 1) * FOUR;
+      const x = (now[j - FOUR] as number) - (now[j] as number);
+      const y = (now[j - FOUR + 1] as number) - (now[j + 1] as number);
+      const long = Math.sqrt(x * x + y * y);
+      return long < 0.01 ? [1, 0] : [x / long, y / long];
     },
     /** A point part of the way along, from 0 to 1. */
     along(slot: number, share: number): [number, number] {

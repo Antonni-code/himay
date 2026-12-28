@@ -42,7 +42,9 @@ export function drawYarn(g: Canvas, strands: Strands, slots: number[], wear: Wea
   // A crowd of threads lies in its own shade, and would take too long.
   if (!crowd) {
     path(width * 0.45);
-    brush(shade(wear.dark ? 0.3 : 0.13), width * 1.3);
+    // The shade of thick yarn gets lighter towards its edge.
+    const layers = width < 11 ? [1.3] : [1.75, 1.35, 0.95];
+    for (const wide of layers) brush(shade((wear.dark ? 0.3 : 0.14) / layers.length), width * wide);
   }
   if (width * g.getTransform().a >= FINE && !dash && !crowd) twisted(g, strands.points(), slots, wear);
   else {

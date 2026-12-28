@@ -12,13 +12,7 @@ type See = (point: [number, number, number]) => [number, number, number];
 const OUT = 0.6;
 
 /** Writes who each cord belongs to. In space, `see` says where a point of it is on the screen. */
-export function names(
-  scene: Scene,
-  look: Look,
-  c: Colours,
-  labels: Labels,
-  see: See = ([x, y]) => [x, y, 1],
-): void {
+export function names(scene: Scene, look: Look, c: Colours, labels: Labels, see: See | null = null): void {
   const marks = scene.marks();
   const placed = scene.placed();
   if (!placed) return;
@@ -55,14 +49,16 @@ export function names(
 }
 
 /** Tells the names where yarn lies, so that they keep off it. */
-function threads({ rope, cords, links, strands }: Scene, labels: Labels, see: See): void {
+function threads({ rope, cords, links, strands }: Scene, labels: Labels, see: See | null): void {
   const points = strands.points();
   const tell = (slots: number[]) => {
     for (const slot of slots)
       for (let k = 1; k < K; k++) {
         const j = (slot * K + k) * 4;
-        const [x, y] = see([points[j] as number, points[j + 1] as number, points[j + 2] as number]);
-        labels.thread(x, y);
+        const x = points[j] as number;
+        const y = points[j + 1] as number;
+        const seen = see?.([x, y, points[j + 2] as number]);
+        labels.thread(seen ? seen[0] : x, seen ? seen[1] : y);
       }
   };
   tell(rope.slots);
@@ -71,12 +67,16 @@ function threads({ rope, cords, links, strands }: Scene, labels: Labels, see: Se
 }
 
 /** Left, top, right and bottom of where the drops of a cord hang once they are all there. */
-function around({ bundle, line }: Cord, radius: Float32Array, see: See): [number, number, number, number] {
+function around(
+  { bundle, line }: Cord,
+  radius: Float32Array,
+  see: See | null,
+): [number, number, number, number] {
   const { marks, places } = bundle;
   const box: [number, number, number, number] = [1e9, 1e9, -1e9, -1e9];
   marks.forEach((mark, i) => {
     const [px, py, pz] = line.at(places[i] as number);
-    const [x, y, near] = see([px, py, pz]);
+    const [x, y, near] = see ? see([px, py, pz]) : [px, py, 1];
     const r = (radius[mark] as number) * near;
     box[0] = Math.min(box[0], x - r);
     box[1] = Math.min(box[1], y - r);
