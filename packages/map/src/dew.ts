@@ -65,10 +65,12 @@ export function createDew(strands: Strands) {
     pose(slot: number, from?: number) {
       const one = known[slot];
       if (!one?.grown) return;
-      const last = one.line.at(one.at - 9);
-      for (let k = 0; k < K - 1; k++)
-        path.set(from === undefined ? last : one.line.at(from + ((one.at - from) * k) / (K - 1)), k * 3);
-      path.set(one.line.at(one.at), (K - 1) * 3);
+      const { line, at } = one;
+      if (from === undefined) {
+        strands.hang(slot, line.at(at - 9), line.at(at));
+        return;
+      }
+      for (let k = 0; k < K; k++) path.set(line.at(from + ((at - from) * k) / (K - 1)), k * 3);
       strands.lay(slot, path);
       strands.settle(slot);
     },

@@ -4,6 +4,7 @@ import type { Line } from './dew.ts';
 import { find, read } from './measure.ts';
 import type { Rope } from './rope.ts';
 import { K, type Path, type Strands } from './strands.ts';
+import { type Swing, swing, swinging } from './swing.ts';
 import { type Bundle, chance } from './types.ts';
 import { soft } from './vector.ts';
 
@@ -13,36 +14,22 @@ const RUN = 130;
 const EARLY = 0.5;
 /** Points of a route for every strand. */
 const EACH = 32;
-/** How a cord swings when a drop arrives on it. */
-const FIRM = 480;
-const CALMS = 8;
-const MOVES = 42;
 
-export type Cord = {
+export type Cord = Swing & {
   bundle: Bundle;
   /** Strands it is drawn with, from the yarn to its tip. */
   slots: number[];
   used: number;
   line: Line;
-  /** Where the middle of its drops is by now, and how much of its end is curled up. */
-  x: number;
-  y: number;
+  /** How high its drops are. */
   z: number;
   /** Pixels from its tip that are not drawn out yet, and how long it will be: 0 as long as nobody has worked that out. */
   front: number;
   total: number;
-};
-type Inner = Cord & {
+  /** How it lies. */
   route: Route;
-  goes: [x: number, y: number, length: number];
-  length: number;
-  pitch: number;
-  /** Which time round the yarn it leaves, when that goes round several times. Below 0 until the yarn lies there. */
-  pass: number;
-  shake: number;
-  swing: number;
-  root: number;
 };
+type Inner = Cord & { root: number };
 
 /**
  * One cord for every outside service. It is a ply of the long yarn: it leaves the outermost turn in the direction in which
@@ -62,17 +49,11 @@ export function createCords(strands: Strands, rope: Rope) {
       bundle,
       slots: [],
       used: 0,
-      x: bundle.x,
-      y: bundle.y,
       z: 0,
       front: 0,
       total: 0,
       route: emptyRoute(),
-      goes: [0, 0, 0],
-      ...bundle.curl,
-      pass: -1,
-      shake: 0,
-      swing: 0,
+      ...swinging(bundle.x, bundle.y, bundle.curl.length, bundle.curl.pitch),
       root: 0,
       line: {
         source: () => cord.total + RUN,
@@ -108,43 +89,22 @@ export function createCords(strands: Strands, rope: Rope) {
       for (const [owner, { slots }] of cords) if (!next.has(owner)) spare.push(...slots);
       cords = next;
     },
-    /** A drop has arrived, and gives it a push. */
+    /** A drop has arrived, and gives it a push. The yarn it hangs on feels that too. */
     push(owner: string, by: number) {
       const cord = cords.get(owner);
-      if (cord) cord.swing += by * cord.bundle.side;
+      if (!cord) return;
+      cord.swing += by * cord.bundle.side;
+      const { x, y } = cord.bundle;
+      const far = Math.hypot(x - middle.x, y - middle.y) || 1;
+      rope.push(cord.root, ((x - middle.x) / far) * by * 3, ((y - middle.y) / far) * by * 3);
     },
     /** Moves every cord on towards its place. True while one is on its way. */
     move(seconds: number | null): boolean {
       let moves = false;
       for (const cord of cords.values()) {
-        const { bundle, goes } = cord;
-        const goal = [bundle.x, bundle.y, bundle.curl.length] as const;
-        const pass = outermost(cord);
-        if (seconds === null || !cord.used) {
-          [cord.x, cord.y, cord.length] = goal;
-          [goes[0], goes[1], goes[2]] = [0, 0, 0];
-          [cord.pitch, cord.pass, cord.shake, cord.swing] = [bundle.curl.pitch, -1, 0, 0];
-          continue;
-        }
-        const now = [cord.x, cord.y, cord.length] as [number, number, number];
-        const steps = Math.ceil(seconds / 0.014);
-        const h = seconds / steps;
-        for (let n = 0; n < steps; n++) {
-          for (const i of [0, 1, 2] as const) {
-            goes[i] += (MOVES * (goal[i] - now[i]) - 2 * Math.sqrt(MOVES) * goes[i]) * h;
-            now[i] += goes[i] * h;
-          }
-          cord.swing -= (FIRM * cord.shake + CALMS * cord.swing) * h;
-          cord.shake += cord.swing * h;
-        }
-        [cord.x, cord.y, cord.length] = now;
-        cord.pitch += (bundle.curl.pitch - cord.pitch) * (1 - Math.exp(-seconds * 6));
-        cord.pass += (pass - cord.pass) * (1 - Math.exp(-seconds * 7));
-        if (Math.abs(pass - cord.pass) < 0.004) cord.pass = pass;
-        if (Math.abs(cord.shake) + Math.abs(cord.swing) * 0.05 < 0.12) [cord.shake, cord.swing] = [0, 0];
-        const far = Math.abs(goal[0] - now[0]) + Math.abs(goal[1] - now[1]) + Math.abs(goal[2] - now[2]);
-        const off = far + Math.hypot(...goes) * 0.1;
-        if (off > 0.4 || cord.shake || cord.pass !== pass) moves = true;
+        const { x, y, curl } = cord.bundle;
+        if (seconds === null || !cord.used) Object.assign(cord, swinging(x, y, curl.length, curl.pitch));
+        else if (swing(cord, cord.bundle, outermost(cord), seconds)) moves = true;
       }
       return moves;
     },
@@ -157,11 +117,11 @@ export function createCords(strands: Strands, rope: Rope) {
         const [inner, outer] = [Math.floor(cord.pass), Math.ceil(cord.pass)];
         const [a, b] = [rope.beside(first + inner * TURN), rope.beside(first + outer * TURN)];
         const t = soft(0, 1, cord.pass - inner);
-        const { bundle, route: into, x, y, length, pitch, shake } = cord;
+        const { bundle, route: into, x, y, length, pitch, shake, peak } = cord;
         const from = [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t] as const;
         const curl = { length: Math.max(0, length), pitch };
         const { heading, m } = t > 0.5 ? b : a;
-        route({ from, heading, to: [x, y], curl, side: bundle.side, shake }, into);
+        route({ from, heading, to: [x, y], curl, side: bundle.side, shake, peak }, into);
         cord.root = m;
         cord.total = into.length[into.count - 1] as number;
         cord.z = chance(bundle.owner, 8) * deep;

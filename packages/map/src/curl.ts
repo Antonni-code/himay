@@ -61,12 +61,13 @@ type Way = {
   curl: Curl;
   /** Which way round it curls. */
   side: 1 | -1;
-  /** By how much its stem is thrown to the side right now. */
+  /** By how much its stem is thrown to the side right now, and which part of it most, from 0 to 1. */
   shake: number;
+  peak?: number;
 };
 
 /** The way of a cord: out of the yarn in the direction in which that lies, over in one bow, and round to its tip. */
-export function route({ from, heading, to, curl, side, shake }: Way, into: Route): Route {
+export function route({ from, heading, to, curl, side, shake, peak = 0.5 }: Way, into: Route): Route {
   const { points, length } = into;
   if (into.middle.length !== curl.length || into.middle.pitch !== curl.pitch)
     into.middle = { ...curl, ...span(curl) };
@@ -102,11 +103,12 @@ export function route({ from, heading, to, curl, side, shake }: Way, into: Route
     i++;
   };
   const [nx, ny] = [-(ey - from[1]) / (wide || 1), (ex - from[0]) / (wide || 1)];
+  const skew = Math.log(0.5) / Math.log(Math.max(0.15, Math.min(0.85, peak)));
   for (let n = 0; n < STEM; n++) {
     const t = n / (STEM - 1);
     const s = 1 - t;
     const [a, b, c, d] = [s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t];
-    const by_ = shake * Math.sin(Math.PI * t);
+    const by_ = shake * Math.sin(Math.PI * t ** skew);
     put(from[0] * a + ax * b + bx * c + ex * d + nx * by_, from[1] * a + ay * b + by * c + ey * d + ny * by_);
   }
   into.stem = length[STEM - 1] as number;

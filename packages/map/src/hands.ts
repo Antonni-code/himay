@@ -1,26 +1,32 @@
+import { createComb } from './comb.ts';
 import type { Depth } from './depth.ts';
 import type { Scene } from './scene.ts';
 import type { ViewState } from './state.ts';
 import { type Box, isWhole } from './types.ts';
+import type { Point } from './vector.ts';
 import type { Winding } from './winding.ts';
 
 type Around = {
   scene: Scene;
   winding: Winding;
   kick: () => void;
+  /** The same, when a cord has to move too. */
+  stir: () => void;
   depth: () => Depth | null;
   state: () => ViewState;
   box: () => Box;
 };
 
 /** What a person can do to the thread with a pointer or a key. */
-export function createHands({ scene, winding, kick, depth, state, box }: Around) {
+export function createHands({ scene, winding, kick, stir, depth, state, box }: Around) {
   /** A point of the page, in radii of the ball from its middle. */
   const onBall = (x: number, y: number): [number, number] => {
     const core = scene.core();
     return [(x - core.x) / Math.max(1, core.r), (y - core.y) / Math.max(1, core.r)];
   };
-  let then = 0;
+  const comb = createComb(scene);
+  const see = (p: Point) => depth()?.camera.see(p) ?? ([p[0], p[1], 1] as [number, number, number]);
+  let [then, px, py] = [0, -1e4, -1e4];
   return {
     moves: {
       /** Follows a pointer over the page: the light, the lean of the map, and the ball that rolls under it. */
@@ -30,6 +36,8 @@ export function createHands({ scene, winding, kick, depth, state, box }: Around)
         const by = scene.touch.move(...onBall(x, y));
         const passed = Math.max(0.008, (at - then) / 1000);
         then = at;
+        const felt = comb.pass(x, y, x - px, y - py, see);
+        [px, py] = [x, y];
         if (by && whole) scene.ball.roll(by[0] / passed, by[1] / passed);
         const space = depth();
         if (space) {
@@ -38,25 +46,30 @@ export function createHands({ scene, winding, kick, depth, state, box }: Around)
           const much = whole ? 0.32 : 0.07;
           space.camera.lean((x / w - 0.5) * much, (0.5 - y / h) * much);
         }
-        kick();
+        if (felt) stir();
+        else kick();
       },
-      /** A finger that comes down on the ball squeezes it. */
-      press(x: number, y: number) {
+      /** A finger that comes down on the ball squeezes it, and on yarn it takes hold of that. */
+      press(x: number, y: number, reach: number) {
         if (scene.touch.press(...onBall(x, y))) kick();
+        else if (!state().still) comb.take(x, y, reach, see);
       },
       /** The pointer has left the page, or was a finger that is up again. */
       leave() {
         scene.touch.leave();
         kick();
       },
+      /** Pulls at the yarn it holds, or else turns everything in space. */
       turn(dx: number, dy: number, passed: number) {
+        if (comb.pull(dx, dy, see)) return stir();
         depth()?.camera.drag(dx, dy, passed);
         kick();
       },
       letGo() {
+        comb.letGo();
         depth()?.camera.release();
         scene.touch.letGo();
-        kick();
+        stir();
       },
       front() {
         depth()?.camera.front();

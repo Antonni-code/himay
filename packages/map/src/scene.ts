@@ -4,6 +4,7 @@ import { BEGIN, type Coil, lengthOf, nearer, TURN } from './coil.ts';
 import { createCords } from './cords.ts';
 import { createDew, type Line } from './dew.ts';
 import { askers, createLinks, NOBODY } from './links.ts';
+import { createRipple } from './ripple.ts';
 import { createRope, LIFT, table } from './rope.ts';
 import { createSlots } from './slots.ts';
 import { createStrands } from './strands.ts';
@@ -19,7 +20,8 @@ const BANDS = 5;
 export function createScene() {
   const strands = createStrands();
   const ball: Ball = createBall();
-  const rope = createRope(strands, ball);
+  const ripple = createRipple();
+  const rope = createRope(strands, ball, ripple);
   const cords = createCords(strands, rope);
   const links = createLinks(strands);
   const dew = createDew(strands);
@@ -32,8 +34,7 @@ export function createScene() {
   /** The site's own marks in the order in which they hang along the yarn. */
   let own: number[] = [];
   /** How the yarn lies now, and what it follows to where a new layout wants it: it starts as softly as it stops. */
-  let coil: Coil | null = null;
-  let pull: Coil | null = null;
+  let [coil, pull]: [Coil | null, Coil | null] = [null, null];
   /** How long the whole yarn is when it lies like that. */
   let whole = 1;
   /** Radius of the ball as it is now. */
@@ -50,6 +51,7 @@ export function createScene() {
     strands,
     ball,
     rope,
+    ripple,
     cords,
     links,
     touch,
@@ -62,14 +64,9 @@ export function createScene() {
       const before = own[own.indexOf(at) - 1];
       dew.pose(slotOf(at), before === undefined ? 0 : dew.where(slotOf(before)));
     },
-    /** Left, top, right and bottom of the site's own drops. */
-    drops: () =>
-      own.map((at): [number, number, number, number] => {
-        const [[x, y], r] = [spotOf(at), (placed?.r[at] ?? 0) * dew.swollen(slotOf(at))];
-        return [x - r, y - r, x + r, y + r];
-      }),
     /** How far a mark is out: 0 is wound up, 1 is a whole drop. */
     off: dew.off,
+    where: dew.where,
     /** How large its drop is by now, from 0 to 1. */
     swollen: dew.swollen,
     core: () => ({ x: placed?.core.x ?? 0, y: placed?.core.y ?? 0, r: size * touch.now().swell }),
@@ -115,7 +112,11 @@ export function createScene() {
       drawn = out;
       flow += by * size;
       ball.size(size / placed.core.ball);
+      wave.within(x, y, w, h);
       if (run) ball.run(run);
+      // The light that runs over the yarn lifts it.
+      if (wave.far() > 0) ripple.lift((share) => rope.at(share * rope.whole()), x, y, wave.on, seconds);
+      const waves = ripple.step(seconds, rope.whole(), rope.fed());
       const moves = still || run !== 0;
       const rolls = moves ? ball.turn(BEGIN - LIFT, -run, still ? null : seconds) : ball.rest(seconds);
       // It comes in behind the glass of the address field, never over the words above it. The table lies further away.
@@ -144,7 +145,7 @@ export function createScene() {
         cords.pose(owner, front);
       }
       links.pose(full * 0.55);
-      return moves || rolls;
+      return moves || rolls || waves;
     },
 
     /** With `seconds` the yarn and its strands get there bit by bit. Returns false once they have. */

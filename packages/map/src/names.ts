@@ -3,6 +3,7 @@ import type { Cord } from './cords.ts';
 import type { Look } from './draw.ts';
 import type { Labels } from './labels.ts';
 import type { Scene } from './scene.ts';
+import { K } from './strands.ts';
 import type { Colours, Mark } from './types.ts';
 import { size } from './words.ts';
 
@@ -35,27 +36,38 @@ export function names(
     .sort((a, b) => Number(b.sure) - Number(a.sure) || b.count - a.count);
   const most = placed.core.unit < 0.72 ? 6 : 24;
   for (const { box } of told) labels.avoid(box);
-  for (const { bundle, seen, bytes, count, sure, box } of told.slice(0, most)) {
-    const [l, t, r, b] = box;
+  threads(scene, labels, see);
+  told.slice(0, most).forEach(({ bundle, seen, bytes, count, sure, box }, at) => {
     const { owner, label } = bundle;
     const faded = look.hot && !seen.some((mark) => look.hot?.has(mark.id));
-    const name = owner.length > 26 ? `${owner.slice(0, 25)}…` : owner;
-    const off = (l + r) / 2 - placed.core.x;
-    // Over or under a few drops a name leans outwards, away from the yarn and what hangs on that.
-    const leans = r - l < 90 && Math.abs(off) > placed.core.coil.x * 0.7;
-    const [x, align]: [number, 'left' | 'right' | 'center'] =
-      label === 'left'
-        ? [l - 9, 'right']
-        : label === 'right'
-          ? [r + 9, 'left']
-          : !leans
-            ? [(l + r) / 2, 'center']
-            : off < 0
-              ? [r + 6, 'right']
-              : [l - 6, 'left'];
-    const y = label === 'over' ? t - 26 : label === 'under' ? b + 20 : (t + b) / 2 - 3;
-    labels.write(name, `${count} · ${size(bytes)}`, x, y, align, sure ? c.leak : c.ink, faded ? 0.35 : 1);
-  }
+    labels.write({
+      name: owner.length > 26 ? `${owner.slice(0, 25)}…` : owner,
+      value: `${count} · ${size(bytes)}`,
+      box,
+      side: label,
+      outwards: ((box[0] + box[2]) / 2 - placed.core.x) / (placed.core.coil.x * 0.7),
+      colour: sure ? c.leak : c.ink,
+      alpha: faded ? 0.35 : 1,
+      // On a page with a crowd of services a thread runs nearly everywhere. The list has all the names.
+      spare: told.length > most && at > 2 && !sure,
+    });
+  });
+}
+
+/** Tells the names where yarn lies, so that they keep off it. */
+function threads({ rope, cords, links, strands }: Scene, labels: Labels, see: See): void {
+  const points = strands.points();
+  const tell = (slots: number[]) => {
+    for (const slot of slots)
+      for (let k = 1; k < K; k++) {
+        const j = (slot * K + k) * 4;
+        const [x, y] = see([points[j] as number, points[j + 1] as number, points[j + 2] as number]);
+        labels.thread(x, y);
+      }
+  };
+  tell(rope.slots);
+  for (const { slots, used } of cords.all()) tell(slots.slice(0, used));
+  tell(links.slots());
 }
 
 /** Left, top, right and bottom of where the drops of a cord hang once they are all there. */

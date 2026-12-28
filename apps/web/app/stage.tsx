@@ -12,7 +12,7 @@ import {
   time as words,
 } from '@himay/map';
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react';
-import { colours, roomFor, solver, WIDE, wish } from './canvas.ts';
+import { colours, help, roomFor, solver, WIDE, wish } from './canvas.ts';
 import { carry, watchGlass } from './glass.ts';
 import { followPointer, useDrag } from './use-drag.ts';
 
@@ -72,6 +72,7 @@ export function Stage(props: Props) {
     };
     const made = createView(element, {
       solve,
+      help,
       ...(wish !== 'flat' && { deep: deep.current as HTMLDivElement }),
       fixed: wish === 'full',
       onSpace,

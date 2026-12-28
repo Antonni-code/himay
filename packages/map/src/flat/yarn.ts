@@ -1,14 +1,26 @@
-import type { Tones } from '../dress.ts';
+import type { Rgb } from '../gl/painter.ts';
 import { K, type Strands } from '../strands.ts';
-import { lit, shade } from './tone.ts';
+import { DOWN, LONGEST, period, strip, WAYS } from './strip.ts';
+import { lit, numberOf, shade } from './tone.ts';
 
 type Canvas = CanvasRenderingContext2D;
 const CROWD = 120;
-type Wear = { tone: Tones['yarn']; width: number; alpha?: number; dash?: boolean; flow?: number };
+/** On yarn thinner than this, in pixels of the screen, nobody sees a twist. */
+const FINE = 4.5;
+/** How far the edges of two pieces of yarn may stand apart in a bow, in pixels, before it gets corners. */
+const GAP = 0.6;
+export type Wear = {
+  tone: Rgb;
+  width: number;
+  dark: boolean;
+  alpha?: number;
+  dash?: boolean;
+  flow?: number;
+};
 
-/** Yarn with a brush: its shadow, its dark edge, its body, the light on it and the marks of its twist. */
+/** Yarn on one canvas: its shadow, then the yarn itself, cut in short pieces from pictures of straight yarn. */
 export function drawYarn(g: Canvas, strands: Strands, slots: number[], wear: Wear): void {
-  const { tone, width, alpha = 1, dash = false, flow = 0 } = wear;
+  const { tone, width, alpha = 1, dash = false } = wear;
   if (!slots.length || width < 0.3) return;
   const path = (by: number) => {
     g.save();
@@ -26,57 +38,138 @@ export function drawYarn(g: Canvas, strands: Strands, slots: number[], wear: Wea
   g.lineCap = dash ? 'butt' : 'round';
   g.lineJoin = 'round';
   if (dash) g.setLineDash([9, 7]);
+  const crowd = slots.length >= CROWD;
   // A crowd of threads lies in its own shade, and would take too long.
-  if (slots.length < CROWD) {
+  if (!crowd) {
     path(width * 0.45);
-    brush(shade(0.16), width * 1.25);
+    brush(shade(wear.dark ? 0.3 : 0.13), width * 1.3);
   }
-  path(0);
-  brush(lit(tone, 0.42), width);
-  brush(lit(tone, 0.95), width * 0.8);
-  if (width > 3.5) {
-    path(-width * 0.12);
-    brush('rgba(255, 250, 238, 0.3)', width * 0.3);
+  if (width * g.getTransform().a >= FINE && !dash && !crowd) twisted(g, strands.points(), slots, wear);
+  else {
+    path(0);
+    brush(lit(tone, 0.42), width);
+    brush(lit(tone, 0.95), width * 0.8);
   }
   g.setLineDash([]);
   g.lineCap = 'butt';
-  if (width > 3.5) {
-    g.beginPath();
-    for (const slot of slots) twist(g, strands.points(), slot, width, flow);
-    g.strokeStyle = shade(0.4);
-    g.lineWidth = Math.max(0.6, width * 0.11);
-    g.stroke();
-  }
   g.globalAlpha = 1;
 }
 
-/** Marks at even distances along a strand. On the long yarn they go on from one strand to the next. */
-function twist(g: Canvas, points: Float32Array, slot: number, width: number, flow: number): void {
-  const step = width * 0.8;
-  let next = Number.NaN;
-  let ran = 0;
-  for (let k = 0; k < K - 1; k++) {
-    const j = (slot * K + k) * 4;
-    const [ax, ay, bx, by] = [points[j], points[j + 1], points[j + 4], points[j + 5]] as [
-      number,
-      number,
-      number,
-      number,
-    ];
-    const far = Math.hypot(bx - ax, by - ay);
-    if (far < 0.01) continue;
-    if (Number.isNaN(next)) {
-      const from = (points[j + 3] as number) + flow;
-      next = Math.ceil(from / step) * step - from;
-    }
-    const [tx, ty] = [(bx - ax) / far, (by - ay) / far];
-    for (; next < ran + far; next += step) {
-      const [x, y] = [ax + tx * (next - ran), ay + ty * (next - ran)];
-      const [lx, ly] = [tx * width * 0.26, ty * width * 0.26];
-      const [nx, ny] = [-ty * width * 0.38, tx * width * 0.38];
-      g.moveTo(x - lx - nx, y - ly - ny);
-      g.lineTo(x + lx + nx, y + ly + ny);
-    }
-    ran += far;
+/** Pictures of straight yarn, one for each direction, made when they are needed for the first time. */
+const kept = new Map<string, (HTMLCanvasElement | undefined)[]>();
+function straight(thick: number, tone: Rgb, dark: boolean): (angle: number) => HTMLCanvasElement {
+  const key = `${thick} ${dark} ${numberOf(tone)}`;
+  let ways = kept.get(key);
+  if (!ways) {
+    if (kept.size > 40) kept.clear();
+    ways = new Array(WAYS).fill(undefined);
+    kept.set(key, ways);
   }
+  const all = ways;
+  return (angle) => {
+    const way = Math.round((angle / (Math.PI * 2)) * WAYS + WAYS) % WAYS;
+    all[way] ??= strip(thick, way, tone, dark);
+    return all[way];
+  };
 }
+/** The same for one piece alone. */
+export const piece = (thick: number, angle: number, tone: Rgb, dark: boolean): HTMLCanvasElement =>
+  straight(thick, tone, dark)(angle);
+
+/** One yarn over several strands, from its free end on. The twist belongs to the yarn and moves along with it. */
+function twisted(g: Canvas, points: Float32Array, slots: number[], wear: Wear): void {
+  const { width, flow = 0 } = wear;
+  const base = g.getTransform();
+  const scale = base.a;
+  // Whole pixels, and only a few sizes of them, or a yarn that gets thicker would need a new picture every time.
+  const thick = Math.max(4, Math.round((width * scale) / 2) * 2);
+  const high = Math.ceil(thick * DOWN);
+  const fits = (width * scale) / thick;
+  const round = period(thick);
+  const picture = straight(thick, wear.tone, wear.dark);
+  const longest = (LONGEST * thick * fits) / scale;
+  const bend = Math.min(0.3, GAP / (thick / 2));
+  const read = (i: number) => points[i] as number;
+  /** Cuts a piece that begins `run` pixels along the yarn, and lays it from one point to the other. */
+  const lay = (ax: number, ay: number, bx: number, by: number, run: number) => {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const long = Math.hypot(dx, dy);
+    if (long < 0.01) return;
+    const cos = (dx / long) * fits;
+    const sin = (dy / long) * fits;
+    const start = ((((run * scale) / fits) % round) + round) % round;
+    // Pieces reach a little into each other, so that no light falls through between them.
+    const cut = (long * scale) / fits + 1.5;
+    g.setTransform(cos, sin, -sin, cos, ax * scale + base.e, ay * scale + base.f);
+    g.drawImage(picture(Math.atan2(dy, dx)), start, 0, cut, high, 0, -high / 2, cut, high);
+  };
+  const first = (slots[0] as number) * K * 4;
+  // The free end of the long yarn is round. Those of cords are in a drop.
+  if (wear.flow !== undefined) {
+    const [x, y] = [read(first), read(first + 1)];
+    const [dx, dy] = [read(first + 4) - x, read(first + 5) - y];
+    const angle = Math.atan2(dy, dx);
+    g.save();
+    g.beginPath();
+    g.ellipse(x, y, width * 0.42, width / 2, angle, 0, Math.PI * 2);
+    g.clip();
+    const long = Math.hypot(dx, dy) || 1;
+    const [ex, ey] = [(dx / long) * width * 0.6, (dy / long) * width * 0.6];
+    lay(x - ex, y - ey, x + ex, y + ey, read(first + 3) + flow - width * 0.6);
+    g.restore();
+  }
+  let own = 0;
+  for (const [part, slot] of slots.entries()) {
+    const [before, after] = [slots[part - 1], slots[part + 1]];
+    for (let k = 0; k < K - 1; k++) {
+      // The points before and after, for the bow in between. This runs hundreds of times for every picture.
+      const b = (slot * K + k) * 4;
+      const c = b + 4;
+      const a = k ? b - 4 : before === undefined ? b : (before * K + K - 2) * 4;
+      const d = k < K - 2 ? c + 4 : after === undefined ? c : (after * K + 1) * 4;
+      const [bx, by, cx, cy] = [read(b), read(b + 1), read(c), read(c + 1)];
+      const far = Math.hypot(cx - bx, cy - by);
+      // A strand that is part of nothing longer has not been measured.
+      const measured = read(b + 3) !== read(c + 3);
+      const from = measured ? read(b + 3) + flow : own;
+      const to = measured ? read(c + 3) + flow : own + far;
+      own += far;
+      const turn = bent(cx - read(a), cy - read(a + 1), read(d) - bx, read(d + 1) - by);
+      const pieces = Math.max(1, Math.ceil(far / longest), Math.ceil(turn / bend));
+      if (pieces === 1 && measured) {
+        // Where it lies nearly straight, one piece does for several points.
+        let end = c;
+        for (; k < K - 2; k++, end += 4) {
+          const [nx, ny] = [read(end + 4), read(end + 5)];
+          const on = bent(cx - bx, cy - by, nx - read(end), ny - read(end + 1));
+          if (on > bend || Math.hypot(nx - bx, ny - by) > longest) break;
+        }
+        const run = read(end + 3) + flow;
+        if (run < from) lay(read(end), read(end + 1), bx, by, run);
+        else lay(bx, by, read(end), read(end + 1), from);
+        continue;
+      }
+      let [px, py, run] = [bx, by, from];
+      for (let i = 1; i <= pieces; i++) {
+        const t = i / pieces;
+        const nx = curve(read(a), bx, cx, read(d), t);
+        const ny = curve(read(a + 1), by, cy, read(d + 1), t);
+        const next = from + (to - from) * t;
+        // Cords are measured from their tip. Laid the other way round their twist still fits together.
+        if (to < from) lay(nx, ny, px, py, next);
+        else lay(px, py, nx, ny, run);
+        [px, py, run] = [nx, ny, next];
+      }
+    }
+  }
+  g.setTransform(base);
+}
+
+/** The angle between two ways. */
+const bent = (ax: number, ay: number, bx: number, by: number): number =>
+  Math.abs(Math.atan2(ax * by - ay * bx, ax * bx + ay * by));
+
+/** A smooth line through four points, between the second and the third of them. */
+const curve = (a: number, b: number, c: number, d: number, t: number): number =>
+  b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));

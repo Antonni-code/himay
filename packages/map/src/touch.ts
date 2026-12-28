@@ -3,6 +3,8 @@ import { soft } from './vector.ts';
 /** How firmly the ball springs back after a press, and how soon it stops swinging. */
 const FIRM = 340;
 const CALMS = 10;
+/** How hard the ball is shaken when a scan starts. */
+const JOLT = 17;
 /** By how much a press makes it wider. */
 const GIVES = 0.05;
 
@@ -33,6 +35,10 @@ export function createTouch() {
     },
     letGo() {
       held = false;
+    },
+    /** Something tugs at the whole ball, and it wobbles. */
+    jolt() {
+      speed += JOLT;
     },
     /** The place of the finger and how deep it goes, then how much wider the ball is. */
     now: () => ({

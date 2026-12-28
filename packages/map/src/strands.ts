@@ -1,3 +1,5 @@
+import type { Point } from './vector.ts';
+
 /** Points per strand. */
 export const K = 18;
 /** The points of one strand, x, y and z after each other. The last one is the free end. */
@@ -5,9 +7,6 @@ export type Path = Float32Array;
 
 /** Numbers per point as the graphics card reads them. */
 const FOUR = 4;
-/** Where a number of a path is kept: three to a point there, four here. */
-const place = (slot: number, at: number): number => (slot * K + Math.floor(at / 3)) * FOUR + (at % 3);
-
 /** Every strand is a row of points on springs, in space. Flat arrays, so a frame touches little memory. */
 export function createStrands() {
   let size = 0;
@@ -49,12 +48,27 @@ export function createStrands() {
     /** Says where a strand should be. It gets there on its springs. */
     lay(slot: number, path: Path) {
       asleep[slot] = 0;
-      for (let point = 0; point < K * 3; point++) goal[place(slot, point)] = path[point] as number;
+      for (let k = 0, j = slot * K * FOUR; k < K * 3; k += 3, j += FOUR) {
+        goal[j] = path[k] as number;
+        goal[j + 1] = path[k + 1] as number;
+        goal[j + 2] = path[k + 2] as number;
+      }
+    },
+    /** A strand of which only the free end and the way to it count. It is there at once, and stays. */
+    hang(slot: number, before: Point, end: Point) {
+      const from = slot * K * FOUR;
+      const last = from + (K - 1) * FOUR;
+      for (let j = from; j <= last; j += FOUR) {
+        const at = j < last ? before : end;
+        for (let axis = 0; axis < 3; axis++) goal[j + axis] = now[j + axis] = at[axis] as number;
+      }
+      speed.fill(0, from, last + FOUR);
+      asleep[slot] = 1;
     },
     /** Moves a strand as far as the place where it should be has moved. What else pulls at it stays with its springs. */
     carry(slot: number, path: Path) {
       for (let point = 0; point < K * 3; point++) {
-        const i = place(slot, point);
+        const i = (slot * K + Math.floor(point / 3)) * FOUR + (point % 3);
         const to = path[point] as number;
         now[i] = (now[i] as number) + to - (goal[i] as number);
         goal[i] = to;
@@ -136,6 +150,12 @@ export function createStrands() {
     },
     /** The free end, where the mark sits. */
     end: (slot: number): [number, number, number] => read(slot, K - 1),
+    /** Which way yarn runs at the drop on this strand, towards its free end. */
+    heading(slot: number): [number, number] {
+      const [a, b] = [read(slot, K - 1), read(slot, K - 2)];
+      const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      return long < 0.01 ? [1, 0] : [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+    },
     /** A point part of the way along, from 0 to 1. */
     along(slot: number, share: number): [number, number] {
       const at = Math.min(K - 1.001, Math.max(0, share * (K - 1)));

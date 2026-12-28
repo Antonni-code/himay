@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./layout": "./src/layout.ts"
+    "./layout": "./src/layout.ts",
+    "./crew": "./src/flat/crew.ts"
   },
   "dependencies": {
     "@himay/schema": "workspace:*",

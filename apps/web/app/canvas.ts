@@ -61,6 +61,9 @@ export function colours(near: Element): Colours {
   return found;
 }
 
+/** One more thread that draws rows of the ball, where there is no graphics card for it. */
+export const help = () => new Worker(new URL('./ball-worker.ts', import.meta.url), { type: 'module' });
+
 /** Works out layouts in a second thread, one at a time. Where that thread cannot start, in this one. */
 export function solver() {
   let worker: Worker | null = new Worker(new URL('./layout-worker.ts', import.meta.url), { type: 'module' });

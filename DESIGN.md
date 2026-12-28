@@ -52,14 +52,16 @@ Findings are sentences a shop owner understands: "The main picture takes 2.8 s t
 - From the moment somebody presses Scan a hand pulls the yarn out of the ball: it pulls, takes hold again and pulls (`way.ts`). The yarn comes down in one place and is pushed on around the ball like a snake, and the ball gets smaller until a small core is left. The ball does not spin in place and does not travel: what moves is the yarn that leaves it. Nobody ever waits in front of a ball that lies still.
 - A drop swells where the yarn leaves the ball and rides on the yarn to its place. Drops keep their order and make room for each other.
 - An outside service has one cord, however much it is asked for (`cords.ts`). The cord is a ply of the yarn: it leaves the outermost turn in the direction in which that lies, bows over and curls up at its end, tighter the longer it gets (`curl.ts`). The files hang on that end in the order they were asked for, the first one at the tip. Ten bend it over, eighty-eight make a spiral of pearls. Never a thread for every file: that looked like a broom.
-- A drop that arrives gives its cord a push. The name appears once the cord is drawn out far enough.
-- When everything is out, one light runs out from the ball over all of it, once. That is how a scan says it is done (`wave.ts`).
+- A drop that arrives gives its cord a push, and the yarn that carries the cord feels it. The name appears once the cord is drawn out far enough.
+- A name stands beside its drops and off every thread (`labels.ts`, `sides.ts`). When a thread comes to lie under it, it fades out and comes back on another side. It never travels through its own drops.
+- When everything is out, one light runs out from the ball over all of it, once, and lifts the yarn a little on its way. That is how a scan says it is done (`wave.ts`).
 - In a replay a request leaves at the moment it started. While a page is first taken apart, requests leave one at a time in that same order (`pull.ts`, `way.ts`): eight a second when few wait, faster for a crowd. Going back winds the yarn up again.
 - While a page is taken apart the table is tipped back, so that the coil is seen to lie on it. When everything is out it comes up straight, and is read like a map.
 - Whoever picks something or changes the lens does not wait: then every thread is out at once.
 - What leaks runs along the red cord as small drops, in the direction the data goes. "Contacts" draws a blue thread from each file to what it asked for.
-- A new pane flows out of the button that made it. Its leading edge is pulled harder than the one that follows, so it stretches on its way. Words fade in when the glass has arrived.
-- A hand turns the thread in space, and it swings back to the front when the view changes. The pointer moves the light on the rims.
+- A new pane flows out of the button that made it. Its leading edge is pulled harder than the one that follows, so it stretches on its way, by 48 px at most: it never covers what one looks at. Words fade in when the glass has arrived.
+- Yarn is there to be touched too (`comb.ts`). A pointer that passes plucks it like a string: a cord swings (`swing.ts`), and on the long yarn a wave runs along it and takes the drops with it (`ripple.ts`). Whoever presses on a cord, its end or the yarn can pull at it. The further, the harder it gets, and when it is let go it swings past its place and back.
+- Anywhere else a hand turns the thread in space, and it swings back to the front when the view changes. The pointer moves the light on the rims.
 - The ball turns by itself for 7 seconds after somebody arrives. Then it lies still.
 - It is there to be touched: a pointer rolls it and parts the yarn it passes over, a press squeezes it, and it springs back a little past its own size (`touch.ts`).
 - One family of springs. In CSS only `transform` and `opacity` move: 160 ms for a press, 320 ms for a switch, up to 560 ms when a whole pane travels.
@@ -75,7 +77,7 @@ Keys on the map: left and right between requests, up and down between owners, En
 
 ## When a computer cannot do this
 
-It draws with WebGL2 on the graphics card. A slow one gets fewer pixels first (`pace.ts`). One that still cannot follow, or has no WebGL2, gets the flat map on Canvas 2D and the browser's own blur (`flat/`). The ball there is the same ball, worked out by the processor. Nothing is missing but depth. When a graphics card drops the drawing, the flat one steps in and the real one comes back by itself (`space.ts`). On a phone, panes that scroll with the page always use the browser's blur, because it moves with the finger.
+It draws with WebGL2 on the graphics card. A slow one gets fewer pixels first (`pace.ts`). One that still cannot follow, or has no WebGL2, gets the flat map on Canvas 2D and the browser's own blur (`flat/`). Yarn, drops and ball follow the shaders line by line: the yarn is laid in short pieces cut from pictures of straight yarn (`strip.ts`), a drop enlarges the yarn it hangs on (`shine.ts`), and the ball is worked out by several threads, a few rows each (`crew.ts`), so that it is sharp while it moves. Nothing is missing but depth. Somebody who sees it must not be able to tell that it is the simple one. When a graphics card drops the drawing, the flat one steps in and the real one comes back by itself (`space.ts`). On a phone, panes that scroll with the page always use the browser's blur, because it moves with the finger.
 
 `?draw=full` and `?draw=flat` choose for you, for tests and films.
 
