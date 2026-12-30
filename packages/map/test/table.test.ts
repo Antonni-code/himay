@@ -45,7 +45,10 @@ describe('the table', () => {
     }
   });
 
-  it('comes to rest whichever company is opened, also where yarn is caught between two balls', () => {
+  // It lets some minutes pass on the table, which takes a busy computer a while.
+  it('comes to rest whichever company is opened, also where yarn is caught between two balls', {
+    timeout: 30_000,
+  }, () => {
     const small: Box = { w: 920, h: 560, l: 416, r: 16, t: 86, b: 108 };
     for (const box of [small, wide, phone]) {
       const table = placed(toMarks(items(60)), box);

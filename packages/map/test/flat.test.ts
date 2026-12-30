@@ -6,9 +6,9 @@ import { readyFor } from '../src/wind.ts';
 
 const SIDE = 120;
 const dyes = Array.from({ length: 12 }, (_, n): Rgb => (n === 3 ? [0, 0.8, 0] : [0, 0, 0.8]));
-const paint = (r: number, self: boolean, leaking = 0) => {
+const paint = (r: number, self: boolean, leaking = 0, plain = 0) => {
   const picture = { width: SIDE, height: SIDE, data: new Uint8ClampedArray(SIDE * SIDE * 4) } as ImageData;
-  const ball = { ...createBall('Service 1', self), r };
+  const ball = { ...createBall('Service 1', self), r, plain };
   drawBall(picture, ball, SIDE / 2 / r / 1.04, { own: [0.8, 0.8, 0.8], dyes, red: [0.8, 0, 0], leaking });
   const at = (x: number, y: number) => [...picture.data.subarray((y * SIDE + x) * 4, (y * SIDE + x) * 4 + 4)];
   /** The share of the ball that is mostly red, green or blue. */
@@ -46,6 +46,14 @@ it('covers the whole ball with yarn, and nothing beside it', () => {
 it('shows the dyes on the site before it is taken apart, and the one that comes next on top', () => {
   expect(paint(10, true).share(2)).toBeGreaterThan(0.4);
   expect(paint(readyFor(3, 9.9), true).share(1)).toBeGreaterThan(paint(readyFor(4, 9.9), true).share(1));
+});
+
+it('is all of one colour once it turns out that nobody else is in there', () => {
+  const { share, at } = paint(10, true, 0, 1);
+  expect(share(1) + share(2)).toBe(0);
+  expect(at(50, 50)[3]).toBe(255);
+  // Its own leak is not hidden by yarn that was meant for others.
+  expect(paint(10, true, 1, 1).share(0)).toBeGreaterThan(0.05);
 });
 
 it('has red yarn only where something leaks, and little of it as long as that is only possible', () => {

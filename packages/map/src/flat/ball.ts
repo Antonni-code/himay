@@ -1,6 +1,6 @@
 import type { Ball } from '../ball.ts';
 import type { Rgb } from '../types.ts';
-import { cross, norm, outward, rnd, TAU, type V3 } from '../vec.ts';
+import { cross, mix, norm, outward, rnd, TAU, type V3 } from '../vec.ts';
 import { goneAt, STEP, shown, YARN } from '../wind.ts';
 
 export type Paints = { own: Rgb; dyes: Rgb[]; red: Rgb; leaking: number };
@@ -28,7 +28,7 @@ function angle(y: number, x: number): number {
 /** Numbers for each band: its pole, two directions square to that, twists, size, lean, leak, colour and light. */
 const PART = 17;
 /** The bands that can be seen, the outer ones first. */
-function bandsOf({ winding, axes, r }: Ball, { own, dyes, red, leaking }: Paints) {
+function bandsOf({ winding, axes, r, plain }: Ball, { own, dyes, red, leaking }: Paints) {
   const { rounds, threads, most, poles } = winding;
   const gone = goneAt(winding, r);
   const [from, many] = shown(winding, r, gone);
@@ -43,8 +43,9 @@ function bandsOf({ winding, axes, r }: Ball, { own, dyes, red, leaking }: Paints
     const size = most - YARN - (first + i) * STEP;
     const lean = rounds[at + 3] as number;
     const dye = rounds[at + 4] as number;
-    const leaks = dye < 0 && (rounds[at + 6] as number) > 0 ? leaking : 0;
-    const colour = dye < 0 ? (leaks === 1 ? red : own) : (dyes[dye] as Rgb);
+    const leaks = (dye < 0 || plain > 0.5) && (rounds[at + 6] as number) > 0 ? leaking : 0;
+    const dyed = (dyes[dye] as Rgb | undefined)?.map((v, n) => mix(v, own[n] as number, plain));
+    const colour = leaks === 1 ? red : (dyed ?? own);
     const light = (rounds[at + 5] as number) * Math.max(0.5, 1 - (i / count) * 0.6);
     const twists = Math.round((TAU * size) / TWIST);
     all.set([...pole, ...side, ...cross(pole, side), twists, size, lean * size, leaks], i * PART);

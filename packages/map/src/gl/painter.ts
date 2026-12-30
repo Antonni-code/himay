@@ -112,6 +112,7 @@ export function createPainter(canvas: HTMLCanvasElement, any = false) {
             uGone: gone,
             uShow: count,
             uLeak: leaking,
+            uPlain: ball.plain,
             uDim: ball.dim,
             uPly: 0,
           },

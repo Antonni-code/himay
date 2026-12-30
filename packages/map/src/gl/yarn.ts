@@ -103,7 +103,7 @@ export const NOTHING = 'void main(){}';
 /** A ball: every copy is one winding, a ring of yarn. Those over \`uGone\` have been taken off. */
 export const BALL = `
 layout(location=2) in vec4 aPole; layout(location=3) in vec4 aBand;
-uniform vec3 uC,uX,uY,uZ,uDye,uRed,uDyes[12]; uniform float uMost,uYarn,uStep,uGone,uShow,uThreads,uLeak,uDim;
+uniform vec3 uC,uX,uY,uZ,uDye,uRed,uDyes[12]; uniform float uMost,uYarn,uStep,uGone,uShow,uThreads,uLeak,uPlain,uDim;
 void centre(float s,out vec3 P,out vec3 N,out float run,out float R,out vec3 col,out float dark){
   float a=s*2.*PI, id=aBand.w, band=floor(id/uThreads), n=id-band*uThreads-(uThreads-1.)*.5;
   float rb=uMost-uYarn-band*uStep, off=aPole.w*rb+n*uYarn*2.02+sin(a*2.+id)*uYarn*.22;
@@ -114,7 +114,7 @@ void centre(float s,out vec3 P,out vec3 N,out float run,out float R,out vec3 col
   if(abs(off)>rb*.97||id<uGone-1.||(id<uGone&&s<fract(uGone))) R=0.;
   col=aBand.x<0.?uDye:uDyes[int(aBand.x)];
   // One band in seven is red when something leaks, and only one thread of it when that is not certain.
-  if(aBand.x<0.&&aBand.z>0.&&(uLeak>.75||(uLeak>.25&&abs(n)<.6))) col=uRed;
+  if(aBand.z>0.&&(uLeak>.75||(uLeak>.25&&abs(n)<.6))) col=mix(col,uRed,aBand.x<0.?1.:uPlain);
   float grey=dot(col,vec3(.3,.55,.15)); col=mix(col,mix(col,vec3(grey),.35)*.5,uDim)*aBand.y;
   dark=mix(1.,.42,smoothstep(0.,1.,(id-uGone)/uShow))*mix(.5,1.,smoothstep(-1.,.4,w.z/rb));
 }`;
