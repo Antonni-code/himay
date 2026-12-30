@@ -52,7 +52,7 @@ test('yarn is drawn in space, a hand takes a ball along, and drawing stops', asy
   await expect(app(page)).toHaveAttribute('data-flat', 'false');
 
   const before = await page.screenshot({ clip });
-  const { x, y } = await findBall(page);
+  const { x, y } = await findBall(page, { x: 640, y: 250 });
   await page.mouse.down();
   await page.mouse.move(x + 90, y + 60, { steps: 4 });
   await page.waitForTimeout(1500);

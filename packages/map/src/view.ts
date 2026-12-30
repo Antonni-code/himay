@@ -7,6 +7,9 @@ import { createSpace } from './space.ts';
 import { type Found, type Options, START, type ViewState } from './state.ts';
 import { type Box, type Colours, isWhole, type Mark } from './types.ts';
 
+/** Seconds that the yarn can go on in one go without jumping. */
+const STEP = 0.034;
+
 /** Owns the canvases. Everything it needs comes in through the functions it returns. */
 export function createView(canvas: HTMLCanvasElement, options: Options) {
   const { deep, fixed = false, onSpace, onTag, onReady } = options;
@@ -57,15 +60,17 @@ export function createView(canvas: HTMLCanvasElement, options: Options) {
     if (!colours || box.w < 2) return;
     const began = performance.now();
     const { phase, time, lens, hot, selected, focused, owner, host, still } = state;
-    const dt = Math.min(0.034, Math.max(0.001, gap));
+    // A slow computer shows fewer pictures of it, not slower yarn.
+    const steps = Math.max(1, Math.min(4, Math.round(gap / STEP)));
+    const dt = Math.min(STEP, Math.max(0.001, gap / steps));
     const more = phase === 'scanning';
     // Whoever looks for something should not have to wait for it.
     const hurry = still || lens !== null || hot !== null || selected !== null || owner !== null;
     const reach = pull.step(marks, time, hurry ? null : Math.min(0.25, gap), more);
-    grip.step(dt, whole());
+    grip.step(dt * steps, whole());
     const [held, over] = [grip.held(), grip.over()];
     const drawn = depth();
-    const { scene, moves } = show.step(still ? null : dt, {
+    const moment = {
       sight: {
         phase,
         time: reach,
@@ -84,7 +89,9 @@ export function createView(canvas: HTMLCanvasElement, options: Options) {
       straight: !drawn,
       over: over.pin?.mark.id ?? null,
       still,
-    });
+    };
+    let { scene, moves } = show.step(still ? null : dt, moment);
+    for (let n = 1; n < steps && !still; n++) ({ scene, moves } = show.step(dt, moment));
     grip.offer(scene.pins);
     let behind = false;
     if (drawn) drawn.paint(scene, gap);
@@ -98,7 +105,7 @@ export function createView(canvas: HTMLCanvasElement, options: Options) {
       onReady?.();
     }
     frames.push(performance.now() - began);
-    if (frames.length > 600) frames.shift();
+    if (frames.length > 3000) frames.shift();
     if (!document.hidden && (moves || behind || held || pull.busy() || (more && !still)))
       frame ||= requestAnimationFrame(paint);
   }
