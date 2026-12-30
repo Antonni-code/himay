@@ -39,7 +39,7 @@ export function drawBall(g: CanvasRenderingContext2D, scene: Scene, tones: Tones
     .map((value) => value.toFixed(4))
     .join();
   const wanted: Wanted = { key, finest: r * g.getTransform().a, look };
-  const picture = crew?.picture(wanted) ?? alone(scene.ball, wanted, patience);
+  const picture = crew?.picture(wanted, (patience ?? 0) * 6) ?? alone(scene.ball, wanted, patience);
   const half = r * (1 + 1 / picture.r);
   const side = picture.r * 2 + 2;
   g.drawImage(picture.canvas, 0, 0, side, side, x - half, y - half, half * 2, half * 2);

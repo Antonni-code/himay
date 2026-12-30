@@ -2,6 +2,7 @@ import { createArranger } from './arrange.ts';
 import { tonesOf } from './depth.ts';
 import { draw, type Look } from './draw.ts';
 import type { Tones } from './dress.ts';
+import { createArrival } from './flat/arrival.ts';
 import { createCrew } from './flat/crew.ts';
 import { createHands } from './hands.ts';
 import { createLabels } from './labels.ts';
@@ -34,6 +35,7 @@ export function createView(
     () => box,
   );
   const crew = createCrew(help);
+  const arrival = createArrival();
   const space = deep
     ? createSpace(deep, {
         fixed,
@@ -115,6 +117,9 @@ export function createView(
       flow();
       if (!isWhole(phase) && scene.placed()) names(scene, look, colours, labels, see);
     } else if (tones) flows = draw(g, scene, look, colours, labels, crew);
+    const seen = tones ? arrival.now(at, crew.ready(), deeply !== null) : 1;
+    if (seen < 1 || canvas.style.opacity) canvas.style.opacity = seen < 1 ? String(seen) : '';
+    flows ||= seen < 1;
     if (!isWhole(phase)) rings(g, scene, { ...state, time: look.time, hover }, colours, labels, tag, see);
     frames.push(performance.now() - began);
     if (frames.length > 600) frames.shift();

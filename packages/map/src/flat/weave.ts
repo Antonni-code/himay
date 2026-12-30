@@ -13,7 +13,8 @@ const WAVES = Float32Array.from({ length: 1024 }, (_, at) => Math.sin((at / 1024
 const wave = (angle: number) => WAVES[((angle * 162.97466) | 0) & 1023] as number;
 /** To a hundred-thousandth, and three times as fast as the exact ones. */
 function atan2(y: number, x: number): number {
-  const [far, near] = [Math.abs(x), Math.abs(y)];
+  const far = Math.abs(x);
+  const near = Math.abs(y);
   const steep = near > far;
   const t = steep ? far / near : near / (far || 1);
   const q = t * t;

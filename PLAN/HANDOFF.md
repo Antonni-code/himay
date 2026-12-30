@@ -3,7 +3,7 @@
 - Active task: none. The first release is v0.1.0 (2026-12-25), see Releases on GitHub. Ideas for a next round: the end of `PLAN/archive/15-flow.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
 - Branch: `main`. Every merge to `main` goes online. Its commit ids changed on 2026-12-25, so never merge an older branch into it
 - Last completed: phase 28, a second look at phase 27 from close up (`PLAN/archive/28-close-up.md`)
-- Verification (2026-12-28): `pnpm check` passes, 295 tests. `pnpm e2e`: all 33 pass, run in groups. "Three hundred requests stay smooth", drawn without a graphics card, passed four of four times: scan p95 6.0 to 6.8 ms, replay p99 3.7 to 5.6 ms, the limit is 8. No attack tests: worker, egress and masking did not change
+- Verification (2026-12-28): `pnpm check` passes, 299 tests. `pnpm e2e`: all 33 pass, run in groups. "Three hundred requests stay smooth", drawn without a graphics card, is not steady: about one run in five has a slow picture in the replay (p99 9 to 13 ms), the others take 4 to 8, the limit is 8. The code before phase 30 does the same. No attack tests: worker, egress and masking did not change
 - Broken / mocked / uncommitted: the README film (`docs/himay.gif`) still shows the look before phase 22. Two unit tests can fail on a busy computer and pass alone: the 5 second one in `apps/worker/test/recorder.test.ts`, and "exits with 2" in `apps/cli/test/run.test.ts`, which expects the first of two missing files to be named first
 - Next step: find out why the owner's browser shows the flat drawing (`brave://gpu`), and hear what they say about it now. Once they like it, a new README film
 - Read first: `PLAN/CONTEXT.md`, `PLAN/CLOUDFLARE.md`, then the critique below
