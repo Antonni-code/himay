@@ -56,9 +56,16 @@ function bandsOf({ winding, axes, r }: Ball, { own, dyes, red, leaking }: Paints
 
 /**
  * Draws a ball point by point: which thread is on top there, where on its round side, and how much light that gets. That
- * is far quicker than to draw every thread as a line, and looks rounder.
+ * is far quicker than to draw every thread as a line, and looks rounder. Only the rows from `top` to `foot`, if asked.
  */
-export function drawBall(picture: ImageData, ball: Ball, scale: number, paints: Paints): void {
+export function drawBall(
+  picture: ImageData,
+  ball: Ball,
+  scale: number,
+  paints: Paints,
+  top = 0,
+  foot = picture.height,
+): void {
   const { width: side, data } = picture;
   const out = new Uint32Array(data.buffer);
   const { all, count, threads, skip } = bandsOf(ball, paints);
@@ -68,7 +75,7 @@ export function drawBall(picture: ImageData, ball: Ball, scale: number, paints: 
   const [redR, redG, redB] = paints.red;
   const [ownR, ownG, ownB] = paints.own;
   const get = (at: number) => all[at] as number;
-  for (let py = 0; py < side; py++) {
+  for (let py = top; py < Math.min(side, foot); py++) {
     const y = (side / 2 - py - 0.5) / R;
     for (let px = 0; px < side; px++) {
       const x = (px + 0.5 - side / 2) / R;

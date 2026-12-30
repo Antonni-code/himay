@@ -1,23 +1,33 @@
 import type { Ball } from '../ball.ts';
-import { clamp, dot, type V3 } from '../vec.ts';
+import { type Axes, dot } from '../vec.ts';
 import { drawBall, type Paints } from './ball.ts';
 
 type Sprite = {
   canvas: HTMLCanvasElement;
+  picture: ImageData;
   key: string;
-  front: V3;
-  side: V3;
+  axes: Axes;
   r: number;
   /** How many pictures it has been waiting. */
   age: number;
   /** Below 1 it was drawn coarser than the screen, because it was moving. */
   fine: number;
+  /** What one point of it costs, in milliseconds. */
+  cost: number;
 };
+/** A ball that lies still and gets sharp, some rows at a time. */
+type Job = { ball: Ball; key: string; axes: Axes; r: number; picture: ImageData; row: number };
 
 /** Milliseconds for balls in one picture. */
-const TIME = 6;
-/** A ball in motion may be this much coarser. */
-const COARSE = 0.42;
+const TIME = 3;
+/** How much coarser a ball in motion may be. In steps, because every other size needs a canvas of its own. */
+const STEPS = [1, 0.84, 0.7, 0.58, 0.48, 0.4];
+/** Before anything has been measured: what a slow computer needs that does this for the first time. */
+const FIRST = 2e-4;
+/** A little room for the smooth edge. */
+const EDGE = 1.04;
+
+const sideOf = ({ r }: Ball, scale: number) => Math.max(4, Math.ceil(r * scale * EDGE) * 2);
 
 /**
  * Keeps a picture of every ball and draws those anew that have turned or grown the most. While they move they are only as
@@ -25,22 +35,46 @@ const COARSE = 0.42;
  */
 export function createSprites(exact: boolean) {
   const sprites = new Map<string, Sprite>();
-  /** What one point has cost lately, in milliseconds. */
-  let cost = 6e-5;
+  let job: Job | null = null;
 
-  const draw = (ball: Ball, scale: number, fine: number, key: string, paints: Paints) => {
-    const side = Math.max(4, Math.ceil(ball.r * scale * fine * 1.04) * 2);
+  const put = (ball: Ball, picture: ImageData, key: string, fine: number, cost: number) => {
     const canvas = sprites.get(ball.owner)?.canvas ?? document.createElement('canvas');
-    if (canvas.width !== side) canvas.width = canvas.height = side;
-    const picture = new ImageData(side, side);
-    const began = performance.now();
-    drawBall(picture, ball, side / 2 / ball.r / 1.04, paints);
+    const { width } = picture;
+    if (canvas.width !== width) canvas.width = canvas.height = width;
     (canvas.getContext('2d') as CanvasRenderingContext2D).putImageData(picture, 0, 0);
+    sprites.set(ball.owner, { canvas, picture, key, axes: ball.axes, r: ball.r, age: 0, fine, cost });
+  };
+  /** Draws a ball at once. Says how long that took. */
+  const draw = (ball: Ball, scale: number, fine: number, key: string, paints: Paints) => {
+    const old = sprites.get(ball.owner);
+    const side = sideOf(ball, scale * fine);
+    const picture = old?.picture.width === side ? old.picture : new ImageData(side, side);
+    const began = performance.now();
+    drawBall(picture, ball, side / 2 / ball.r / EDGE, paints);
     const took = performance.now() - began;
-    if (side > 40) cost += (took / (side * side) - cost) * 0.2;
-    const { axes, r } = ball;
-    sprites.set(ball.owner, { canvas, key, front: axes[2], side: axes[0], r, age: 0, fine });
+    const cost = old?.cost ?? FIRST;
+    put(ball, picture, key, fine, cost + (took / (side * side) - cost) * 0.3);
     return took;
+  };
+  /** Goes on with a ball that lies still, for as long as there is time. */
+  const sharpen = (ball: Ball, scale: number, key: string, paints: Paints) => {
+    const { axes, r } = ball;
+    const side = sideOf(ball, scale);
+    if (
+      job?.ball !== ball ||
+      job.key !== key ||
+      job.axes !== axes ||
+      job.r !== r ||
+      job.picture.width !== side
+    )
+      job = { ball, key, axes, r, picture: new ImageData(side, side), row: 0 };
+    const cost = sprites.get(ball.owner)?.cost ?? FIRST;
+    const next = job.row + Math.max(6, Math.floor(TIME / (cost * side)));
+    drawBall(job.picture, ball, side / 2 / r / EDGE, paints, job.row, next);
+    job.row = next;
+    if (next < side) return;
+    put(ball, job.picture, key, 1, cost);
+    job = null;
   };
 
   return {
@@ -58,9 +92,9 @@ export function createSprites(exact: boolean) {
         let off = 1e6;
         if (old?.key === key)
           off =
-            (2 - dot(old.front, ball.axes[2]) - dot(old.side, ball.axes[0])) * 40 +
+            (2 - dot(old.axes[2], ball.axes[2]) - dot(old.axes[0], ball.axes[0])) * 40 +
             Math.abs(old.r - ball.r) * 8 +
-            Math.abs(old.canvas.width / old.fine / (ball.r * scale * 2.08) - 1) * 2;
+            Math.abs(old.canvas.width / sideOf(ball, scale * old.fine) - 1) * 2;
         return { ball, scale, key, off: off > 0.02 ? off * (1 + (old?.age ?? 0)) : 0, old };
       });
       const late = all.filter(({ off }) => off).sort((a, b) => b.off - a.off);
@@ -72,16 +106,16 @@ export function createSprites(exact: boolean) {
           behind = true;
           continue;
         }
-        const points = (ball.r * scale * 2.08) ** 2;
-        const fine = exact ? 1 : clamp(Math.sqrt(Math.max(left, 1) / (points * cost)), COARSE, 1);
+        const points = sideOf(ball, scale) ** 2 * (old?.cost ?? FIRST);
+        const could = exact ? 1 : Math.sqrt(Math.max(left, 0.5) / points);
+        const fine = STEPS.find((step) => step <= could) ?? 0.4;
         left -= draw(ball, scale, fine, key, paints(ball));
         if (fine < 1) behind = true;
       }
       if (late.length) return behind;
-      const coarse = all.filter(({ old }) => (old?.fine ?? 1) < 1);
-      const [next] = coarse;
-      if (next) draw(next.ball, next.scale, 1, next.key, paints(next.ball));
-      return coarse.length > 1;
+      const [next] = all.filter(({ old }) => (old?.fine ?? 1) < 1);
+      if (next) sharpen(next.ball, next.scale, next.key, paints(next.ball));
+      return next !== undefined;
     },
     get: (ball: Ball) => sprites.get(ball.owner)?.canvas,
     clear: () => sprites.clear(),

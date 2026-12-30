@@ -93,6 +93,7 @@ test('a ball that is pressed opens its company, and Escape or the table beside i
   await page.keyboard.press('Escape');
   await expect(company).toBeHidden();
   // The names in the result do the same as the balls, for a keyboard.
+  await page.getByText('Who the page talks to').click();
   await page.locator('.owners button').filter({ hasText: 'metrics.example' }).press('Enter');
   await expect(company.getByRole('heading', { level: 2 })).toHaveText('metrics.example');
   await atRest(page);
