@@ -4,7 +4,6 @@ import { drawBall, type Paints } from './ball.ts';
 
 type Sprite = {
   canvas: HTMLCanvasElement;
-  picture: ImageData;
   key: string;
   axes: Axes;
   r: number;
@@ -38,11 +37,18 @@ const roomy = (side: number) => Math.ceil(side / 24) * 24;
 export function createSprites(exact: boolean) {
   const sprites = new Map<string, Sprite>();
   let job: Job | null = null;
+  /** What balls are worked out on, one for each size and shared by all: to throw them away again takes longer than to draw. */
+  const papers = new Map<number, ImageData>();
+  const paperOf = (side: number) => {
+    if (papers.size > 40) papers.clear();
+    const paper = papers.get(side) ?? new ImageData(side, side);
+    papers.set(side, paper);
+    return paper;
+  };
 
-  type Look = Pick<Sprite, 'picture' | 'key' | 'scale' | 'fine' | 'cost'>;
-  const put = (ball: Ball, look: Look) => {
+  type Look = Pick<Sprite, 'key' | 'scale' | 'fine' | 'cost'>;
+  const put = (ball: Ball, picture: ImageData, look: Look) => {
     const canvas = sprites.get(ball.owner)?.canvas ?? document.createElement('canvas');
-    const { picture } = look;
     const { width } = picture;
     if (canvas.width !== width) canvas.width = canvas.height = width;
     (canvas.getContext('2d') as CanvasRenderingContext2D).putImageData(picture, 0, 0);
@@ -53,13 +59,13 @@ export function createSprites(exact: boolean) {
     const old = sprites.get(ball.owner);
     const fits = sideOf(ball, scale * fine);
     const side = exact ? fits : roomy(fits);
-    const picture = old?.picture.width === side ? old.picture : new ImageData(side, side);
+    const picture = paperOf(side);
     const began = performance.now();
     drawBall(picture, ball, side / 2 / ball.r / EDGE, paints);
     const took = performance.now() - began;
     const was = old?.cost ?? FIRST;
     const cost = was + (took / (side * side) - was) * 0.3;
-    put(ball, { picture, key, scale, cost, fine: side === fits ? fine : Math.min(fine, 0.99) });
+    put(ball, picture, { key, scale, cost, fine: side === fits ? fine : Math.min(fine, 0.99) });
     return took;
   };
   /** Goes on with a ball that lies still, for as long as there is time. */
@@ -79,7 +85,7 @@ export function createSprites(exact: boolean) {
     drawBall(job.picture, ball, side / 2 / r / EDGE, paints, job.row, next);
     job.row = next;
     if (next < side) return;
-    put(ball, { picture: job.picture, key, scale, cost, fine: 1 });
+    put(ball, job.picture, { key, scale, cost, fine: 1 });
     job = null;
   };
 

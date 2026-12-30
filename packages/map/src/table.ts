@@ -27,8 +27,8 @@ export type Sight = {
 
 /** Seconds that the ball turns by itself after somebody has arrived. */
 const IDLE = 7;
-/** Movement for each picture that nobody can see. */
-const [ROLLS, DRIFTS] = [0.0015, 0.004];
+/** Movement for each picture that nobody can see, or hardly. */
+const [ROLLS, CRAWLS, DRIFTS] = [0.0015, 0.004, 0.004];
 
 /** All balls and the yarn between them: who is out, how large, and where everything lies. */
 export function createTable() {
@@ -38,12 +38,15 @@ export function createTable() {
   let goal = area;
   let open: { ball: Ball; x: number; y: number } | null = null;
   let [begun, near, around, idle, awake] = [0, 0, 0, 0, 1];
+  /** Seconds since a ball has moved so that one could see it. */
+  let quiet = 0;
   let roll: V3 = [0, 0, 0];
   let [wished, turned] = ['', '-'];
   const site = () => balls[0] as Ball;
   const parent = (ball: Ball) => balls.find(({ owner, cord }) => cord && owner === ball.from) ?? site();
   const stir = () => {
     awake = 0.5;
+    quiet = 0;
   };
 
   const front = (): Front | null => open && { ...open, seen: closeUp(open.ball, open, area) };
@@ -148,7 +151,10 @@ export function createTable() {
           const { w, h } = area;
           const pulls = pullsOf({ balls, area, sight, whole, front: front(), around });
           const far = push(balls, pulls, { hand: whole ? null : hand, held, w, h }, dt);
-          if (far > ROLLS) awake = Math.max(awake, 0.25);
+          quiet = far > CRAWLS ? 0 : quiet + dt;
+          if (far > ROLLS && quiet < 2.2) awake = Math.max(awake, 0.25);
+          // What is caught between two others would tremble for ever.
+          const give = 1 - soft(0.4, 2.2, quiet);
           const loose = balls.filter(({ cord }) => cord);
           const rounds = loose.length > 24 ? 4 : 9;
           const now = front();
@@ -157,7 +163,8 @@ export function createTable() {
             const root = parent(ball);
             tie(ball, root, dt);
             const ends = { from: ball.root, to: ball, balls: loose, skip: [ball, root], stones };
-            if (drift(ball, ends, whole ? null : hand, dt, rounds) > DRIFTS) awake = Math.max(awake, 0.25);
+            const moved = drift(ball, ends, whole ? null : hand, dt, rounds, give);
+            if (moved > DRIFTS) awake = Math.max(awake, 0.25);
             // Back in the ball it came from.
             if (!ball.files && Math.hypot(ball.x - site().x, ball.y - site().y) < site().r * 0.55)
               ball.cord = null;

@@ -45,6 +45,18 @@ describe('the table', () => {
     }
   });
 
+  it('comes to rest whichever company is opened, also where yarn is caught between two balls', () => {
+    const small: Box = { w: 920, h: 560, l: 416, r: 16, t: 86, b: 108 };
+    for (const box of [small, wide, phone]) {
+      const table = placed(toMarks(items(60)), box);
+      for (const { owner } of table.balls()) {
+        let steps = 0;
+        while (table.step(FRAME, sight({ open: owner }), box, null, null) && steps < 1000) steps++;
+        expect(steps, `${owner} at ${box.w}`).toBeLessThan(450);
+      }
+    }
+  });
+
   it('gives a company its ball when its first file comes, while the ball of the site gets smaller', () => {
     const table = createTable();
     const marks = toMarks(items(40));

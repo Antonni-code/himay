@@ -5,7 +5,7 @@ Start every task with `PLAN/PROTOCOL.md`.
 
 ## Stack
 
-Next.js 16 · TypeScript strict · Playwright worker (Chromium) · PostgreSQL with pg-boss as the queue · d3-force for layout · WebGL2 for drawing, our own shaders, with a flat Canvas 2D map where that is missing · Zod for schemas · Vitest · Biome · pnpm workspaces on Node 24.
+Next.js 16 · TypeScript strict · Playwright worker (Chromium) · PostgreSQL with pg-boss as the queue · WebGL2 for drawing, our own shaders and our own physics, with a flat Canvas 2D table where that is missing · Zod for schemas · Vitest · Biome · pnpm workspaces on Node 24.
 One `docker compose up` starts everything. No paid service is required, and no AI key.
 
 - Check current official docs before using a library, a browser flag or a Docker option.
@@ -14,7 +14,7 @@ One `docker compose up` starts everything. No paid service is required, and no A
 
 - `packages/schema`: the recording, finding and report shapes. JSON Schema is generated from here.
 - `packages/rules`: pure functions, recording in, findings out. No network, clock or randomness.
-- `packages/map`: layout, springs and drawing. No React. `src/gl` holds the shaders for yarn, drops and glass.
+- `packages/map`: the table, its balls of yarn, how they move, and drawing. No React. `src/gl` holds the shaders for yarn and table, `src/flat` the same picture for computers without a graphics card.
 - `apps/web`: screens, API and live stream. Never opens a scanned URL itself.
 - `apps/worker`: drives the browser, records, masks, runs rules.
 - `apps/egress`: the only way out to the internet.

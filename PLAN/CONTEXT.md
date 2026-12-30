@@ -13,11 +13,11 @@ Himay turns one page load into a map: what loads, what it calls, what it leaks, 
 
 ## Decisions
 
-- Visual direction: Strand, under liquid glass (owner, 2026-12-24: "smooth liquid design blurry"). This replaced the first brief's rule against glass.
+- Visual direction: Balls (owner, 2026-12-30, picked from three prototypes). A cobalt table, giant letters, and a ball of yarn for each company. It replaced Strand under liquid glass (2026-12-24).
 - Our own egress proxy, because it must pin the checked address, count bytes per scan and report the DNS alias of each host.
 - The proxy tunnels TLS and never opens it, so sites keep HTTP/2 and the timings stay fair.
-- WebGL2 with our own shaders since phase 6, no 3D library: yarn, drops and glass are about 500 lines. Canvas 2D stays for labels and as the flat fallback.
-- Glass is drawn in the same picture as the thread, not with `backdrop-filter`: only then can panes melt together and bend what is behind them, and look the same in every browser.
+- WebGL2 with our own shaders since phase 6, no 3D library. Canvas 2D stays as the flat fallback, and draws the same balls.
+- Cards are plain elements of the page since phase 33. Nothing in the picture has to know where they are, only how much room is left.
 - Service owners come from `third-party-web` (MIT) plus our own list. DuckDuckGo's Tracker Radar is non-commercial, so we cannot ship it.
 - Node and pnpm, not Bun: the scanner is built on Playwright, which targets Node.
 
@@ -26,7 +26,7 @@ Himay turns one page load into a map: what loads, what it calls, what it leaks, 
 - The API sits in front of Next.js in `apps/web/server.ts`, because it needs the caller's real address and long-lived streams.
 - A scan is private by a key: a cookie in browsers, a bearer token elsewhere. Without it the answer is 404.
 - Chromium says which script made a picture only while its debugger is on, and tracking pixels are pictures. So the recorder turns it on and tells it never to pause.
-- The map lays itself out in a second thread. While scanning it starts from where things are; the final report is laid out from a fixed start, so it always looks the same.
+- The map has one ball per company, not one mark per request, so it needs no layout library and no second thread. d3-force went with phase 33.
 - Red on the map comes from findings. A possible leak is one red strand in its yarn, and drawn only while someone looks at leaks, or a busy page would be red all over.
 - The demo page `/repair/<anything>` is broken on the first visit and mended after it, so before and after can be tested for real.
 - Shared pictures hide the site's name until asked, and never say where a leak is. A picture of a leak must not be a map to it.

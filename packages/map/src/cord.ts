@@ -25,7 +25,7 @@ type Ends = { from: Spot; to: Spot; balls: Ball[]; skip: Ball[]; stones?: (Spot 
 
 /**
  * The yarn between two balls lies on the table: it gives way to the others, comes along when one of its own is moved, and
- * is taken up slowly when there is too much of it. Says how far it moved.
+ * is taken up slowly when there is too much of it. `give` goes to 0 when it should come to rest. Says how far it moved.
  */
 export function drift(
   ball: Ball,
@@ -33,6 +33,7 @@ export function drift(
   hand: Hand | null,
   dt: number,
   rounds: number,
+  give = 1,
 ) {
   const cord = ball.cord as Point[];
   const need = Math.hypot(to.x - from.x, to.y - from.y) * 1.22 + 2;
@@ -86,7 +87,10 @@ export function drift(
     }
   }
   let most = 0;
-  for (const p of cord) most = Math.max(most, Math.abs(p.x - p.px) + Math.abs(p.y - p.py));
+  for (const p of cord) {
+    if (give < 1 && p !== first && p !== last) [p.x, p.y] = [mix(p.px, p.x, give), mix(p.py, p.y, give)];
+    most = Math.max(most, Math.abs(p.x - p.px) + Math.abs(p.y - p.py));
+  }
   return most;
 }
 
