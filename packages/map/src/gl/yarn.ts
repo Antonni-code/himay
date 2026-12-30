@@ -66,11 +66,13 @@ export const YARN_FRAGMENT = `#define TAPS 14
 ${COMMON}
 uniform sampler2D uFib; uniform vec3 uRed; uniform float uPly; ${LIGHT}
 in vec3 vP,vN,vB,vT,vCol; in float vTh,vRun,vDark,vAlong; out vec4 o;
+// At the edge of a thread the sums can fail. One such point would shine white, and the blur would make a star of it.
+vec3 sane(vec3 c){ return all(lessThan(abs(c),vec3(4.)))?max(c,0.):vCol*.12; }
 void main(){
   vec3 V=normalize(uEye-vP);
 #ifdef HAIR
   vec3 n=normalize(vN); float sh=shade(vP,n,1.5), d=clamp(dot(n,uSun)*.5+.5,0.,1.);
-  o=vec4(vCol*(uSunC*d*sh*1.15+mix(uFloor,uSky,n.z*.5+.5)*1.1)*vDark,(1.-vAlong*vAlong)*.55);
+  o=vec4(sane(vCol*(uSunC*d*sh*1.15+mix(uFloor,uSky,n.z*.5+.5)*1.1)*vDark),clamp((1.-vAlong*vAlong)*.55,0.,1.));
 #else
   float a=vTh-vRun*TW, k=floor(a/(2.*PI/3.)+.5), al=a-k*2.*PI/3., r=lobe(al);
   vec2 rel=(vec2(cos(al),sin(al))*r-vec2(D,0.))/Q; float psi=atan(rel.y,rel.x), c0=vTh-al;
@@ -93,7 +95,7 @@ void main(){
   vec3 deep=pow(alb,vec3(1.25));
   vec3 c=mix(deep,alb,sh)*uSunC*d*sh+mix(deep,alb,ao)*amb*ao+alb*uSunC*sp*.16*sh*f.r;
   c+=sqrt(alb)*rim*(amb*.35+uSunC*sh*.12)*ao*min(1.,vDark*1.4);
-  o=vec4(c,coc(vP)*.5+.5);
+  o=vec4(sane(c),coc(vP)*.5+.5);
 #endif
 }`;
 
