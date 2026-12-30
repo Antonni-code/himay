@@ -1,10 +1,14 @@
 import type { Camera } from '../camera.ts';
+import { spin } from '../fibres.ts';
 import { K, type Strands } from '../strands.ts';
 import { BALL, BALL_INK } from './ball.ts';
 import { BEAD, BEAD_INK, BEADS } from './drops.ts';
 import { FULL, GLASS_INK, PANES, TABLE_INK } from './glass.ts';
-import { program, rows, sheet } from './program.ts';
+import { picture, program, rows, sheet } from './program.ts';
 import { PIECES, SHADOW_INK, STRAND, YARN, YARN_INK } from './yarn.ts';
+
+/** The texture unit that keeps the fibres. */
+const FIBRES = 2;
 
 export type Rgb = [number, number, number];
 type Point3 = readonly [number, number, number];
@@ -18,7 +22,6 @@ export type Frame = {
   rope: Point3;
   thick: number;
   /** How far the untouched colours show, and how far the ball steps back. */
-  whole: number;
   quiet: number;
   /** The finger on the ball, in radii from its middle, and how deep it goes. */
   touch: Point3;
@@ -30,7 +33,7 @@ export type Frame = {
   /** Middle and half size of every pane, then its corner, accent and presence. */
   panes: { shape: Float32Array; stuff: Float32Array; count: number };
   pointer: readonly [number, number];
-  tones: { paper: Rgb; pane: Rgb; accent: Rgb; yarn: Rgb; dark: boolean };
+  tones: { paper: Rgb; pane: Rgb; accent: Rgb; yarns: Rgb[]; dark: boolean };
   /** 1 for people who asked for less transparency. */
   solid: number;
 };
@@ -61,6 +64,7 @@ export function createPainter(canvas: HTMLCanvasElement, slow = false) {
   gl.bindTexture(gl.TEXTURE_2D, points);
   for (const name of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
     gl.texParameteri(gl.TEXTURE_2D, name, gl.NEAREST);
+  picture(gl, FIBRES, spin());
   let [w, h, ratio] = [1, 1, 1];
 
   const cover = () => {
@@ -100,6 +104,7 @@ export function createPainter(canvas: HTMLCanvasElement, slow = false) {
         one.set('rope', ...rope);
         one.set('girth', thick);
         one.whole('points', 0);
+        one.whole('fibres', FIBRES);
       };
       const count = strands.count();
       gl.bindTexture(gl.TEXTURE_2D, points);
@@ -132,9 +137,7 @@ export function createPainter(canvas: HTMLCanvasElement, slow = false) {
       wound.set('front', ...wool.front);
       wound.set('wide', wool.wide);
       wound.set('rolled', wool.rolled);
-      wound.set('yarn', ...tones.yarn);
-      wound.set('accent', ...tones.accent);
-      wound.set('whole', what.whole);
+      wound.list('yarns', new Float32Array(tones.yarns.flatMap((tone) => [...tone, 1])));
       wound.set('quiet', what.quiet);
       wound.set('touch', ...what.touch);
       cover();

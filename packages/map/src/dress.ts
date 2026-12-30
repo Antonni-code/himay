@@ -1,12 +1,22 @@
 import { plyOf, runners, stateOf } from './cord-look.ts';
 import { isRed, type Look } from './draw.ts';
+import { yarnOf } from './dye.ts';
 import type { Rgb } from './gl/painter.ts';
 import { createJelly } from './jelly.ts';
 import type { Scene } from './scene.ts';
 import { K } from './strands.ts';
 import { isWhole } from './types.ts';
 
-export type Tones = { paper: Rgb; pane: Rgb; accent: Rgb; leak: Rgb; yarn: Rgb; dark: boolean };
+export type Tones = {
+  paper: Rgb;
+  pane: Rgb;
+  accent: Rgb;
+  leak: Rgb;
+  /** The raw wool of the site itself, and all yarns there are, that one first. */
+  yarn: Rgb;
+  yarns: Rgb[];
+  dark: boolean;
+};
 
 /** Slot, length, the strands before and after, red, green, blue, width, fade, dash, pulse, lift: one row per strand. */
 const ROW = 12;
@@ -28,7 +38,7 @@ export function createDress() {
   let faded = new Float32Array(0);
   let count = 0;
   let known = 0;
-  let ball = { whole: 1, quiet: 0 };
+  let ball = { quiet: 0 };
   const jelly = createJelly();
   let ease = 1;
 
@@ -82,11 +92,10 @@ export function createDress() {
       const marks = scene.marks();
       const quiet = look.hot || look.lens ? QUIET : 0;
       const toward = (from: number, to: number) => (count ? from + (to - from) * ease : to);
-      ball = { whole: toward(ball.whole, whole ? 1 : 0), quiet: toward(ball.quiet, quiet) };
+      ball = { quiet: toward(ball.quiet, quiet) };
       const parts = scene.rope.slots;
-      const plain = whole ? tones.accent : tones.yarn;
       for (const [part, slot] of parts.entries())
-        put(slot, plain, Math.max(3, thick), quiet, thick * OVER.rope, { parts, part });
+        put(slot, tones.yarn, Math.max(3, thick), quiet, thick * OVER.rope, { parts, part });
       if (!whole)
         for (const cord of scene.cords.all()) {
           const { red, sure, hot } = stateOf(cord, marks, look);
@@ -94,7 +103,7 @@ export function createDress() {
           const back = look.hot && !hot;
           const fade = back ? (red ? 0.4 : 0.6) : 0;
           const width = plyOf(scene, cord) * (hot || red ? 1.16 : 1);
-          const tone = red ? tones.leak : hot ? tones.accent : tones.yarn;
+          const tone = red ? tones.leak : hot ? tones.accent : (tones.yarns[yarnOf(cord.bundle.dye)] as Rgb);
           const lift = thick * (OVER.cord + (hot || red ? 0.5 : 0));
           for (const [part, slot] of parts.entries())
             put(slot, tone, width, fade, lift, { dash: red && !sure ? 1 : 0, parts, part });

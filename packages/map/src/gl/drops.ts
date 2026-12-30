@@ -19,7 +19,7 @@ void main() {
   vec4 here = see(body.xyz);
   wide = body.w * here.w;
   if (wide < .6) { gl_Position = vec4(2., 2., 2., 1.); return; }
-  flash = lit(length(here.xy - mid));
+  flash = glow(length(here.xy - mid));
   colour = tone;
   kind = form.x;
   // Drawn out along the yarn it is thinner across it: water does not get more.

@@ -1,0 +1,21 @@
+:root {
+  /* What yarn is dyed in, one for each outside service. Never red, which is for leaks, nor blue, which is for actions. */
+  --dye1: light-dark(#c98a12, #e6ac3f);
+  --dye2: light-dark(#17807a, #45b5a6);
+  --dye3: light-dark(#8a4a9c, #b98ad0);
+  --dye4: light-dark(#5f8a2c, #93b85c);
+  --dye5: light-dark(#8a5a34, #b98256);
+  --dye6: light-dark(#2f86a0, #6cc0d6);
+  --dye7: light-dark(#b3a31a, #d6d06a);
+}
+/* Two plies of yarn, twisted. */
+.yarn {
+  display: inline-block;
+  flex: none;
+  width: 26px;
+  height: 9px;
+  border-radius: 5px;
+  background-image:
+    linear-gradient(rgb(255 255 255 / 22%), transparent 45%, rgb(0 0 0 / 30%)),
+    repeating-linear-gradient(118deg, rgb(0 0 0 / 38%) 0 1.2px, transparent 2.6px 6px);
+}

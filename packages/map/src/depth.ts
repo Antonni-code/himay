@@ -1,6 +1,7 @@
 import { type Camera, createCamera } from './camera.ts';
 import type { Look } from './draw.ts';
 import { createDress, type Tones } from './dress.ts';
+import { yarns } from './dye.ts';
 import { createPainter, type Rgb } from './gl/painter.ts';
 import { createPace } from './pace.ts';
 import { createPanes, type Pane } from './panes.ts';
@@ -20,13 +21,21 @@ export function tonesOf(colours: Colours): Tones {
   known.set(colours, tones);
   return tones;
 }
-function toned({ bg, acc, leak, yarn, sheet }: Colours): Tones {
+function toned({ bg, acc, leak, yarn, sheet, dyes }: Colours): Tones {
   const paper = rgb(bg);
   const dark = paper[0] + paper[1] + paper[2] < 1.5;
   // As a line on paper thread has to be dark. As a thing in the light it shows its own colour: raw hemp.
   const [r, g, b] = rgb(yarn);
   const wool: Rgb = dark ? [r, g, b] : [r * 1.5, g * 1.4, b * 1.25];
-  return { paper, pane: rgb(sheet), accent: rgb(acc), leak: rgb(leak), yarn: wool, dark };
+  return {
+    paper,
+    pane: rgb(sheet),
+    accent: rgb(acc),
+    leak: rgb(leak),
+    yarn: wool,
+    yarns: yarns(wool, dyes.map(rgb)),
+    dark,
+  };
 }
 
 /** Milliseconds for one picture that nobody would call moving. */

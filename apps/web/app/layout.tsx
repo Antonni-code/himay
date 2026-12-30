@@ -7,6 +7,7 @@ import './style.css';
 import './first.css';
 import './glass.css';
 import './map.css';
+import './yarn.css';
 import './time.css';
 import './findings.css';
 import './sheet.css';

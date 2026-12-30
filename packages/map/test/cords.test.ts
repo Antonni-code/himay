@@ -78,7 +78,7 @@ describe('the end of a cord', () => {
 });
 
 describe('cords', () => {
-  it('begin on the outermost turn of the yarn, one for each service', () => {
+  it('come out from under the ball, one for each service, each in its own colour', () => {
     const marks = page([1, 4, 30, 88]);
     const scene = open(marks);
     until(scene, 9000, 8);
@@ -88,13 +88,12 @@ describe('cords', () => {
       expect(used).toBeGreaterThan(0);
       expect(front).toBeLessThan(1);
       const [x, y] = line.at(total);
-      let least = 1e9;
-      for (let m = 0; m < scene.rope.fed(); m += 4) {
-        const [rx, ry] = scene.rope.at(m);
-        least = Math.min(least, Math.hypot(rx - x, ry - y));
-      }
-      expect(least).toBeLessThan(5);
+      const { x: cx, y: cy, r } = scene.core();
+      expect(Math.hypot(x - cx, y - cy)).toBeLessThan(r);
+      const [sx, sy] = line.at(line.source());
+      expect(Math.hypot(sx - cx, sy - cy) / r).toBeCloseTo(1, 0);
     }
+    expect(new Set(cords.map(({ bundle }) => bundle.dye)).size).toBe(4);
   });
 
   it('carry their files in the order they were asked for, apart, on the table and off the yarn', () => {

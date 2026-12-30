@@ -14,7 +14,18 @@ function page() {
   };
   const labels = createLabels(
     g as unknown as CanvasRenderingContext2D,
-    () => ({ bg: '', ink: '', mute: '', acc: '', leak: '', yarn: '', sheet: '', sans: '', mono: '' }),
+    () => ({
+      bg: '',
+      ink: '',
+      mute: '',
+      acc: '',
+      leak: '',
+      yarn: '',
+      sheet: '',
+      sans: '',
+      mono: '',
+      dyes: [],
+    }),
     () => ({ w: 1000, h: 800, l: 0, r: 0, t: 0, b: 0 }),
   );
   const box: [number, number, number, number] = [480, 380, 520, 420];

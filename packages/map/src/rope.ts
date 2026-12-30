@@ -11,7 +11,7 @@ const PARTS = 15;
 const POINTS = PARTS * (K - 1) + 1;
 /** By what angle the yarn is in the air between the ball and the table, and how much of it is still seen on the ball. */
 export const LIFT = 1.3;
-const HELD = 0.5;
+const HELD = 0.6;
 /** Places it is worked out at: on the table, in the air and on the ball. */
 const [TABLE, AIR, WOOL] = [330, 40, 10];
 const ALL = TABLE + AIR + WOOL + 1;
@@ -131,10 +131,10 @@ export function createRope(strands: Strands, ball: Ball, ripple: Ripple) {
         const p = bent(last, slope, long(foot, size), long(on, size * LIFT), n / AIR);
         put(long(p, Math.max(far(p), size * 1.005)));
       }
-      // The last bit goes on round the ball and dives, so that it is seen to come out of the wool and not to end on it.
+      // The last bit goes on round the ball in the place of its outermost winding, and sinks into it bit by bit.
       for (let n = 0; n <= WOOL; n++) {
         const more = (HELD * n) / WOOL;
-        const dives = Math.max(size * 0.3, size - thick * 3.4 * soft(0, HELD, more));
+        const dives = size * 1.005 - thick * (0.55 * soft(0, 0.25, more) + 0.9 * soft(0.2, HELD, more));
         put(long(plus(foot, on, Math.tan(more)), dives));
       }
       ripple.bend(fine, length);

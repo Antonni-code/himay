@@ -2,7 +2,7 @@ import { type Ball, LAYERS } from './ball.ts';
 import type { Camera } from './camera.ts';
 import type { Point } from './vector.ts';
 
-/** Three times four numbers: the pole and how far off it lies, the beginning and its threads, its number and its height. */
+/** Three times four numbers: the pole and how far off it lies, the beginning and its threads, its number, its height and its yarn. */
 const ROW = 12;
 
 /** What the graphics card has to know about the ball, seen from where the camera is. */
@@ -19,12 +19,12 @@ export function createSkin() {
       const { part, begin } = ball.front();
       const layers = ball.layers();
       const gone = Math.abs(part);
-      layers.forEach(({ index, u, pole, lean, threads }, n) => {
+      layers.forEach(({ index, u, pole, lean, threads, yarn }, n) => {
         // What comes to light rises a little, until it is the outermost band itself.
         const deep = n ? 1 - Math.exp((gone - n) * 0.4) : 0;
         const hash = ((index % 97) + 97) % 97;
         bands.set(
-          [...see(pole), lean, ...see(u), threads, hash, 1 - deep * ball.wide() * 0.5, 0, 0],
+          [...see(pole), lean, ...see(u), threads, hash, 1 - deep * ball.wide() * 0.5, yarn, 0],
           n * ROW,
         );
       });

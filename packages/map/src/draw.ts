@@ -1,9 +1,11 @@
 import { plyOf, runners, stateOf } from './cord-look.ts';
 import { tonesOf } from './depth.ts';
+import { yarnOf } from './dye.ts';
 import { drawBall } from './flat/ball.ts';
 import type { Crew } from './flat/crew.ts';
 import { drawDrop, ration } from './flat/drops.ts';
 import { drawYarn } from './flat/yarn.ts';
+import type { Rgb } from './gl/painter.ts';
 import type { Labels } from './labels.ts';
 import { names } from './names.ts';
 import type { Scene } from './scene.ts';
@@ -18,8 +20,6 @@ export type Look = {
   lens: Lens;
   /** Marks to bring forward. Null means nothing is singled out. */
   hot: Set<string> | null;
-  /** How present the strands of the untouched ball are, from 0 to 1. */
-  rest: number;
   /** Seconds, for the dots that travel along red threads. Null when nothing may travel. */
   clock: number | null;
 };
@@ -53,17 +53,19 @@ export function draw(
   const thick = Math.max(2, scene.thick());
   const { dark } = tones;
   const yarn = { width: thick, alpha: 1 - quiet, flow: scene.flow(), dark };
-  /** How thick each cord is. Every drop on it asks for that. */
-  const plies = new Map<unknown, number>();
+  /** How thick each cord is, and its colour. Every drop on it asks for that. */
+  const plies = new Map<unknown, { width: number; tone: Rgb }>();
+  const plain = { width: thick, tone: tones.yarn };
   // Cords come out from under the yarn, so that nobody sees where they begin.
   if (!whole && scene.placed())
     for (const cord of scene.cords.all()) {
       if (!cord.used) continue;
       const { red, sure, hot } = stateOf(cord, marks, look);
       const ply = plyOf(scene, cord);
-      plies.set(cord, ply);
+      const tone = tones.yarns[yarnOf(cord.bundle.dye)] as Rgb;
+      plies.set(cord, { width: ply, tone });
       drawYarn(g, strands, cord.slots.slice(0, cord.used), {
-        tone: red ? tones.leak : hot ? tones.accent : tones.yarn,
+        tone: red ? tones.leak : hot ? tones.accent : tone,
         width: ply * (hot || red ? 1.16 : 1),
         alpha: !look.hot || hot ? 1 : red ? 0.4 : 0.3,
         dash: red && !sure,
@@ -71,9 +73,8 @@ export function draw(
       });
     }
   drawYarn(g, strands, rope.slots, { ...yarn, tone: tones.yarn });
-  if (whole) drawYarn(g, strands, rope.slots, { ...yarn, tone: tones.accent, alpha: look.rest });
   // The ball lies on the end of its own yarn.
-  const coarse = drawBall(g, scene, tones, { rest: whole ? look.rest : 0, quiet, patience, crew });
+  const coarse = drawBall(g, scene, tones, { quiet, patience, crew });
   const placed = scene.placed();
   if (whole || !placed) return coarse;
 
@@ -111,8 +112,7 @@ export function draw(
         tone: leaks ? tones.leak : hot ? tones.accent : null,
         kind: !arrived ? 'loading' : mark.members.length > 1 ? 'group' : 'full',
         yarn: {
-          tone: tones.yarn,
-          width: plies.get(cord) ?? thick,
+          ...(plies.get(cord) ?? plain),
           way: strands.heading(slot),
           ends: scene.where(slot) - (cord?.front ?? 0) < 3,
         },

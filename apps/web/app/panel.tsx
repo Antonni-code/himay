@@ -1,4 +1,5 @@
 import { count, type Item, size, time } from '@himay/map';
+import { DYES } from '@himay/map/dye';
 import { memo } from 'react';
 import type { Choice, Owner } from './choice.ts';
 import { More } from './more.tsx';
@@ -35,7 +36,7 @@ export function sentence({ phase, problem, items, report }: Scan, owners: Owner[
     return FAILURES[report?.failure ?? 'internal'] ?? FAILURES.internal ?? '';
   const outside = owners.filter(({ self }) => !self).length;
   const cut = report.limits.map((limit) => LIMITS[limit]).join(' and ');
-  return `${cut ? `Stopped early: ${cut}. Up to then: ` : ''}It loaded ${count(items.length, 'thing')}, ${size(bytesOf(items))} in all, and talked to ${count(outside, 'outside service')}. Measured once, in our lab.`;
+  return `${cut ? `Stopped early: ${cut}. Up to then: ` : ''}It loaded ${count(items.length, 'thing')}, ${size(bytesOf(items))} in all, and talked to ${count(outside, 'outside service')}${outside > 1 && outside <= DYES * 2 ? ', one colour of yarn each' : ''}. Measured once, in our lab.`;
 }
 
 export const Panel = memo(function Panel(props: Props) {

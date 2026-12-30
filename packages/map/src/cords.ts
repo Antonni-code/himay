@@ -1,23 +1,23 @@
-import { BEGIN, TURN } from './coil.ts';
 import { along, emptyRoute, type Route, route } from './curl.ts';
 import type { Line } from './dew.ts';
 import { find, read } from './measure.ts';
-import type { Rope } from './rope.ts';
 import { K, type Path, type Strands } from './strands.ts';
 import { type Swing, swing, swinging } from './swing.ts';
 import { type Bundle, chance } from './types.ts';
 import { soft } from './vector.ts';
 
-/** Pixels that a drop runs along the long yarn before its own cord takes it over. */
-const RUN = 130;
-/** By what angle a cord leaves the yarn before it gets to its owner. */
-const EARLY = 0.5;
+/** How far under the ball a cord begins, by what angle before it gets to its owner, and how much it still goes round there. */
+const UNDER = 0.8;
+const EARLY = 1.5;
+const ROUND = 1.35;
+/** How much of it that is, in radii of the ball. There its drops come to light. */
+const HIDDEN = 0.34;
 /** Points of a route for every strand. */
 const EACH = 32;
 
 export type Cord = Swing & {
   bundle: Bundle;
-  /** Strands it is drawn with, from the yarn to its tip. */
+  /** Strands it is drawn with, from the ball to its tip. */
   slots: number[];
   used: number;
   line: Line;
@@ -29,23 +29,23 @@ export type Cord = Swing & {
   /** How it lies. */
   route: Route;
 };
-type Inner = Cord & { root: number };
 
 /**
- * One cord for every outside service. It is a ply of the long yarn: it leaves the outermost turn in the direction in which
- * that lies, bows over and curls up at its end, where the files of that service hang on it in the order they were asked for.
+ * One cord for every outside service: a yarn of its own, in its own colour, that was wound up in the same ball. It comes out
+ * from under the ball the way the ball unwinds, runs under the long yarn and curls up at its end, where the files of that
+ * service hang on it in the order they were asked for.
  */
-export function createCords(strands: Strands, rope: Rope) {
-  let cords = new Map<string, Inner>();
+export function createCords(strands: Strands) {
+  let cords = new Map<string, Cord>();
   const spare: number[] = [];
   const path: Path = new Float32Array(K * 3);
   const run = new Float32Array(K);
-  let middle = { x: 0, y: 0, wide: 1, high: 1, table: 0 };
-  /** It rises from the table to where its drops are. */
-  const height = ({ z, route }: Inner, s: number): number =>
-    middle.table + (z - middle.table) * soft(0, route.stem, s);
-  const start = (bundle: Bundle): Inner => {
-    const cord: Inner = {
+  let middle = { x: 0, y: 0, size: 1, table: 0 };
+  /** It lies on the table until it is past the long yarn. From there it rises to where its drops are. */
+  const height = ({ z, route }: Cord, s: number): number =>
+    middle.table + (z - middle.table) * soft(route.stem * 0.6, route.stem, s);
+  const start = (bundle: Bundle): Cord => {
+    const cord: Cord = {
       bundle,
       slots: [],
       used: 0,
@@ -54,12 +54,10 @@ export function createCords(strands: Strands, rope: Rope) {
       total: 0,
       route: emptyRoute(),
       ...swinging(bundle.x, bundle.y, bundle.curl.length, bundle.curl.pitch),
-      root: 0,
       line: {
-        source: () => cord.total + RUN,
+        source: () => Math.max(0, cord.total - middle.size * HIDDEN),
         at(m) {
-          if (m > cord.total) return rope.at(cord.root + m - cord.total);
-          const s = cord.total - m;
+          const s = Math.max(0, cord.total - m);
           const [x, y] = along(cord.route, s);
           return [x, y, height(cord, s)];
         },
@@ -67,20 +65,11 @@ export function createCords(strands: Strands, rope: Rope) {
     };
     return cord;
   };
-  /** The angle at which it leaves the yarn, the first time that comes by there. */
-  const angle = ({ bundle }: Inner): number => {
-    const to = Math.atan2((bundle.y - middle.y) / middle.high, (bundle.x - middle.x) / middle.wide);
-    return (((to - EARLY - BEGIN) % TURN) + TURN) % TURN;
-  };
-  /** The outermost turn there is by now. A yarn that has not come that far yet carries the cord on its end. */
-  const outermost = (cord: Inner): number =>
-    Math.max(0, Math.floor((rope.reached() - 0.2 - angle(cord)) / TURN));
-
   return {
     all: (): Iterable<Cord> => cords.values(),
     of: (owner: string): Cord | undefined => cords.get(owner),
     set(bundles: Bundle[]) {
-      const next = new Map<string, Inner>();
+      const next = new Map<string, Cord>();
       for (const bundle of bundles) {
         const cord = cords.get(bundle.owner) ?? start(bundle);
         cord.bundle = bundle;
@@ -92,11 +81,7 @@ export function createCords(strands: Strands, rope: Rope) {
     /** A drop has arrived, and gives it a push. The yarn it hangs on feels that too. */
     push(owner: string, by: number) {
       const cord = cords.get(owner);
-      if (!cord) return;
-      cord.swing += by * cord.bundle.side;
-      const { x, y } = cord.bundle;
-      const far = Math.hypot(x - middle.x, y - middle.y) || 1;
-      rope.push(cord.root, ((x - middle.x) / far) * by * 3, ((y - middle.y) / far) * by * 3);
+      if (cord) cord.swing += by * cord.bundle.side;
     },
     /** Moves every cord on towards its place. True while one is on its way. */
     move(seconds: number | null): boolean {
@@ -104,25 +89,21 @@ export function createCords(strands: Strands, rope: Rope) {
       for (const cord of cords.values()) {
         const { x, y, curl } = cord.bundle;
         if (seconds === null || !cord.used) Object.assign(cord, swinging(x, y, curl.length, curl.pitch));
-        else if (swing(cord, cord.bundle, outermost(cord), seconds)) moves = true;
+        else if (swing(cord, cord.bundle, seconds)) moves = true;
       }
       return moves;
     },
-    /** Works out where they lie, now that the yarn lies where it does. */
+    /** Works out where they lie, now that the ball is as large as it is. */
     lay(next: typeof middle, deep: number) {
       middle = next;
       for (const cord of cords.values()) {
-        const first = angle(cord);
-        if (cord.pass < 0) cord.pass = outermost(cord);
-        const [inner, outer] = [Math.floor(cord.pass), Math.ceil(cord.pass)];
-        const [a, b] = [rope.beside(first + inner * TURN), rope.beside(first + outer * TURN)];
-        const t = soft(0, 1, cord.pass - inner);
         const { bundle, route: into, x, y, length, pitch, shake, peak } = cord;
-        const from = [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t] as const;
+        const angle = Math.atan2(bundle.y - middle.y, bundle.x - middle.x) - EARLY;
+        const far = middle.size * UNDER;
+        const from = [middle.x + Math.cos(angle) * far, middle.y + Math.sin(angle) * far] as const;
+        const heading = [Math.cos(angle + ROUND), Math.sin(angle + ROUND)] as const;
         const curl = { length: Math.max(0, length), pitch };
-        const { heading, m } = t > 0.5 ? b : a;
         route({ from, heading, to: [x, y], curl, side: bundle.side, shake, peak }, into);
-        cord.root = m;
         cord.total = into.length[into.count - 1] as number;
         cord.z = chance(bundle.owner, 8) * deep;
       }

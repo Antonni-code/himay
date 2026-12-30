@@ -1,4 +1,4 @@
-import { type Ball, createBall, THREAD } from './ball.ts';
+import { BANDS, type Ball, createBall, THREAD } from './ball.ts';
 import { EYE } from './camera.ts';
 import { BEGIN, type Coil, lengthOf, nearer, TURN } from './coil.ts';
 import { createCords } from './cords.ts';
@@ -13,16 +13,13 @@ import type { Box, Lens, Mark, Phase, Placed } from './types.ts';
 import { createWave } from './wave.ts';
 import { createWay } from './way.ts';
 
-/** Bands the ball loses until only its core is left. */
-const BANDS = 5;
-
 /** Decides where every strand should be. Says nothing about how it gets there or what it looks like. */
 export function createScene() {
   const strands = createStrands();
   const ball: Ball = createBall();
   const ripple = createRipple();
   const rope = createRope(strands, ball, ripple);
-  const cords = createCords(strands, rope);
+  const cords = createCords(strands);
   const links = createLinks(strands);
   const dew = createDew(strands);
   const way = createWay();
@@ -69,7 +66,7 @@ export function createScene() {
     where: dew.where,
     /** How large its drop is by now, from 0 to 1. */
     swollen: dew.swollen,
-    core: () => ({ x: placed?.core.x ?? 0, y: placed?.core.y ?? 0, r: size * touch.now().swell }),
+    core: () => ({ x: placed?.core.x ?? 0, y: placed?.core.y ?? 0, r: size }),
     /** How thick the yarn is. It does not get finer when the ball gets smaller. */
     thick,
     /** The light that says that all is there: how far it is from the ball, and how strongly it falls on a place. */
@@ -103,22 +100,25 @@ export function createScene() {
       cords.set(where.bundles);
     },
 
-    /** Turns the ball after the yarn, and puts the yarn and all that hangs on it where it is now. False once all lies still. */
-    wind(by: number, seconds: number, { h, w }: Box): boolean {
+    /** Turns the ball after the yarn, and puts all that hangs on it where it is now, without `seconds` at once. False once it lies still. */
+    wind(by: number, seconds: number | null, { h, w }: Box): boolean {
       if (!placed || !coil) return false;
       const { x, y } = placed.core;
       const { out, hung } = way.now();
-      const run = by + (out - drawn) * BANDS * TURN;
+      const gone = (out - drawn) * BANDS * TURN;
+      const run = by + gone;
       drawn = out;
       flow += by * size;
       ball.size(size / placed.core.ball);
       wave.within(x, y, w, h);
-      if (run) ball.run(run);
+      if (by) ball.slide(by);
+      if (gone) ball.run(gone);
       // The light that runs over the yarn lifts it.
-      if (wave.far() > 0) ripple.lift((share) => rope.at(share * rope.whole()), x, y, wave.on, seconds);
-      const waves = ripple.step(seconds, rope.whole(), rope.fed());
+      if (wave.far() > 0) ripple.lift((share) => rope.at(share * rope.whole()), x, y, wave.on, seconds ?? 1);
+      const waves = ripple.step(seconds ?? 1, rope.whole(), rope.fed());
       const moves = still || run !== 0;
-      const rolls = moves ? ball.turn(BEGIN - LIFT, -run, still ? null : seconds) : ball.rest(seconds);
+      const step = still ? null : seconds;
+      const rolls = moves || !step ? ball.turn(BEGIN - LIFT, -run, step) : ball.rest(step);
       // It comes in behind the glass of the address field, never over the words above it. The table lies further away.
       const deep = 1 + size / 2 / EYE;
       const height = w < 900 ? y + size * 0.5 : Math.max(h * 0.85, h - 156);
@@ -130,8 +130,8 @@ export function createScene() {
       rope.pose(still || !out || hung > 0);
       still = false;
       for (const at of own) dew.pose(slotOf(at));
-      const { ball: full, coil: goal } = placed.core;
-      cords.lay({ x, y, wide: goal.x, high: goal.y, table: table(size) }, full * 0.2);
+      const { ball: full } = placed.core;
+      cords.lay({ x, y, size, table: table(size) }, full * 0.2);
       for (const { owner, marks: list } of placed.bundles) {
         const { line, total } = cords.of(owner) ?? {};
         if (!line || !total) continue;

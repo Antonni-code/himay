@@ -1,4 +1,5 @@
 import type { Item, Lens, Mark } from '@himay/map';
+import { dyes } from '@himay/map/dye';
 import type { Finding } from '@himay/schema';
 
 export type Choice = {
@@ -11,15 +12,25 @@ export type Choice = {
 };
 export const NOTHING: Choice = { lens: null, owner: null, finding: null, selected: null, share: false };
 
-export type Owner = { name: string; self: boolean; items: Item[]; bytes: number; leak: boolean };
+export type Owner = {
+  name: string;
+  self: boolean;
+  /** Which colour its yarn has. The site itself has raw wool: null. */
+  dye: number | null;
+  items: Item[];
+  bytes: number;
+  leak: boolean;
+};
 
 /** Heaviest first. */
 export function ownersOf(items: Item[]): Owner[] {
   const owners = new Map<string, Owner>();
+  const dyed = dyes(items);
   for (const item of items) {
     const owner = owners.get(item.owner) ?? {
       name: item.owner,
       self: item.self,
+      dye: dyed.get(item.owner) ?? null,
       items: [],
       bytes: 0,
       leak: false,

@@ -1,4 +1,5 @@
 import { BEGIN } from './coil.ts';
+import { DYES } from './dye.ts';
 import { chance } from './types.ts';
 import { cross, dot, long, type Matrix, NONE, type Point, plus, rotate, spun, unrotate } from './vector.ts';
 
@@ -15,8 +16,11 @@ const STOPS = 2.1;
 /** Radians a second at most that the ball tumbles to bring its next band under the running end. It is no wheel. */
 const TUMBLE = 1.5;
 
-/** Windings that a hand laid side by side. */
-type Band = { u: Point; q: Point; pole: Point; lean: number; threads: number };
+/** Bands of raw wool that lie on the outside. They are what a hand pulls off, and every colour lies under them. */
+export const BANDS = 5;
+
+/** Windings that a hand laid side by side, all of one yarn: `yarn` says which, as in `yarns`. */
+type Band = { u: Point; q: Point; pole: Point; lean: number; threads: number; yarn: number };
 
 function lay(index: number): Band {
   const name = `band${index}`;
@@ -24,8 +28,12 @@ function lay(index: number): Band {
   const wide = Math.sqrt(1 - tilt * tilt);
   const pole: Point = [Math.cos(turn) * wide, tilt, Math.sin(turn) * wide];
   const u = long(cross(pole, [0.31, 0.8, 0.52]), 1);
-  const threads = 4 + Math.floor(chance(name, 6) * 4);
-  return { u, q: cross(pole, u), pole, lean: (chance(name, 9) - 0.5) * 0.6, threads };
+  // The yarn that leaves the ball goes on in the middle one of its windings.
+  const outer = index <= BANDS;
+  const threads = outer ? 3 + 2 * Math.floor(chance(name, 6) * 2) : 3 + Math.floor(chance(name, 6) * 3);
+  // Now and then raw wool again, and never the same colour twice in a row.
+  const yarn = outer || index % 5 === 0 ? 0 : 1 + ((index * 3) % DYES);
+  return { u, q: cross(pole, u), pole, lean: outer ? 0 : (chance(name, 9) - 0.5) * 0.6, threads, yarn };
 }
 
 /** The place on the ball, in the ring the yarn runs off, that is seen in a direction. */
@@ -70,6 +78,18 @@ export function createBall() {
     return rotate(turned, plus(long(u, Math.cos(angle)), q, Math.sin(angle)));
   };
   start();
+  /** Brings the band that the yarn comes from under the running end, so that one goes on in the other. */
+  const tumble = (pull: number, seconds: number) => {
+    const late = dot(AXIS, cross(end(), foot));
+    let goal = plus(
+      plus([0, 0, 0], AXIS, late * 2.4),
+      cross(rotate(turned, at(first).pole), AXIS),
+      way * 1.5,
+    );
+    if (dot(goal, goal) > TUMBLE * TUMBLE) goal = long(goal, TUMBLE);
+    const ease = 1 - Math.exp(-seconds * 5);
+    roll = plus(plus(roll, roll, -ease), goal, pull * ease);
+  };
   /** Turns it by what a hand still has it doing. */
   const drift = (seconds: number) => {
     turned = spun(turned, plus([0, 0, 0], hand, seconds));
@@ -88,29 +108,37 @@ export function createBall() {
     size(share: number) {
       wide = THREAD / Math.max(0.1, share);
     },
+    /** The yarn runs on round the ball by an angle, and as much as leaves it is still there. For a ball nobody takes apart. */
+    slide(by: number) {
+      begin += way * by;
+    },
     /** Strips the outermost band by an angle. Below zero it is wound up again. */
     run(by: number) {
-      part += Math.max(-1, Math.min(1, by / TURN));
-      if (part >= 0 && part < 1) return;
-      const back = part < 0;
-      first += back ? -1 : 1;
-      part += back ? 1 : -1;
-      start();
+      for (let left = by / TURN; left; ) {
+        const step = Math.max(-1, Math.min(1, left));
+        left -= step;
+        part += step;
+        // Many small steps never add up to a whole band, and a band that is nearly gone looks like one that was cut.
+        if (Math.abs(part - Math.round(part)) < 1e-6) part = Math.round(part);
+        if (part >= 0 && part < 1) continue;
+        const back = part < 0;
+        first += back ? -1 : 1;
+        part += back ? 1 : -1;
+        start();
+      }
     },
     /** The yarn leaves the ball at an angle now, and the ball itself was turned under it by `spin`. */
     turn(angle: number, spin: number, seconds: number | null): boolean {
       foot = spot(angle);
       if (seconds === null) {
         start();
+        const askew = cross(rotate(turned, at(first).pole), AXIS);
+        const sine = Math.sqrt(dot(askew, askew));
+        if (sine) turned = spun(turned, long(askew, way * Math.asin(Math.min(1, sine))));
+        start();
         return false;
       }
-      const pole = rotate(turned, at(first).pole);
-      // Only while yarn runs. A ball that nobody touches lies still.
-      const late = dot(AXIS, cross(end(), foot));
-      let goal = plus(plus([0, 0, 0], AXIS, late * 2.4), cross(pole, AXIS), way * 1.5);
-      if (dot(goal, goal) > TUMBLE * TUMBLE) goal = long(goal, TUMBLE);
-      const ease = 1 - Math.exp(-seconds * 5);
-      roll = plus(plus(roll, roll, -ease), goal, ease);
+      tumble(1, seconds);
       turned = spun(turned, plus(plus([0, 0, 0], roll, seconds), AXIS, spin));
       rolled = (rolled - (roll[2] * seconds + AXIS[2] * spin) / TURN) % 1;
       drift(seconds);
@@ -118,8 +146,9 @@ export function createBall() {
     },
     /** Lets it come to rest. False once it lies still. */
     rest(seconds: number): boolean {
-      roll = plus([0, 0, 0], roll, Math.exp(-seconds * 5));
-      if (dot(roll, roll) < 1e-5) roll = [0, 0, 0];
+      // Its own yarn holds it: a hand can push it, and then it comes back to where the yarn runs off straight.
+      tumble(Math.max(0, 1 - dot(hand, hand)), seconds);
+      if (dot(roll, roll) < 1e-4) roll = [0, 0, 0];
       turned = spun(turned, plus([0, 0, 0], roll, seconds));
       drift(seconds);
       return dot(roll, roll) + dot(hand, hand) > 0;

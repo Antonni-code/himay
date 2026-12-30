@@ -33,7 +33,11 @@
   padding-bottom: 4px;
   text-align: left;
 }
-.list caption span:first-child {
+.list caption .yarn {
+  margin-right: 10px;
+  vertical-align: 0.1em;
+}
+.list caption .yarn + span {
   margin-right: 14px;
   font-size: 18px;
   font-weight: 600;
