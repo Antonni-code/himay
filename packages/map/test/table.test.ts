@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import type { Ball } from '../src/ball.ts';
+import { type Mark, toMarks } from '../src/index.ts';
+import { createTable, type Sight, type Table } from '../src/table.ts';
+import type { Box } from '../src/types.ts';
+import { BIG } from '../src/wind.ts';
+import { items } from './given.ts';
+
+const FRAME = 1 / 30;
+const wide: Box = { w: 1200, h: 800, l: 400, r: 16, t: 90, b: 110 };
+const phone: Box = { w: 390, h: 844, l: 6, r: 6, t: 66, b: 250 };
+const sight = (more: Partial<Sight> = {}): Sight => ({
+  phase: 'done',
+  time: 1e6,
+  lens: null,
+  hot: null,
+  open: null,
+  faced: null,
+  over: null,
+  pressed: false,
+  ...more,
+});
+const lying = (table: Table) => table.balls().filter(({ self, cord }) => self || cord);
+const placed = (marks: Mark[], box = wide, more: Partial<Sight> = {}) => {
+  const table = createTable();
+  table.set(marks);
+  table.step(null, sight(more), box, null, null);
+  return table;
+};
+/** How far two balls lie into each other. They touch above the table, so a small one may lie under the side of a large one. */
+const inside = (a: Ball, b: Ball) => 2 * Math.sqrt(a.r * b.r) - Math.hypot(a.x - b.x, a.y - b.y);
+
+describe('the table', () => {
+  it('has one ball for the site and one for each company, side by side and on the table', () => {
+    for (const box of [wide, phone]) {
+      const table = placed(toMarks(items(60)), box);
+      const balls = lying(table);
+      expect(balls).toHaveLength(8);
+      const { w, h } = table.area();
+      balls.forEach((ball, n) => {
+        expect(Math.abs(ball.x) + ball.r).toBeLessThan(w / 2 + 0.5);
+        expect(Math.abs(ball.y) + ball.r).toBeLessThan(h / 2 + 0.5);
+        for (const other of balls.slice(n + 1)) expect(inside(ball, other)).toBeLessThan(0.3);
+      });
+    }
+  });
+
+  it('gives a company its ball when its first file comes, while the ball of the site gets smaller', () => {
+    const table = createTable();
+    const marks = toMarks(items(40));
+    table.set(marks);
+    table.step(null, sight({ phase: 'empty', time: 0 }), wide, null, null);
+    expect(lying(table)).toHaveLength(1);
+    let [last, out] = [BIG, 1];
+    for (let time = 0; time < 45; time += 0.25) {
+      table.step(FRAME, sight({ phase: 'scanning', time }), wide, null, null);
+      const { r } = table.balls()[0] as Ball;
+      expect(r).toBeLessThanOrEqual(last + 1e-9);
+      expect(lying(table).length).toBeGreaterThanOrEqual(out);
+      [last, out] = [r, lying(table).length];
+      const here = new Set(
+        marks.filter(({ self, start }) => !self && start <= time).map(({ owner }) => owner),
+      );
+      expect(out).toBe(here.size + 1);
+    }
+    expect(last).toBeLessThan(BIG * 0.8);
+  });
+
+  it('comes to rest, so that drawing can stop', () => {
+    const table = createTable();
+    table.set(toMarks(items(60)));
+    let steps = 0;
+    while (table.step(FRAME, sight(), wide, null, null) && steps < 2000) steps++;
+    expect(steps).toBeLessThan(600);
+  });
+
+  it('looks the same every time', () => {
+    const run = () => {
+      const table = createTable();
+      table.set(toMarks(items(60)));
+      for (let n = 0; n < 200; n++)
+        table.step(FRAME, sight({ phase: 'scanning', time: n / 3 }), wide, null, null);
+      return lying(table).map(({ owner, x, y, r, cord }) => ({ owner, x, y, r, cord }));
+    };
+    expect(run()).toEqual(run());
+  });
+
+  it('winds everything back into one ball for the next page', () => {
+    const table = placed(toMarks(items(40)));
+    table.set([]);
+    const start = sight({ phase: 'scanning', time: Number.NEGATIVE_INFINITY });
+    for (let n = 0; n < 240; n++) table.step(FRAME, start, wide, null, null);
+    expect(table.balls()).toHaveLength(1);
+    expect(table.balls()[0]?.r).toBeCloseTo(BIG, 1);
+  });
+
+  it('lets yarn run from one company to another while somebody looks at contacts', () => {
+    const asked = items(12).map((each) => (each.id === 'r5' ? { ...each, initiator: 'r4' } : each));
+    const table = placed(toMarks(asked), wide, { lens: 'calls' });
+    const ball = table.balls().find(({ owner }) => owner === 'Service 5') as Ball;
+    expect(table.parent(ball).owner).toBe('Service 4');
+    const [first] = ball.cord as { x: number; y: number }[];
+    const from = table.parent(ball);
+    expect(Math.hypot((first?.x ?? 99) - from.x, (first?.y ?? 99) - from.y)).toBeLessThan(from.r);
+    for (let n = 0; n < 60; n++) table.step(FRAME, sight(), wide, null, null);
+    expect(table.parent(ball).self).toBe(true);
+  });
+
+  it('makes room around the ball that is looked at closely, also for its name', () => {
+    const table = placed(toMarks(items(60)), wide, { open: 'Service 2' });
+    const { ball, seen } = table.open() ?? {};
+    expect(ball?.owner).toBe('Service 2');
+    if (!seen) throw new Error('nothing is seen');
+    for (const other of lying(table)) {
+      if (other === ball) continue;
+      const [dx, dy] = [Math.abs(other.x - seen.x), Math.abs(other.y - seen.y)];
+      expect(dx > seen.w * 0.42 || dy > seen.h * 0.42).toBe(true);
+    }
+  });
+});
+
+describe('a hand', () => {
+  it('takes a ball along, pushes others out of the way with it, and lets it roll home', () => {
+    const table = placed(toMarks(items(60)));
+    const [ball, other] = ['Service 1', 'Service 2'].map((name) =>
+      table.balls().find(({ owner }) => owner === name),
+    ) as [Ball, Ball];
+    const [from, to] = [ball, other].map(({ x, y }) => [x, y]) as [[number, number], [number, number]];
+    const far = ({ x, y }: Ball, at: [number, number]) => Math.hypot(x - at[0], y - at[1]);
+    const hand = { x: to[0], y: to[1], vx: 0, vy: 0 };
+    for (let n = 0; n < 40; n++) table.step(FRAME, sight(), wide, hand, { ball, dx: 0, dy: 0 });
+    expect(far(ball, to)).toBeLessThan(1);
+    expect(far(other, to)).toBeGreaterThan(3);
+    expect(inside(ball, other)).toBeLessThan(0.5);
+    let steps = 0;
+    while (table.step(FRAME, sight(), wide, null, null) && steps < 1000) steps++;
+    expect(far(ball, from)).toBeLessThan(6);
+  });
+
+  it('moves nothing by lying still on the table', () => {
+    const table = placed(toMarks(items(60)));
+    const before = lying(table).map(({ x, y }) => [x, y]);
+    const hand = { x: 4, y: 4, vx: 0, vy: 0 };
+    for (let n = 0; n < 30; n++) table.step(FRAME, sight(), wide, hand, null);
+    lying(table).forEach(({ x, y }, n) => {
+      expect(Math.hypot(x - (before[n]?.[0] ?? 99), y - (before[n]?.[1] ?? 99))).toBeLessThan(0.8);
+    });
+  });
+});
+
+it('keeps its places when a window only changes its shape a little', () => {
+  const table = placed(toMarks(items(40)), phone);
+  const homes = () => table.balls().map(({ home }) => home);
+  const before = homes();
+  table.step(FRAME, sight(), { ...phone, b: 520 }, null, null);
+  expect(homes()).toEqual(before);
+});

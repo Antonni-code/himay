@@ -1,7 +1,5 @@
-type Rgb = [number, number, number];
-
-/** Colours that yarn is dyed in, as many as there are `--dye` tokens. */
-export const DYES = 7;
+/** Colours that yarn is dyed in, as many as there are `--dye` tokens. After the last one they start again. */
+export const DYES = 12;
 
 /**
  * Which colour the yarn of every outside service has: they get theirs in the order in which the page first asked them for
@@ -14,12 +12,3 @@ export function dyes(files: { owner: string; self: boolean; start: number }[]): 
   const order = [...first].sort(([, a], [, b]) => a - b);
   return new Map(order.map(([owner], at) => [owner, at]));
 }
-
-/** All yarns there are: the raw wool of the site itself, then every dye, then every dye spun together with raw wool. */
-export const yarns = (raw: Rgb, dyed: Rgb[]): Rgb[] => [
-  raw,
-  ...dyed,
-  ...dyed.map((tone) => tone.map((part, i) => part * 0.5 + (raw[i] as number) * 0.5) as unknown as Rgb),
-];
-/** The yarn of a service among those. */
-export const yarnOf = (dye: number): number => 1 + (dye % (DYES * 2));

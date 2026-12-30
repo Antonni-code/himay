@@ -1,13 +1,13 @@
 import type { Mark } from './types.ts';
 
-/** Threads a second when few are waiting: slow enough to see each one go to its owner. */
+/** Files a second when few are waiting: slow enough to see each company come in. */
 const CALM = 8;
 /** Seconds in which most of a crowd is out, so the map is never far behind the page. */
 const CATCH = 1.2;
 
 /**
- * Pages ask for things in bursts, but a hand pulls one thread at a time. While a ball is taken apart this says up to
- * which moment of the load its threads are out. After that it is simply the moment someone looks at.
+ * Pages ask for things in bursts, but nobody can follow that. While a page is taken apart this says up to which moment
+ * of the load its files are out. After that it is simply the moment someone looks at.
  */
 export function createPull() {
   let apart = true;
@@ -21,10 +21,10 @@ export function createPull() {
       reach = Number.NEGATIVE_INFINITY;
       [due, left] = [1, 0];
     },
-    /** True while threads wait for their turn. */
+    /** True while files wait for their turn. */
     busy: () => left > 0,
     reach: () => reach,
-    /** `seconds` is null when nothing may travel. `more` says that further threads are still to come. */
+    /** `seconds` is null when nothing may travel. `more` says that others are still to come. */
     step(marks: Mark[], time: number, seconds: number | null, more: boolean): number {
       left = 0;
       if (apart || seconds === null) {
