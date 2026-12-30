@@ -1,6 +1,8 @@
 import { type Ball, LAYERS } from '../ball.ts';
 import type { Rgb } from '../gl/painter.ts';
 import { cross, type Point } from '../vector.ts';
+import { fluffAt, grain, spunAt } from './noise.ts';
+import { asin, atan2, wave } from './quick.ts';
 
 const TURN = Math.PI * 2;
 /** The same lamp as on the graphics card, at the upper left. */
@@ -8,33 +10,10 @@ const LAMP = [-0.4774, -0.6493, 0.592] as const;
 /** Colours that are kept for the windings of one band. Only the deepest band has more than these, and starts over. */
 const KEPT = 64;
 const ROW = 14;
-/** Sines, looked up: there are millions of them in a second. */
-const WAVES = Float32Array.from({ length: 1024 }, (_, at) => Math.sin((at / 1024) * TURN));
-const wave = (angle: number) => WAVES[((angle * 162.97466) | 0) & 1023] as number;
-/** To a hundred-thousandth, and three times as fast as the exact ones. */
-function atan2(y: number, x: number): number {
-  const far = Math.abs(x);
-  const near = Math.abs(y);
-  const steep = near > far;
-  const t = steep ? far / near : near / (far || 1);
-  const q = t * t;
-  const sum = 0.19354346 + q * (-0.11643287 + q * (0.05265332 - 0.0117212 * q));
-  let angle = t * (0.99997726 + q * (-0.33262347 + q * sum));
-  if (steep) angle = Math.PI / 2 - angle;
-  if (x < 0) angle = Math.PI - angle;
-  return y < 0 ? -angle : angle;
-}
-function asin(x: number): number {
-  const a = Math.abs(x);
-  const rest = Math.sqrt(1 - a) * (1.5707288 + a * (-0.2121144 + a * (0.074261 - 0.0187293 * a)));
-  return x < 0 ? rest - Math.PI / 2 : Math.PI / 2 - rest;
-}
 const chance = (a: number, b: number) => {
   const sum = Math.sin(a * 12.99 + b * 78.23) * 43758.5;
   return sum - Math.floor(sum);
 };
-const FIBRES = Float32Array.from({ length: 256 }, (_, at) => 0.92 + 0.16 * chance(at, 1));
-
 /** Filled anew for every picture. */
 const bands = new Float64Array(LAYERS * ROW);
 const tones = new Float32Array(LAYERS * KEPT * 4);
@@ -91,7 +70,8 @@ export function weave(
   const [tx, ty, tz] = tip;
   const [lx, ly, lz] = LAMP;
   const much = touch.much;
-  const down = dark ? 0.2 : 0.12;
+  const down = dark ? 0.32 : 0.2;
+  const thin = 0.9 / Math.max(1, r * wide);
   const middle = side / 2;
 
   for (let row = from, o = 0; row < to; row++) {
@@ -138,11 +118,13 @@ export function weave(
           asin(d) -
           (bands[b + 3] as number) +
           wave(around * 2 + own) * 0.012 +
-          wave(around * 5 + own * 3) * 0.005;
+          wave(around * 5 + own * 3) * 0.005 +
+          // No hand lays yarn dead straight.
+          wave(around * 9 + own * 7) * wave(around * 4 + own) * Math.min(wide, 0.06) * 0.22;
         const threads = bands[b + 7] as number;
         const place = lat / wide + threads * 0.5;
         const winding = Math.floor(place);
-        const across = (place - winding) * 2 - 1;
+        let across = (place - winding) * 2 - 1;
         if (n === 0 && part) {
           // The outermost band is being stripped, one winding a little after the other.
           const held = Math.max(0, Math.min(threads, winding));
@@ -155,12 +137,15 @@ export function weave(
         const over = Math.max(-place, place - threads);
         if (over >= 0) {
           // Whatever lies further out throws a little shade on what is under its edge.
-          const t = Math.min(1, over / 1.6);
-          deep *= 0.42 + 0.58 * t * t * (3 - 2 * t);
+          const t = Math.min(1, over / 2);
+          deep *= 0.34 + 0.66 * t * t * (3 - 2 * t);
           continue;
         }
         const tone = (n * KEPT + (winding & (KEPT - 1))) * 4;
         const along = (around * Math.sqrt(1 - d * d)) / wide + (tones[tone + 3] as number);
+        // Spun wool is thicker here and thinner there.
+        const thick = 0.8 + 0.4 * grain(along * 0.45, own * 40 + winding);
+        across = Math.max(-1, Math.min(1, across / thick));
         const round = Math.sqrt(1 - across * across);
         const up = across / Math.sqrt(Math.max(1e-6, 1 - d * d));
         const slope = dent * 1.7;
@@ -169,27 +154,40 @@ export function weave(
         const ny = y * out + py * up + ty * slope;
         const nz = z * out + pz * up + tz * slope;
         const long = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
-        const lamp = Math.max(0, nx * lx + ny * ly + nz * lz) * long;
         const day = 0.5 + 0.5 * (x * lx + y * ly + z * lz);
-        const t = Math.min(1, round / 0.55);
-        const ply = Math.sqrt(Math.abs(wave(Math.PI * (along * 0.62 + across * 0.42))));
-        const fibre = FIBRES[((along * 9 + across * 5) * 31 + ((across * 6) | 0) * 17) & 255] as number;
+        const t = Math.min(1, round / 0.9);
+        const lay = along * 0.62 + across * 0.42;
+        const spun = spunAt(lay, across);
+        // Light reaches far round wool.
+        const soft = Math.max(0, ((nx * lx + ny * ly + nz * lz) * long + 0.3) / 1.3);
         const shade =
-          (0.5 + 0.72 * (lamp * 0.75 + 0.125 + 0.125 * nz * long)) *
+          (0.42 + 0.72 * (soft * 0.75 + 0.125 + 0.125 * nz * long)) *
           (0.46 + 0.7 * day) *
           (0.34 + 0.66 * deep * (1 - dent * 0.34)) *
-          (1 + detail * (0.34 * t * t * (3 - 2 * t) - 0.34)) *
-          (1 + detail * ((0.56 + 0.5 * ply) * fibre - 1));
+          (1 + detail * (0.68 * t * t * (3 - 2 * t) - 0.68)) *
+          (1 + detail * (spun - 1)) *
+          (1 + detail * (thick - 1) * 0.4);
         const warm = Math.min(1, shade);
-        const fuzz = down * (1 - round) * (1 - round) * detail * day;
+        const fuzz = down * (1 - round) * (1 - round) * detail * day * spun;
         const rim = (1 - z) * (1 - z) * Math.sqrt(1 - z) * Math.max(0, x * 0.74 + y * 0.55 + z * 0.1);
         const edge = rim * (0.4 + 0.6 * round);
-        data[o] = ((tones[tone] as number) * (shade + fuzz) + backR * edge) * glow;
+        const x2 = along * 0.8;
+        const y2 = place * 0.9;
+        const hairs = Math.max(fluffAt(x2, y2, thin), fluffAt(x2 * 1.37 + 17.3, y2 * 1.37 + 17.3, thin));
+        const fluff = detail * hairs * 0.4;
+        const lift = 1 + 0.3 * fluff;
+        const extra = 0.08 * fluff;
+        data[o] = ((tones[tone] as number) * ((shade + fuzz) * lift + extra) + backR * edge) * glow;
         data[o + 1] =
-          ((tones[tone + 1] as number) * ((0.93 + 0.07 * warm) * shade + fuzz) + backG * edge) * glow;
+          ((tones[tone + 1] as number) * (((0.93 + 0.07 * warm) * shade + fuzz) * lift + extra) +
+            backG * edge) *
+          glow;
         data[o + 2] =
-          ((tones[tone + 2] as number) * ((0.84 + 0.16 * warm) * shade + fuzz) + backB * edge) * glow;
-        data[o + 3] = Math.min(1, (1 - Math.sqrt(far)) * r) * 255;
+          ((tones[tone + 2] as number) * (((0.84 + 0.16 * warm) * shade + fuzz) * lift + extra) +
+            backB * edge) *
+          glow;
+        // Every winding rounds off on its own, so the outline is not drawn with compasses.
+        data[o + 3] = Math.max(0, Math.min(1, (1 - wide * 0.2 * (1 - round) - Math.sqrt(far)) * r)) * 255;
         break;
       }
     }

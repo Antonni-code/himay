@@ -120,7 +120,10 @@ void main() {
   if (worn.y > .5 && fract(along.x / 16.) > .56) discard;
   // The order in which threads lie over each other is not their real height, so what runs behind the ball is left out here.
   if (length(where) < .985 && body.z < 0.) discard;
-  float wide = abs(across), turns = along.y;
+  float turns = along.y;
+  // Spun wool is thicker here and thinner there.
+  float yours = across / (.88 + .24 * grain(vec2(turns * .45, 3.)));
+  float wide = abs(yours);
   float soft = fwidth(across) * .7;
   // An end is round, not cut off.
   float cap = clamp(1. - tip / (thick * .5), 0., 1.);
@@ -129,7 +132,7 @@ void main() {
   float hair = max(down(8., 3.2), down(6., -4.1)) * .5 * step(cap, 0.) * smoothstep(7., 12., thick);
   cover = max(cover, hair);
   if (cover < .04) discard;
-  float side = clamp(across, -1., 1.), round = sqrt(1. - side * side);
+  float side = clamp(yours, -1., 1.), round = sqrt(1. - side * side);
   vec3 normal = normalize(vec3(vec2(-heading.y, heading.x) * side, round + .05));
   float deep = mix(smoothstep(.93, .97, away), 1., step(1.12, away));
   vec3 seen = wool(colour.rgb, normal, body, side, turns, smoothstep(2., 6., thick), max(.45, deep)) + beat * .2;

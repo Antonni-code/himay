@@ -1,4 +1,5 @@
 import type { Rgb } from '../gl/painter.ts';
+import { grain as noise } from './noise.ts';
 import { paper } from './paper.ts';
 
 /** Turns of the two plies for every thickness of yarn, and how many of them are kept before the picture starts over. */
@@ -47,13 +48,21 @@ function grainOf(thick: number): Grain {
   };
   for (let y = 0, o = 0; y < h; y++) {
     const across = (y + 0.5 - h / 2) / (thick / 2);
-    const [wide, side] = [Math.abs(across), Math.max(-1, Math.min(1, across))];
-    const cover = Math.max(0, Math.min(1, ((1 - wide) * thick) / 2 + 0.5));
+    const side = Math.max(-1, Math.min(1, across));
     for (let x = 0; x < w; x++, o++) {
       const along = ((x + 0.5) % period(thick)) / thick;
-      const ply = Math.sqrt(Math.abs(Math.sin(Math.PI * (along * TWIST + side * 0.42))));
-      const fibre = hash(Math.floor(along * 9 + side * 5), Math.floor(side * 6));
-      grain.twist[o] = 1 + detail * ((0.56 + 0.5 * ply) * (0.92 + 0.16 * fibre) - 1);
+      // Every noise starts over with the picture, so the last number is how many of its cells that is.
+      const lay = along * TWIST + side * 0.42;
+      const spun = (noise(lay * 3, side * 2, TURNS * 3) - 0.5) * 0.22;
+      const ply = Math.sqrt(Math.abs(Math.sin(Math.PI * (lay + spun))));
+      const fibre =
+        noise(lay * 8, side * 1.6, TURNS * 8) * 0.72 + noise(lay * 17, side * 3, TURNS * 17) * 0.28;
+      const heather = noise(along * TWIST * 0.5, 7, TURNS / 2);
+      grain.twist[o] =
+        1 + detail * ((0.7 + 0.34 * ply) * (0.72 + 0.56 * fibre) * (0.92 + 0.16 * heather) - 1);
+      // Spun wool is thicker here and thinner there.
+      const wide = Math.abs(across) / (0.88 + 0.24 * noise(along * TWIST * 0.75, 3, (TURNS * 3) / 4));
+      const cover = Math.max(0, Math.min(1, ((1 - wide) * thick) / 2 + 0.5));
       const hair =
         cover < 1 && hairy ? Math.max(down(along, across, 8, 3.2), down(along, across, 6, -4.1)) : 0;
       grain.cover[o] = Math.max(cover, hair * hairy) * 255;
@@ -84,11 +93,11 @@ export function strip(thick: number, way: number, tone: Rgb, dark: boolean): HTM
     const round = Math.sqrt(1 - side * side);
     const long = 1 / Math.hypot(side, round + 0.05);
     const lamp = ((nx * LAMP[0] + ny * LAMP[1]) * side + LAMP[2] * (round + 0.05)) * long;
-    const lit = Math.max(0, lamp) * 0.75 + 0.125 + 0.125 * (round + 0.05) * long;
+    const lit = Math.max(0, (lamp + 0.3) / 1.3) * 0.75 + 0.125 + 0.125 * (round + 0.05) * long;
     // The side of the yarn lies in its own shade. A fibre that stands off it does not.
     const body =
-      Math.abs(across) > 1 ? 1 : (0.5 + 0.72 * lit) * (1 + detail * (0.34 * soft(0, 0.55, round) - 0.34));
-    const down = (dark ? 0.2 : 0.12) * (1 - round) ** 2 * detail * 0.6;
+      Math.abs(across) > 1 ? 1 : (0.42 + 0.72 * lit) * (1 + detail * (0.6 * soft(0, 0.8, round) - 0.6));
+    const down = (dark ? 0.32 : 0.2) * (1 - round) ** 2 * detail * 0.6;
     for (let x = 0; x < w; x++, at++) {
       const shade = body * (twist[at] as number);
       const warm = Math.min(1, shade);

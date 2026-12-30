@@ -6,6 +6,8 @@ import { cross, dot, long, type Matrix, NONE, type Point, plus, rotate, spun, un
 export const LAYERS = 30;
 /** How thick the yarn is on a whole ball with a radius of 1. It stays that thick while the ball gets smaller. */
 export const THREAD = 0.05;
+/** A winding on the ball is squashed by those over it, so it looks wider than the loose yarn. */
+const PLUMP = 1.3;
 const TURN = Math.PI * 2;
 /** The yarn goes round this axis: nearly the way one looks, so that it crosses the front below and the back above. */
 const AXIS: Point = long([0.1, 0.52, -0.85], 1);
@@ -24,7 +26,7 @@ function lay(index: number): Band {
   const wide = Math.sqrt(1 - tilt * tilt);
   const pole: Point = [Math.cos(turn) * wide, tilt, Math.sin(turn) * wide];
   const u = long(cross(pole, [0.31, 0.8, 0.52]), 1);
-  const threads = 4 + Math.floor(chance(name, 6) * 4);
+  const threads = 3 + Math.floor(chance(name, 6) * 4);
   return { u, q: cross(pole, u), pole, lean: (chance(name, 9) - 0.5) * 0.6, threads };
 }
 
@@ -55,7 +57,7 @@ export function createBall() {
   let hand: Point = [0, 0, 0];
   let rolled = 0;
   /** How thick the yarn is on the ball as it is now. */
-  let wide = THREAD;
+  let wide = THREAD * PLUMP;
 
   /** The end of the band that is being stripped now lies where the yarn leaves the ball. */
   const start = () => {
@@ -86,7 +88,7 @@ export function createBall() {
     },
     /** The yarn stays as thick as it is, so on a smaller ball a winding is wider. */
     size(share: number) {
-      wide = THREAD / Math.max(0.1, share);
+      wide = (THREAD * PLUMP) / Math.max(0.1, share);
     },
     /** Strips the outermost band by an angle. Below zero it is wound up again. */
     run(by: number) {
