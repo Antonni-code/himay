@@ -9,10 +9,14 @@ import { css, plies } from './line.ts';
 import { createSprites } from './sprites.ts';
 
 const TAU = Math.PI * 2;
+/** Milliseconds for one picture, and the least and the most of it that goes into the balls. */
+const [PICTURE, LEAST, MOST] = [4, 0.8, 2.4];
 
 /** The same table on Canvas 2D, seen from straight above, for computers whose graphics card cannot be used. A film is `exact`. */
 export function createFlat(g: CanvasRenderingContext2D, exact = false) {
   const sprites = createSprites(exact);
+  /** What everything but the balls has been taking. */
+  let rest = PICTURE - MOST;
 
   /** A line of yarn, with its plies as light strokes and its shadow on the table. */
   const thread = (
@@ -94,6 +98,7 @@ export function createFlat(g: CanvasRenderingContext2D, exact = false) {
       box: { w: number; h: number },
       density: number,
     ) {
+      const began = performance.now();
       const { see } = view.eye;
       const [raw, red] = [linear(colours.wool), linear(colours.leak)];
       const dyes = colours.dyes.map(linear);
@@ -154,7 +159,11 @@ export function createFlat(g: CanvasRenderingContext2D, exact = false) {
         red,
         leaking: sure(ball) ? 1 : possible(ball) ? 0.5 : 0,
       });
-      const behind = sprites.draw(balls, (ball) => see(middle(ball))[2] * density, paints, colours.table);
+      const time = Math.max(LEAST, Math.min(MOST, PICTURE - rest));
+      const scaleOf = (ball: Ball) => see(middle(ball))[2] * density;
+      const before = performance.now();
+      const behind = sprites.draw(balls, scaleOf, paints, colours.table, time);
+      const after = performance.now();
       for (const ball of [...balls].sort((a, b) => a.r + a.up - b.r - b.up)) {
         const [picture, [x, y, size]] = [sprites.get(ball), see(middle(ball))];
         if (!picture) continue;
@@ -173,6 +182,8 @@ export function createFlat(g: CanvasRenderingContext2D, exact = false) {
         const bad = pin.mark.leak === 'confirmed' || (pin.mark.leak && leaks);
         pinned(pin, see, bad ? red : [0.9, 0.87, 0.8]);
       }
+
+      rest += (before - began + performance.now() - after - rest) * 0.15;
       return behind;
     },
     clear: sprites.clear,

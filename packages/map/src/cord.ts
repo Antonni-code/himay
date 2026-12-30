@@ -50,13 +50,19 @@ export function drift(
     p.y += hand.vy * dt * 0.5 * near;
   }
   const [first, last] = [cord[0] as Point, cord[LINKS - 1] as Point];
-  const round = [...balls.filter((other) => !skip.includes(other)), ...stones];
+  // Only what lies near this yarn can be in its way.
+  const [xs, ys] = [cord.map(({ x }) => x), cord.map(({ y }) => y)];
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const round = [...balls.filter((other) => !skip.includes(other)), ...stones]
+    .map(({ x, y, r }) => ({ x, y, r: r * 0.55 + 0.3 }))
+    .filter(({ x, y, r }) => x + r > x0 - 1 && x - r < x1 + 1 && y + r > y0 - 1 && y - r < y1 + 1);
   for (let n = 0; n < rounds; n++) {
     [first.x, first.y, last.x, last.y] = [from.x, from.y, to.x, to.y];
     for (let i = 1; i < LINKS; i++) {
       const [a, b] = [cord[i - 1] as Point, cord[i] as Point];
-      const [dx, dy] = [b.x - a.x, b.y - a.y];
-      const far = Math.hypot(dx, dy) || 0.001;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const far = Math.sqrt(dx * dx + dy * dy) || 0.001;
       const by = ((far - rest) / far) * (far > rest ? 0.5 : 0.12);
       a.x += dx * by;
       a.y += dy * by;
@@ -68,8 +74,10 @@ export function drift(
       p.x += ((a.x + b.x) / 2 - p.x) * 0.12;
       p.y += ((a.y + b.y) / 2 - p.y) * 0.12;
       for (const stone of round) {
-        const [dx, dy, r] = [p.x - stone.x, p.y - stone.y, stone.r * 0.55 + 0.3];
-        if (Math.abs(dx) > r || Math.abs(dy) > r) continue;
+        const dx = p.x - stone.x;
+        const dy = p.y - stone.y;
+        const { r } = stone;
+        if (dx > r || dx < -r || dy > r || dy < -r) continue;
         const far = Math.hypot(dx, dy) || 0.001;
         if (far >= r) continue;
         p.x += (dx / far) * (r - far);

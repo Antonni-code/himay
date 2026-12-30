@@ -18,8 +18,6 @@ type Sprite = {
 /** A ball that lies still and gets sharp, some rows at a time. */
 type Job = { ball: Ball; key: string; axes: Axes; r: number; picture: ImageData; row: number };
 
-/** Milliseconds for balls in one picture. */
-const TIME = 3;
 /** How much coarser a ball in motion may be. In steps, because every other size needs a canvas of its own. */
 const STEPS = [1, 0.84, 0.7, 0.58, 0.48, 0.4];
 /** Before anything has been measured: what a slow computer needs that does this for the first time. */
@@ -57,7 +55,7 @@ export function createSprites(exact: boolean) {
     return took;
   };
   /** Goes on with a ball that lies still, for as long as there is time. */
-  const sharpen = (ball: Ball, scale: number, key: string, paints: Paints) => {
+  const sharpen = (ball: Ball, scale: number, key: string, paints: Paints, time: number) => {
     const { axes, r } = ball;
     const side = sideOf(ball, scale);
     if (
@@ -69,7 +67,7 @@ export function createSprites(exact: boolean) {
     )
       job = { ball, key, axes, r, picture: new ImageData(side, side), row: 0 };
     const cost = sprites.get(ball.owner)?.cost ?? FIRST;
-    const next = job.row + Math.max(6, Math.floor(TIME / (cost * side)));
+    const next = job.row + Math.max(6, Math.floor(time / (cost * side)));
     drawBall(job.picture, ball, side / 2 / r / EDGE, paints, job.row, next);
     job.row = next;
     if (next < side) return;
@@ -78,12 +76,13 @@ export function createSprites(exact: boolean) {
   };
 
   return {
-    /** Says if some of them still are behind. */
+    /** Takes about `time` milliseconds. Says if some of them still are behind. */
     draw(
       balls: Ball[],
       scaleOf: (ball: Ball) => number,
       paints: (ball: Ball) => Paints,
       look: string,
+      time: number,
     ): boolean {
       const all = balls.map((ball) => {
         const scale = scaleOf(ball);
@@ -98,23 +97,23 @@ export function createSprites(exact: boolean) {
         return { ball, scale, key, off: off > 0.02 ? off * (1 + (old?.age ?? 0)) : 0, old };
       });
       const late = all.filter(({ off }) => off).sort((a, b) => b.off - a.off);
-      let left = TIME;
+      let left = time;
       let behind = false;
-      for (const { ball, scale, key, off, old } of late) {
-        if (left <= 0 && off < 1e6 && old && !exact) {
+      for (const { ball, scale, key, old } of late) {
+        const needs = sideOf(ball, scale) ** 2 * (old?.cost ?? FIRST);
+        const could = exact ? 1 : Math.sqrt(Math.max(left, 0) / needs);
+        if (could < 0.4 && left < time && old?.key === key) {
           old.age++;
           behind = true;
           continue;
         }
-        const points = sideOf(ball, scale) ** 2 * (old?.cost ?? FIRST);
-        const could = exact ? 1 : Math.sqrt(Math.max(left, 0.5) / points);
         const fine = STEPS.find((step) => step <= could) ?? 0.4;
         left -= draw(ball, scale, fine, key, paints(ball));
         if (fine < 1) behind = true;
       }
       if (late.length) return behind;
       const [next] = all.filter(({ old }) => (old?.fine ?? 1) < 1);
-      if (next) sharpen(next.ball, next.scale, next.key, paints(next.ball));
+      if (next) sharpen(next.ball, next.scale, next.key, paints(next.ball), time);
       return next !== undefined;
     },
     get: (ball: Ball) => sprites.get(ball.owner)?.canvas,
