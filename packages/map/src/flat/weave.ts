@@ -8,6 +8,7 @@ import {
   pack,
   planned,
   ROW,
+  ringed,
   shades,
   starts,
   type Weave,
@@ -91,14 +92,8 @@ export function weave(
           x * (bands[b + 4] as number) + y * (bands[b + 5] as number) + z * (bands[b + 6] as number),
         );
         const threads = bands[b + 7] as number;
-        // The yarn on the table goes on in the middle winding of the outermost band, so that one lies straight there.
-        let [loosely, been] = [1, 0];
-        if (n === 0) {
-          been = ((around - begin) * (part < 0 ? -1 : 1)) / TURN;
-          been -= Math.floor(been);
-          const t = Math.min(1, Math.min(Math.abs(been - Math.abs(part)), 1 - been) * 10);
-          loosely = t * t * (3 - 2 * t);
-        }
+        // The yarn on the table goes on in the winding on top, so that one lies straight.
+        const loosely = n ? 1 : 0;
         const wander = wave(around * 2 + own) * 0.012 + wave(around * 5 + own * 3) * 0.006;
         const lat = asin(d) - (bands[b + 3] as number) + wander * loosely;
         let place = lat / wide + threads * 0.5;
@@ -106,9 +101,10 @@ export function weave(
         place += 0.1 * wave(place * 2.4 + around * 3 + own * 7) * loosely;
         const winding = Math.floor(place);
         const across = (place - winding) * 2 - 1;
-        if (n === 0 && part) {
+        if (n === 1 && part) {
           // The outermost band is being stripped, one winding a little after the other.
-          been += Math.max(0, Math.min(threads, winding)) * wide * 0.42;
+          let been = ((around - begin) * (part < 0 ? -1 : 1)) / TURN;
+          been += Math.max(0, Math.min(threads, winding)) * wide * 0.42 - Math.floor(been);
           been -= Math.floor(been);
           const left = Math.min(been - Math.abs(part), 1 - been);
           const cap = Math.max(0, Math.min(1, 1 - left / (wide * 0.08)));
@@ -150,7 +146,8 @@ export function weave(
           data[o + 3] = loose * 255;
           break;
         }
-        const along = (around * flat) / wide + (starts[n * KEPT + (winding & (KEPT - 1))] as number);
+        const along =
+          around * (n ? flat / wide : ringed(wide)) + (starts[n * KEPT + (winding & (KEPT - 1))] as number);
         const at = find(along, across);
         const leanS = (spun[at] as number) / 127.5 - 1;
         const leanT = (spun[at + 1] as number) / 127.5 - 1;

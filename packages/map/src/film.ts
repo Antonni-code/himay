@@ -1,3 +1,4 @@
+import { EYE } from './camera.ts';
 import { createDepth, tonesOf } from './depth.ts';
 import { draw, type Look } from './draw.ts';
 import { createLabels } from './labels.ts';
@@ -66,7 +67,7 @@ export async function createFilm(
     const time = at < BEFORE ? -1 : share * length;
     const told = at - BEFORE - run;
     scene.aim(time, 'done', null, jump ? null : passed);
-    scene.wind(0, passed || 1, text.box);
+    scene.wind(0, passed || 1, text.box, depth ? EYE : undefined);
     if (jump) scene.strands.settle();
     else scene.strands.step(passed);
     g.fillStyle = colours.bg;

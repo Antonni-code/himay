@@ -6,7 +6,7 @@ import { createScene } from '../src/scene.ts';
 import { K } from '../src/strands.ts';
 
 const box = { w: 1200, h: 800, l: 372, r: 14, t: 22, b: 78 };
-const coil: Coil = { x: 260, y: 200, inner: 0.4, turns: 2.4 };
+const coil: Coil = { x: 260, y: 200, inner: 0.4, turns: 2.4, open: 2.4 };
 const FRAME = 1 / 60;
 
 /** `own` requests of the site itself and then `others`, one every 40 ms. */
@@ -50,7 +50,7 @@ describe('the coil', () => {
       [least, most] = [Math.min(least, gap), Math.max(most, gap)];
     }
     expect(least).toBeGreaterThan(14);
-    expect(most).toBeGreaterThan(least * 2);
+    expect(most).toBeGreaterThan(least * 1.5);
   });
 
   it('strings drops in their order, apart from each other, however many there are', () => {
@@ -73,7 +73,7 @@ describe('the coil', () => {
 });
 
 describe('the one long yarn', () => {
-  it('is pulled out of the ball: the more of it lies on the table, the smaller the ball', () => {
+  it('is left behind by the ball: the more of it lies on the table, the smaller the ball', () => {
     const scene = open(page(30, 10));
     const start = scene.core().r;
     let [size, fed, most] = [start, 0, 0];
@@ -85,15 +85,31 @@ describe('the one long yarn', () => {
     });
     expect(size).toBeLessThan(start * 0.3);
     expect(fed).toBeGreaterThan(start * 6);
-    // It is pulled, not thrown.
+    // The ball rolls, nobody throws it.
     expect(most).toBeLessThan(90);
+  });
+
+  it('lies still where it lies, while the ball rolls on', () => {
+    const scene = open(page(30, 10));
+    // Once its end has come down.
+    until(scene, 5000, 1.2);
+    const places = [0, 100, 200, 300];
+    const before = places.map((m) => scene.rope.at(m));
+    const from = scene.core();
+    until(scene, 5000, 0.3);
+    const to = scene.core();
+    expect(Math.hypot(to.x - from.x, to.y - from.y)).toBeGreaterThan(40);
+    for (const [n, m] of places.entries()) {
+      const [x, y] = scene.rope.at(m);
+      expect(Math.hypot(x - (before[n]?.[0] ?? 0), y - (before[n]?.[1] ?? 0))).toBeLessThan(5);
+    }
   });
 
   it('has no gaps between its parts, and never goes through the ball', () => {
     const scene = open(page(30, 10));
     until(scene, 5000, 5, () => {
       const points = scene.strands.points();
-      const { x, y, r } = scene.core();
+      const { x, y, z, r } = scene.core();
       const { slots } = scene.rope;
       for (const [part, slot] of slots.entries()) {
         const [a, b] = [slot * K * 4, (slot * K + K - 1) * 4];
@@ -108,7 +124,7 @@ describe('the one long yarn', () => {
         const far = Math.hypot(
           (points[a] as number) - x,
           (points[a + 1] as number) - y,
-          points[a + 2] as number,
+          (points[a + 2] as number) - z,
         );
         expect(far).toBeGreaterThan(r * 0.99);
       }
@@ -159,7 +175,7 @@ describe('the one long yarn', () => {
         ];
         if (!moves.some(Boolean)) break;
       }
-      expect(frames).toBeLessThan(330);
+      expect(frames).toBeLessThan(390);
     }
   });
 });

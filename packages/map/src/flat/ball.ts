@@ -1,9 +1,9 @@
 import type { Tones } from '../dress.ts';
 import type { Scene } from '../scene.ts';
 import { alone } from './alone.ts';
-import { type Weave, wound } from './bands.ts';
+import { type Weave, type Wound, wound } from './bands.ts';
 import type { Crew } from './crew.ts';
-import { lit, shade } from './tone.ts';
+import { shade } from './tone.ts';
 
 /** `key` says when two pictures are the same, `finest` is the radius in pixels of the screen. */
 export type Wanted = { key: string; finest: number; look: Weave };
@@ -11,7 +11,6 @@ export type Wanted = { key: string; finest: number; look: Weave };
 export type Picture = { canvas: HTMLCanvasElement; r: number; side: number; coarse: boolean };
 
 type Way = {
-  quiet: number;
   /** Milliseconds that this thread may take for it. A film takes its time: null. */
   patience: number | null;
   crew: Crew | null;
@@ -20,7 +19,7 @@ type Way = {
 /** The ball of yarn for browsers without a graphics card, and its shadow on the table. True while it still has to get finer. */
 export function drawBall(g: CanvasRenderingContext2D, scene: Scene, tones: Tones, way: Way): boolean {
   const { x, y, r } = scene.core();
-  const { quiet, patience, crew } = way;
+  const { patience, crew } = way;
   if (r < 1) return false;
   const [left, top] = [x + r * 0.2, y + r * 0.42];
   const fall = g.createRadialGradient(left, top, r * 0.4, left, top, r * 1.32);
@@ -33,8 +32,9 @@ export function drawBall(g: CanvasRenderingContext2D, scene: Scene, tones: Tones
   const { yarns, dark } = tones;
   const ball = wound(scene.ball);
   const look: Weave = { ball, yarns, dark, touch };
-  const { pole, u } = ball.layers[0] as { pole: readonly number[]; u: readonly number[] };
-  const key = [...pole, ...u, ball.part, ball.wide, touch.x, touch.y, touch.much, ...tones.yarn]
+  const { pole, u } = ball.layers[1] as Wound['layers'][number];
+  const { u: foot } = ball.layers[0] as Wound['layers'][number];
+  const key = [...pole, ...u, ...foot, ball.part, ball.wide, touch.x, touch.y, touch.much, ...tones.yarn]
     .map((value) => value.toFixed(4))
     .join();
   const wanted: Wanted = { key, finest: r * g.getTransform().a, look };
@@ -42,13 +42,5 @@ export function drawBall(g: CanvasRenderingContext2D, scene: Scene, tones: Tones
   const { side } = picture;
   const half = (r * side) / 2 / picture.r;
   g.drawImage(picture.canvas, 0, 0, side, side, x - half, y - half, half * 2, half * 2);
-  if (quiet) {
-    g.globalAlpha = quiet;
-    g.fillStyle = lit(tones.paper, 1);
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fill();
-    g.globalAlpha = 1;
-  }
   return picture.coarse;
 }

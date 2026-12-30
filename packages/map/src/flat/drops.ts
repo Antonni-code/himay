@@ -1,5 +1,5 @@
 import type { Tones } from '../dress.ts';
-import type { Rgb } from '../gl/painter.ts';
+import type { Rgb } from '../gl/frame.ts';
 import { paper } from './paper.ts';
 import { over, ROOM, type Shine, under } from './shine.ts';
 import { lit, numberOf } from './tone.ts';

@@ -6,12 +6,12 @@ import { type Swing, swing, swinging } from './swing.ts';
 import { type Bundle, chance } from './types.ts';
 import { soft } from './vector.ts';
 
-/** How far under the ball a cord begins, by what angle before it gets to its owner, and how much it still goes round there. */
-const UNDER = 0.8;
+/** How far from the middle of the ball a cord begins, by what angle before it gets to its owner, and how much it still goes round. */
+const UNDER = 0.34;
 const EARLY = 1.5;
 const ROUND = 1.35;
-/** How much of it that is, in radii of the ball. There its drops come to light. */
-const HIDDEN = 0.34;
+/** How much of it is still wound up in there, in radii of the ball. Its drops come to light at the end of that. */
+const HIDDEN = 0.72;
 /** Points of a route for every strand. */
 const EACH = 32;
 
@@ -40,10 +40,13 @@ export function createCords(strands: Strands) {
   const spare: number[] = [];
   const path: Path = new Float32Array(K * 3);
   const run = new Float32Array(K);
-  let middle = { x: 0, y: 0, size: 1, table: 0 };
-  /** It lies on the table until it is past the long yarn. From there it rises to where its drops are. */
-  const height = ({ z, route }: Cord, s: number): number =>
-    middle.table + (z - middle.table) * soft(route.stem * 0.6, route.stem, s);
+  let middle = { x: 0, y: 0, z: 0, size: 1, table: 0 };
+  /** It comes down from the ball to the table, and lies there until it is past the long yarn. From there it rises to its drops. */
+  const height = ({ z, route }: Cord, s: number): number => {
+    const { table, size } = middle;
+    const falls = (middle.z - size * 0.42 - table) * (1 - soft(size * 0.3, size * 1.5, s));
+    return table + falls + (z - table) * soft(route.stem * 0.6, route.stem, s);
+  };
   const start = (bundle: Bundle): Cord => {
     const cord: Cord = {
       bundle,
@@ -103,7 +106,10 @@ export function createCords(strands: Strands) {
         const from = [middle.x + Math.cos(angle) * far, middle.y + Math.sin(angle) * far] as const;
         const heading = [Math.cos(angle + ROUND), Math.sin(angle + ROUND)] as const;
         const curl = { length: Math.max(0, length), pitch };
-        route({ from, heading, to: [x, y], curl, side: bundle.side, shake, peak }, into);
+        route(
+          { from, heading, to: [x + cord.came[0], y + cord.came[1]], curl, side: bundle.side, shake, peak },
+          into,
+        );
         cord.total = into.length[into.count - 1] as number;
         cord.z = chance(bundle.owner, 8) * deep;
       }

@@ -2,15 +2,15 @@ import type { Look } from './draw.ts';
 import type { Scene } from './scene.ts';
 import { K } from './strands.ts';
 
-/** How firmly a drop keeps its shape, and how soon it stops trembling. */
+/** How firmly a drop keeps its shape, and what holds that back. */
 const FIRM = 260;
-const CALMS = 9;
+const CALMS = 25;
 /** Water that hangs on a thread is always a little longer than it is wide. */
 const REST = 0.07;
 
 type Shape = { x: number; y: number; much: number; speed: number };
 
-/** What moves is drawn out along its way, and trembles when it stops: that is how one sees that a drop is water. */
+/** What moves is drawn out along its way, and rounds off softly when it stops: that is how one sees that a drop is water. */
 export function createJelly() {
   const known = new Map<number, Shape>();
   const way: [number, number] = [1, 0];
@@ -44,7 +44,7 @@ export function createJelly() {
       });
       return moves;
     },
-    /** Which way a drop is drawn out on the screen, as long as it is much. Along its thread, or across it when it bounces. */
+    /** Which way a drop is drawn out on the screen, as long as it is much. */
     form(slot: number, points: Float32Array): [number, number] {
       const j = (slot * K + K - 1) * 4;
       way[0] = (points[j] as number) - (points[j - 4] as number);

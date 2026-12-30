@@ -175,13 +175,13 @@ export function LensNote({ scan: { items, report }, choice, onPick, onFind }: Pr
         <p className="note">{NONE[lens]}</p>
       )}
       {lens === 'leaks' && list.length > 0 && (
-        <p className="note">Red threads carry something out. A dashed one is only possible.</p>
+        <p className="note">Red yarn carries something out. One red strand means it is only possible.</p>
       )}
       {lens === 'calls' && (
         <>
           <p className="note">
-            A blue thread runs from each file to what it asked for. The longest chain has{' '}
-            {count(chain.length, 'step')}:
+            Every colour of yarn is one company. Point at a file to see who asked for it, and what it asked
+            for. The longest chain has {count(chain.length, 'step')}:
           </p>
           <ul className="owners">
             {chain.map((item) => (

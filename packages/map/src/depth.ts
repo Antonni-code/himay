@@ -2,7 +2,8 @@ import { type Camera, createCamera } from './camera.ts';
 import type { Look } from './draw.ts';
 import { createDress, type Tones } from './dress.ts';
 import { yarns } from './dye.ts';
-import { createPainter, type Rgb } from './gl/painter.ts';
+import type { Rgb } from './gl/frame.ts';
+import { createPainter } from './gl/painter.ts';
 import { createPace } from './pace.ts';
 import { createPanes, type Pane } from './panes.ts';
 import type { Scene } from './scene.ts';
@@ -93,9 +94,10 @@ export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks)
     },
     /** `seconds` is null when nothing may travel: then everything is simply there. */
     paint(scene: Scene, look: Look, tones: Tones, seconds: number | null, gap: number): boolean {
-      const { x, y, r } = scene.core();
+      const { x, y, z, r } = scene.core();
+      const middle = scene.middle();
       const touch = scene.touch.now();
-      camera.centre(x, y);
+      camera.centre(middle.x, middle.y);
       camera.tilt(look.phase === 'scanning' && seconds !== null ? TILT : 0);
       if (seconds === null) {
         camera.settle();
@@ -109,10 +111,11 @@ export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed }: Hooks)
         strands,
         camera,
         ball: Math.max(1, r),
+        core: [x, y, z],
+        ground: scene.ground(),
         wool: skin.pack(scene.ball, camera),
         rope: [scene.rope.slots[0] as number, scene.rope.slots.length, scene.flow()],
         thick: scene.thick(),
-        ...dress.ball(),
         touch: [touch.x, touch.y, touch.much],
         clock: look.clock ?? 0,
         wave: scene.wave(),

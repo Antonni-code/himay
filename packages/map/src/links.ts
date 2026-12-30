@@ -3,26 +3,48 @@ import type { Mark } from './types.ts';
 import { type Point, soft } from './vector.ts';
 
 /** Seconds a thread needs from the file that asked to what it asked for. */
-const GROWS = 0.9;
+const GROWS = 0.38;
 
 type Link = { slot: number; off: number; from: Point; to: Point };
 export type Ends = { from: Point; to: Point };
 
 export const NOBODY: Map<string, Ends> = new Map();
-/** Which file asked for what, a thread each. Another service gets no more than one from every file. */
+/** The most threads for one file, or nothing could be told apart again. */
+const MANY = 24;
+
+/**
+ * Who asked for one file, up to the page itself, and what that file asked for: a thread each. Another service gets no more than
+ * one. Never the threads of all files at once: that was a tangle over everything, and said nothing.
+ */
 export function askers(
   marks: Mark[],
   time: number,
   index: Map<string, number>,
   spot: (at: number) => Point,
+  about: string,
 ): Map<string, Ends> {
   const wanted = new Map<string, Ends>();
+  const out = (id: string | null | undefined): number | undefined => {
+    const at = id ? index.get(id) : undefined;
+    return at !== undefined && (marks[at] as Mark).start <= time ? at : undefined;
+  };
+  const here = out(about);
+  if (here === undefined) return wanted;
+  for (let at = here; wanted.size < MANY; ) {
+    const from = out((marks[at] as Mark).parent);
+    if (from === undefined) break;
+    const key = `${(marks[from] as Mark).id} ${(marks[at] as Mark).id}`;
+    // Files drawn as one drop can have asked for each other.
+    if (wanted.has(key)) break;
+    wanted.set(key, { from: spot(from), to: spot(at) });
+    at = from;
+  }
+  // Everybody knows that the page itself asks for things.
+  if (!(marks[here] as Mark).parent) return wanted;
   for (const [at, { id, parent, owner, start }] of marks.entries()) {
-    // Everybody knows that the page itself asks for things.
-    const from = start > time || !parent || parent === 'r0' ? undefined : index.get(parent);
-    if (from === undefined || (marks[from] as Mark).start > time) continue;
-    const key = `${parent} ${marks[from]?.owner === owner ? id : owner}`;
-    if (!wanted.has(key)) wanted.set(key, { from: spot(from), to: spot(at) });
+    if (parent !== about || start > time || wanted.size >= MANY) continue;
+    const key = `${about} ${marks[here]?.owner === owner ? id : owner}`;
+    if (!wanted.has(key)) wanted.set(key, { from: spot(here), to: spot(at) });
   }
   return wanted;
 }

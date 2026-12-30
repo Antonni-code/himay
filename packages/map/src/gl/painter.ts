@@ -1,42 +1,15 @@
-import type { Camera } from '../camera.ts';
+import { EYE } from '../camera.ts';
 import { spin } from '../fibres.ts';
-import { K, type Strands } from '../strands.ts';
+import { K } from '../strands.ts';
 import { BALL, BALL_INK } from './ball.ts';
 import { BEAD, BEAD_INK, BEADS } from './drops.ts';
+import type { Frame } from './frame.ts';
 import { FULL, GLASS_INK, PANES, TABLE_INK } from './glass.ts';
 import { picture, program, rows, sheet } from './program.ts';
 import { PIECES, SHADOW_INK, STRAND, YARN, YARN_INK } from './yarn.ts';
 
 /** The texture unit that keeps the fibres. */
 const FIBRES = 2;
-
-export type Rgb = [number, number, number];
-type Point3 = readonly [number, number, number];
-export type Frame = {
-  strands: Strands;
-  camera: Camera;
-  ball: number;
-  /** The bands of the ball, three times four numbers each, and what is gone of the outermost. */
-  wool: { bands: Float32Array; front: readonly [number, number]; wide: number; rolled: number };
-  /** The first strand of the one long yarn, how many it has, and how far it has run. */
-  rope: Point3;
-  thick: number;
-  /** How far the untouched colours show, and how far the ball steps back. */
-  quiet: number;
-  /** The finger on the ball, in radii from its middle, and how deep it goes. */
-  touch: Point3;
-  clock: number;
-  /** Pixels from the ball to the light that runs over everything. */
-  wave: number;
-  threads: { data: Float32Array; count: number };
-  beads: { data: Float32Array; count: number };
-  /** Middle and half size of every pane, then its corner, accent and presence. */
-  panes: { shape: Float32Array; stuff: Float32Array; count: number };
-  pointer: readonly [number, number];
-  tones: { paper: Rgb; pane: Rgb; accent: Rgb; yarns: Rgb[]; dark: boolean };
-  /** 1 for people who asked for less transparency. */
-  solid: number;
-};
 
 /** Draws thread, beads and glass on the graphics card. Null where a browser has none for us. `slow` takes any. */
 export function createPainter(canvas: HTMLCanvasElement, slow = false) {
@@ -88,15 +61,35 @@ export function createPainter(canvas: HTMLCanvasElement, slow = false) {
       scene.size(canvas.width, canvas.height);
       shadow.size(Math.ceil(w / 3), Math.ceil(h / 3));
     },
-    paint({ strands, camera, ball, wool, rope, thick, clock, tones, panes, pointer, solid, ...what }: Frame) {
+    paint({
+      strands,
+      camera,
+      core,
+      ground,
+      ball,
+      wool,
+      rope,
+      thick,
+      clock,
+      tones,
+      panes,
+      pointer,
+      solid,
+      ...what
+    }: Frame) {
       const [yaw, pitch] = camera.angles();
       const dusk = tones.dark ? 1 : 0;
+      const [sx, sy, near] = camera.see(core);
       const stand = (one: ReturnType<typeof program>) => {
         one.use();
         one.set('room', w, h);
         one.set('mid', ...camera.middle());
         one.set('turn', Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch));
         one.set('ball', ball);
+        one.set('core', ...core);
+        // How near something is and how large it looks say the same.
+        one.set('seat', sx, sy, EYE - EYE / near, near);
+        one.set('ground', ground);
         one.set('paper', ...tones.paper);
         one.set('dusk', dusk);
         one.set('clock', clock);
@@ -132,19 +125,35 @@ export function createPainter(canvas: HTMLCanvasElement, slow = false) {
       cover();
       gl.enable(gl.DEPTH_TEST);
       gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-      stand(wound);
-      wound.list('band', wool.bands);
-      wound.set('front', ...wool.front);
-      wound.set('wide', wool.wide);
-      wound.set('rolled', wool.rolled);
-      wound.list('yarns', new Float32Array(tones.yarns.flatMap((tone) => [...tone, 1])));
-      wound.set('quiet', what.quiet);
-      wound.set('touch', ...what.touch);
-      cover();
-      gl.bindTexture(gl.TEXTURE_2D, points);
-      stand(yarn);
-      yarn.set('thrown', 0);
-      threads.draw((PIECES + 1) * 2, what.threads.count);
+      const list = new Float32Array(tones.yarns.flatMap((tone) => [...tone, 1]));
+      for (const loose of [0, 1]) {
+        if (loose) {
+          // What is as fine as down is mixed with what lies behind it, and hides nothing.
+          gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+          gl.enable(gl.BLEND);
+          gl.blendEquation(gl.FUNC_ADD);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.depthMask(false);
+        }
+        stand(wound);
+        wound.set('loose', loose);
+        wound.list('band', wool.bands);
+        wound.set('front', ...wool.front);
+        wound.set('wide', wool.wide);
+        wound.set('rolled', wool.rolled);
+        wound.list('yarns', list);
+        wound.set('touch', ...what.touch);
+        cover();
+        gl.bindTexture(gl.TEXTURE_2D, points);
+        stand(yarn);
+        yarn.set('loose', loose);
+        yarn.set('thrown', 0);
+        yarn.set('leak', ...tones.leak);
+        threads.draw((PIECES + 1) * 2, what.threads.count);
+      }
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+      gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       if (what.beads.count) {
         // The drops look through at the thread, so that has to be readable first.
         scene.end(false);

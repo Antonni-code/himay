@@ -28,27 +28,31 @@ function rested() {
   const cord = scene.cords.of('Service') as NonNullable<ReturnType<typeof scene.cords.of>>;
   return { scene, step, cord, comb: createComb(scene) };
 }
-const rests = (step: () => boolean) => {
-  let frames = 0;
-  while (step() && frames < 900) frames++;
-  return frames;
-};
 
 describe('the long yarn', () => {
-  it('carries a push along as a wave, and comes to rest', () => {
+  it('gives way where it is drawn, takes what is next to it along, and never swings past its place', () => {
     const ripple = createRipple();
-    ripple.push(0.2, 0, 500);
-    const far = { near: 0, later: 0 };
-    let frames = 0;
-    for (; ripple.step(FRAME, 3000, 2800) && frames < 900; frames++) {
-      const there = Math.abs(ripple.at(0.6)[1]);
-      if (frames < 12) far.near = Math.max(far.near, there);
-      else far.later = Math.max(far.later, there);
+    const drawn = (much: number) =>
+      ripple.lean((wish) => {
+        for (let n = 60; n < 80; n++) wish[n * 2] = much;
+      });
+    drawn(20);
+    let last = 0;
+    for (let n = 0; n < 90; n++) {
+      ripple.step(FRAME, 3000, 2800);
+      const now = ripple.at(0.5)[0];
+      expect(now).toBeGreaterThan(last - 0.05);
+      expect(now).toBeLessThan(20.5);
+      last = now;
     }
-    expect(far.near).toBeLessThan(0.05);
-    expect(far.later).toBeGreaterThan(0.5);
-    expect(frames).toBeLessThan(240);
-    expect(ripple.at(0.2)).toEqual([0, 0]);
+    expect(last).toBeGreaterThan(12);
+    expect(ripple.at(0.4)[0]).toBeGreaterThan(0.5);
+    drawn(0);
+    let frames = 0;
+    for (; ripple.step(FRAME, 3000, 2800) && frames < 900; frames++)
+      expect(ripple.at(0.5)[0]).toBeGreaterThan(-0.5);
+    expect(frames).toBeLessThan(120);
+    expect(ripple.at(0.5)).toEqual([0, 0]);
   });
 
   it('stays in bounds however hard it is pushed and however short it is', () => {
@@ -60,21 +64,29 @@ describe('the long yarn', () => {
     }
   });
 
-  it('is plucked by a pointer that passes, and takes its drops along', () => {
+  it('leans to a pointer that comes near, with its drops, and lies back behind it', () => {
     const { scene, step, comb } = rested();
     const [x, y] = scene.rope.at(scene.rope.fed() * 0.5);
     const before = scene.strands.points().slice();
-    expect(comb.pass(x + 40, y + 40, 80, 80, see)).toBe(true);
-    for (let n = 0; n < 5; n++) step();
-    const moved = scene.strands.points().map((value, i) => Math.abs(value - (before[i] as number)));
-    expect(Math.max(...moved)).toBeGreaterThan(3);
-    expect(rests(step)).toBeLessThan(300);
-    expect(comb.pass(20, 20, 5, 5, see)).toBe(false);
+    const most = () =>
+      Math.max(...scene.strands.points().map((value, i) => Math.abs(value - (before[i] as number))));
+    const drawn = (at: [number, number] | null) => {
+      comb.lean(at, see);
+      for (let n = 0; n < 60; n++) step();
+    };
+    drawn([x + 9, y + 9]);
+    expect(most()).toBeGreaterThan(3);
+    // It comes to the pointer and no further.
+    expect(most()).toBeLessThan(14);
+    drawn(null);
+    expect(most()).toBeLessThan(0.5);
+    drawn([20, 20]);
+    expect(most()).toBeLessThan(0.5);
   });
 });
 
 describe('a cord', () => {
-  it('comes along when a hand pulls at its end, the further the harder, and swings back', () => {
+  it('comes along when a hand pulls at its end, the further the harder, and goes back softly', () => {
     const { scene, step, cord, comb } = rested();
     const [x, y] = [cord.x, cord.y];
     expect(comb.take(x, y, 12, see)).toBe(true);
@@ -90,8 +102,8 @@ describe('a cord', () => {
     let least = 1e9;
     let frames = 0;
     for (; step() && frames < 900; frames++) least = Math.min(least, cord.x - x);
-    // Past its place and back.
-    expect(least).toBeLessThan(-5);
+    // Yarn is heavy: it hardly goes past its place.
+    expect(least).toBeGreaterThan(-6);
     expect(frames).toBeLessThan(420);
     expect(Math.hypot(cord.x - x, cord.y - y)).toBeLessThan(1);
     expect(scene.placed()).not.toBeNull();

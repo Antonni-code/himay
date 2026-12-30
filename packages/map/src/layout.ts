@@ -134,6 +134,8 @@ function simulate(nodes: Node[], ticks: number, hold: (node: Node) => void): voi
 
 type Room = { cx: number; cy: number; width: number; height: number; small: number };
 
+/** How often the yarn goes round the ball. Its free end then lies near the place where it came down first. */
+const TURNS = 2.1;
 /** How much of the table the yarn takes. With nobody around it, nearly all of it. It goes round as often as its drops need. */
 function room(
   { width, height, small }: Pick<Room, 'width' | 'height' | 'small'>,
@@ -147,9 +149,10 @@ function room(
   const [x, y] = [reach(width), reach(height)];
   const inner = (core * 1.12 + thick * 1.6) / Math.min(x, y);
   const round = 0.78 * TURN * Math.sqrt((x * x + y * y) / 2);
-  const most = Math.max(1.7, Math.min(3.6, ((1 - inner) * Math.min(x, y)) / (thick * 2.6)));
-  const turns = Math.max(1.7, Math.min(most, (need * 1.9) / round));
-  return { x, y, inner, turns };
+  // A page that loads asks for more and more. What has been laid must not move for that, so only a real crowd gets more turns.
+  const most = ((1 - inner) * Math.min(x, y)) / (thick * 2.6);
+  const turns = need * 1.5 > round * TURNS && most > TURNS + 1 ? TURNS + 1 : TURNS;
+  return { x, y, inner, turns, open: turns };
 }
 /** Shares the circle between owners by how many requests they have. Neighbours in time end up near each other. */
 function around(marks: Mark[], { cx, cy, width, height, small }: Room): Bundle[] {

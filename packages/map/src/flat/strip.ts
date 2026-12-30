@@ -1,5 +1,5 @@
-import { LONG } from '../fibres.ts';
-import type { Rgb } from '../gl/painter.ts';
+import { first, LONG } from '../fibres.ts';
+import type { Rgb } from '../gl/frame.ts';
 import { paper } from './paper.ts';
 import { seenFrom } from './sizes.ts';
 
@@ -19,7 +19,14 @@ export const period = (thick: number): number => LONG * thick;
  * A length of straight yarn that lies in one direction, from the same fibres and in the same light as `gl/wool.ts`, so that
  * yarn drawn with a brush is the same yarn.
  */
-export function strip(thick: number, way: number, tone: Rgb, dark: boolean): HTMLCanvasElement {
+export function strip(
+  thick: number,
+  way: number,
+  tone: Rgb,
+  dark: boolean,
+  /** Another colour for one of its plies. */
+  ply: Rgb | null = null,
+): HTMLCanvasElement {
   const [w, h] = [Math.ceil(period(thick) + LONGEST * thick + 2), Math.ceil(thick * DOWN)];
   const [canvas, g] = paper(w, h);
   const image = new ImageData(w, h);
@@ -30,7 +37,8 @@ export function strip(thick: number, way: number, tone: Rgb, dark: boolean): HTM
   /** How much its side, its length and its top look at the lamp. */
   const [side, on, top] = [-sin * LAMP[0] + cos * LAMP[1], cos * LAMP[0] + sin * LAMP[1], LAMP[2]];
   const glow = (dark ? 0.98 : 1.1) * 255;
-  const deeper = tone.map((value) => 0.55 * Math.log(Math.max(0.02, value)));
+  const deeper = (one: Rgb) => one.map((value) => 0.55 * Math.log(Math.max(0.02, value)));
+  const [own, other] = [deeper(tone), ply && deeper(ply)];
   for (let y = 0, o = 0; y < h; y++) {
     const across = (y + 0.5 - h / 2) / (thick / 2);
     const stands = Math.abs(across) > 1.02;
@@ -42,8 +50,9 @@ export function strip(thick: number, way: number, tone: Rgb, dark: boolean): HTM
       const lamp = Math.max(0, (leanS * side + leanT * on + leanN * top + 0.4) / 1.4);
       const light = stands ? beside : ((spun[at + 2] as number) / 200) * (0.26 + 1.04 * lamp);
       const shade = 1 - Math.min(1, light);
+      const [dye, depth] = ply && other && first((x + 0.5) / thick, across) ? [ply, other] : [tone, own];
       for (let n = 0; n < 3; n++)
-        data[o + n] = (tone[n] as number) * light * (1 + shade * (deeper[n] as number)) * glow;
+        data[o + n] = (dye[n] as number) * light * (1 + shade * (depth[n] as number)) * glow;
       data[o + 3] = Math.min(255, (spun[at + 3] as number) * (stands ? 1.8 : 1));
     }
   }

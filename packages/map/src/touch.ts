@@ -31,6 +31,8 @@ export function createTouch() {
     letGo() {
       held = false;
     },
+    /** Whether there is a pointer on the ball. */
+    on: () => near > 0,
     /** The place of the finger and how deep it goes. */
     now: () => ({ x, y, much: much * 0.62 + sunk * 0.5 }),
     /** False once nothing moves. `still` for people who asked for less motion. */

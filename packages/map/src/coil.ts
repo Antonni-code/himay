@@ -1,28 +1,33 @@
 import { chance } from './types.ts';
 import { soft } from './vector.ts';
 
-/** How the yarn lies on the table: half as wide and as high as it gets, how far in it begins, and how often it goes round. */
-export type Coil = { x: number; y: number; inner: number; turns: number };
+/**
+ * How the yarn lies on the table: half as wide and as high as it gets, how far in it begins, how often it goes round, and how
+ * many of these turns lie apart from each other. While it still makes room for one more, that one goes round the ball.
+ */
+export type Coil = { x: number; y: number; inner: number; turns: number; open: number };
 
 export const TURN = Math.PI * 2;
 /** Where the yarn comes down from the ball: below it, a little to the left. From there it goes round with the clock. */
 export const BEGIN = 1.95;
 /** A hand does not lay a spiral. Every loop lies a little beside the one before, closer here and wider there. */
 const SWAY = 0.1;
-const sway = (w: number): number => 0.62 * Math.sin(w * 0.86 + 0.9) + 0.38 * Math.sin(w * 2.1 + 2.4);
+const sway = (v: number): number => 0.62 * Math.sin(v * 0.86 + 0.9) + 0.38 * Math.sin(v * 2.1 + 2.4);
 
 /** The place on the table, seen from the middle of the ball, where the yarn lies after going round by an angle. */
-export function lies({ x, y, inner, turns }: Coil, w: number): [number, number] {
-  const share = w / (turns * TURN);
-  const far = 1 - (1 - inner) * Math.max(0, 1 - share) ** 1.5 + SWAY * soft(0, 0.3, share) * sway(w);
+export function lies({ x, y, inner, turns, open }: Coil, w: number): [number, number] {
+  // Counted from its free end: that comes down first, and stays where it is however much follows.
+  const v = turns * TURN - w;
+  const share = Math.min(1, v / (open * TURN));
+  const far = 1 - (1 - inner) * Math.max(0, share) ** 1.2 + SWAY * soft(0, 0.3, 1 - share) * sway(v);
   return [Math.cos(BEGIN + w) * far * x, Math.sin(BEGIN + w) * far * y];
 }
 
 /** Part of the way from one coil to another. The other one itself once nobody could tell them apart. */
 export function nearer(a: Coil, b: Coil, share: number): Coil {
-  if (a === b || Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.turns - b.turns) * 9 < 0.3) return b;
+  if (a === b || Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.open - b.open) * 9 < 0.3) return b;
   const mix = (name: keyof Coil) => a[name] + (b[name] - a[name]) * share;
-  return { x: mix('x'), y: mix('y'), inner: mix('inner'), turns: mix('turns') };
+  return { x: mix('x'), y: mix('y'), inner: mix('inner'), turns: b.turns, open: mix('open') };
 }
 
 /** Steps a turn is measured in. */

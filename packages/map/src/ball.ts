@@ -8,13 +8,13 @@ export const LAYERS = 30;
 /** How thick the yarn is on a whole ball with a radius of 1. It stays that thick while the ball gets smaller. */
 export const THREAD = 0.05;
 const TURN = Math.PI * 2;
-/** The yarn goes round this axis: nearly the way one looks, so that it crosses the front below and the back above. */
+/** On a ball that lies still the yarn goes round this axis: nearly the way one looks, so that it crosses the front below and the back above. */
 const AXIS: Point = long([0.1, 0.52, -0.85], 1);
 /** Radians a second at most that a pointer rolls the ball, and how soon it stops by itself. */
 const ROLLS = 2.6;
 const STOPS = 2.1;
 /** Radians a second at most that the ball tumbles to bring its next band under the running end. It is no wheel. */
-const TUMBLE = 1.5;
+const TUMBLE = 2.2;
 
 /** Bands of raw wool that lie on the outside. They are what a hand pulls off, and every colour lies under them. */
 export const BANDS = 5;
@@ -36,10 +36,21 @@ function lay(index: number): Band {
   return { u, q: cross(pole, u), pole, lean: outer ? 0 : (chance(name, 9) - 0.5) * 0.6, threads, yarn };
 }
 
+/** Where the yarn leaves the ball, which way it runs on round it from there, and what it goes round. All for a radius of 1. */
+export type Leaves = { foot: Point; on: Point; pole: Point };
+/** By what angle the yarn is in the air between the table and the ball. */
+const LIFT = 1.3;
+
 /** The place on the ball, in the ring the yarn runs off, that is seen in a direction. */
 const spot = (angle: number): Point => {
   const [x, y] = [Math.cos(angle), Math.sin(angle)];
   return long([x, y, -(AXIS[0] * x + AXIS[1] * y) / AXIS[2]], 1);
+};
+/** How it leaves a ball that lies still: from its front, low on the right. */
+export const REST: Leaves = {
+  foot: spot(BEGIN - LIFT),
+  on: cross(AXIS, spot(BEGIN - LIFT)),
+  pole: AXIS,
 };
 
 /**
@@ -57,7 +68,9 @@ export function createBall() {
   /** How much of the outermost band is gone, where that began, and which way round it comes off. */
   let [part, begin, way] = [0, 0, 1];
   let turned: Matrix = NONE;
-  let foot = spot(BEGIN);
+  let { foot, on, pole }: Leaves = REST;
+  /** How much yarn there is from its free end up to the ball, in thicknesses. */
+  let ran = 0;
   let roll: Point = [0, 0, 0];
   /** The way a hand has set it rolling. */
   let hand: Point = [0, 0, 0];
@@ -67,9 +80,9 @@ export function createBall() {
 
   /** The end of the band that is being stripped now lies where the yarn leaves the ball. */
   const start = () => {
-    const { u, q, pole } = at(first);
+    const { u, q, pole: own } = at(first);
     const near = unrotate(turned, foot);
-    way = dot(rotate(turned, pole), AXIS) < 0 ? -1 : 1;
+    way = dot(rotate(turned, own), pole) < 0 ? -1 : 1;
     begin = Math.atan2(dot(q, near), dot(u, near)) - way * part * TURN;
   };
   const end = (): Point => {
@@ -80,10 +93,10 @@ export function createBall() {
   start();
   /** Brings the band that the yarn comes from under the running end, so that one goes on in the other. */
   const tumble = (pull: number, seconds: number) => {
-    const late = dot(AXIS, cross(end(), foot));
+    const late = dot(pole, cross(end(), foot));
     let goal = plus(
-      plus([0, 0, 0], AXIS, late * 2.4),
-      cross(rotate(turned, at(first).pole), AXIS),
+      plus([0, 0, 0], pole, late * 2.4),
+      cross(rotate(turned, at(first).pole), pole),
       way * 1.5,
     );
     if (dot(goal, goal) > TUMBLE * TUMBLE) goal = long(goal, TUMBLE);
@@ -127,20 +140,29 @@ export function createBall() {
         start();
       }
     },
-    /** The yarn leaves the ball at an angle now, and the ball itself was turned under it by `spin`. */
-    turn(angle: number, spin: number, seconds: number | null): boolean {
-      foot = spot(angle);
+    /** So much yarn has left it by now, in thicknesses. */
+    runs(far: number) {
+      ran = far;
+    },
+    /** The yarn leaves the ball like this now, and the ball itself was turned under it by `spin`. */
+    turn(next: Leaves, spin: number, seconds: number | null): boolean {
+      // Its own yarn holds the ball, so it turns along with the way that leaves it.
+      const carry = (p: Point): Point =>
+        plus(plus(long(next.foot, dot(p, foot)), next.on, dot(p, on)), next.pole, dot(p, pole));
+      if (next.foot !== foot)
+        turned = spun([carry(turned[0]), carry(turned[1]), carry(turned[2])], [0, 0, 0]);
+      ({ foot, on, pole } = next);
       if (seconds === null) {
         start();
-        const askew = cross(rotate(turned, at(first).pole), AXIS);
+        const askew = cross(rotate(turned, at(first).pole), pole);
         const sine = Math.sqrt(dot(askew, askew));
         if (sine) turned = spun(turned, long(askew, way * Math.asin(Math.min(1, sine))));
         start();
         return false;
       }
       tumble(1, seconds);
-      turned = spun(turned, plus(plus([0, 0, 0], roll, seconds), AXIS, spin));
-      rolled = (rolled - (roll[2] * seconds + AXIS[2] * spin) / TURN) % 1;
+      turned = spun(turned, plus(plus([0, 0, 0], roll, seconds), pole, spin));
+      rolled = (rolled - (roll[2] * seconds + pole[2] * spin) / TURN) % 1;
       drift(seconds);
       return true;
     },
@@ -153,8 +175,9 @@ export function createBall() {
       drift(seconds);
       return dot(roll, roll) + dot(hand, hand) > 0;
     },
-    /** Where the yarn leaves the ball, and which way it runs on round it. Both for a radius of 1. */
-    end: (): { foot: Point; on: Point } => ({ foot, on: cross(AXIS, foot) }),
+    end: (): Leaves => ({ foot, on, pole }),
+    /** The last winding of all, which lies on top. The yarn on the table goes on in it: that is how one sees that they are one. */
+    ring: () => ({ index: 0, u: foot, pole, lean: 0, threads: 1, yarn: 0, ran }),
     /** The turns it has made, for the down on its outline. */
     rolled: () => rolled,
     wide: () => wide,

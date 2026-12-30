@@ -1,17 +1,20 @@
 import type { Cord } from './cords.ts';
 import { SPOTS } from './ripple.ts';
 import type { Scene } from './scene.ts';
-import type { Point } from './vector.ts';
+import { type Point, soft } from './vector.ts';
 
 type See = (point: Point) => [x: number, y: number, near: number];
 type Pair = [x: number, y: number];
+const NONE: Pair = [0, 0];
 
-/** Pixels around a pointer in which yarn feels it pass. */
-const WIDE = 15;
-/** The speed that one pixel of a pointer's way gives to the yarn, to the stem of a cord and to its end. */
-const YARN = 36;
-const STEM = 11;
-const END = 1.6;
+/** Pixels around a pointer in which yarn is drawn to it, how much of the way it comes, and how much of the yarn does. */
+const WIDE = 42;
+const COMES = 0.85;
+const LONG = 64;
+/** The yarn on both sides holds such a short piece back, so it has to be drawn that much harder. */
+const HARD = 2.4;
+/** The same for the end of a cord with all its drops: they are heavier. */
+const [ROOM, HEAVY, MOST] = [44, 0.16, 9];
 /** Places looked at along a stem. */
 const PLACES = 12;
 /** Pixels at which yarn is pulled half as far as the hand that pulls it. The further, the harder. */
@@ -23,7 +26,7 @@ type Held = { x: number; y: number } & (
   | { what: 'stem'; cord: Cord; at: number }
 );
 
-/** Yarn under a hand: a pointer that passes plucks it like a string, and one that presses can pull at it. */
+/** Yarn under a hand: it leans to a pointer that comes near and lies back behind it, and one that presses can pull at it. */
 export function createComb({ rope, ripple, cords, thick }: Scene) {
   let held: Held | null = null;
 
@@ -57,46 +60,66 @@ export function createComb({ rope, ripple, cords, thick }: Scene) {
   const middle = (cord: Cord): Point => [cord.x, cord.y, cord.z];
 
   return {
-    /** A pointer has come to a point of the screen, and takes along a little what was in its way. True if anything was. */
-    pass(x: number, y: number, dx: number, dy: number, see: See): boolean {
-      const step = Math.hypot(dx, dy);
-      if (held || !step || step > 400) return false;
-      /** How near the pointer came to a place on its way, however few points of that the browser has told. */
-      const far = (px: number, py: number) => {
-        const back = Math.max(0, Math.min(1, ((x - px) * dx + (y - py) * dy) / (step * step)));
-        return Math.hypot(px - x + dx * back, py - y + dy * back);
-      };
-      let felt = false;
+    /** Everything near the pointer leans a little to it. Without a pointer it all lies where it belongs. */
+    lean(at: Pair | null, see: See) {
+      ripple.lean(null);
+      for (const cord of cords.all()) [cord.lean, cord.draws] = [0, NONE];
+      if (!at || held) return;
+      const [x, y] = at;
+      const far = (px: number, py: number) => Math.hypot(px - x, py - y);
       const [whole, fed] = [rope.whole(), rope.fed()];
+      /** The piece of yarn that is nearest, as it would lie by itself, and how far along that the pointer is. */
+      let best = { far: WIDE, share: 0, by: NONE as Pair, p: null as Point | null };
+      let before: Pair | null = null;
       for (let n = 0; n < SPOTS; n++) {
         const share = n / (SPOTS - 1);
         if (share * whole > fed) break;
-        const p = rope.at(share * whole);
+        const [px, py, pz] = rope.at(share * whole);
+        const [ox, oy] = ripple.at(share);
+        const p: Point = [px - ox, py - oy, pz];
         const [sx, sy] = see(p);
-        const much = Math.exp(-((far(sx, sy) / WIDE) ** 2)) * YARN;
-        if (much < 0.3) continue;
-        const [wx, wy] = under(see, p, dx, dy);
-        ripple.push(share, wx * much * 0.4, wy * much * 0.4);
-        felt = true;
+        if (before) {
+          const [dx, dy] = [sx - before[0], sy - before[1]];
+          const t = ((x - before[0]) * dx + (y - before[1]) * dy) / (dx * dx + dy * dy || 1);
+          const on = Math.max(0, Math.min(1, t));
+          const by: Pair = [x - before[0] - dx * on, y - before[1] - dy * on];
+          const here = Math.hypot(...by);
+          if (here < best.far) best = { far: here, share: (n - 1 + on) / (SPOTS - 1), by, p };
+        }
+        before = [sx, sy];
       }
+      let near: { cord: Cord; at: number; far: number } | null = null;
       for (const cord of drawn()) {
         const stem = nearest(cord, see, far);
-        const much = Math.exp(-((stem.far / WIDE) ** 2)) * STEM;
-        const [wx, wy] = under(see, middle(cord), dx, dy);
-        if (much > 0.2) {
-          const [nx, ny] = aside(cord);
-          cord.swing += (wx * nx + wy * ny) * much;
-          cord.peak += (stem.at - cord.peak) * 0.5;
-          felt = true;
-        }
-        const [mx, my, near] = see(middle(cord));
-        if (far(mx, my) > (cord.bundle.reach + 6) * near) continue;
-        cord.goes[0] += wx * END;
-        cord.goes[1] += wy * END;
-        cord.loose = Math.max(cord.loose, 0.6);
-        felt = true;
+        if (stem.far < Math.min(best.far, near?.far ?? WIDE)) near = { cord, ...stem };
+        const [mx, my, size] = see(middle(cord));
+        const off = far(mx, my) / size - cord.bundle.reach;
+        if (off > ROOM) continue;
+        const [wx, wy] = under(see, middle(cord), x - mx, y - my);
+        const much = HEAVY * (1 - soft(0, ROOM, off));
+        const fits = Math.min(1, MOST / (Math.hypot(wx, wy) * much || 1));
+        cord.draws = [wx * much * fits, wy * much * fits];
       }
-      return felt;
+      /** Yarn right under the pointer stays there, and what is too far away does not come at all. */
+      const much = (off: number) => COMES * (1 - (off / WIDE) ** 2) ** 2;
+      if (near) {
+        const { cord } = near;
+        const p = cord.line.at(cord.total - near.at * cord.route.stem);
+        const [sx, sy] = see(p);
+        const [wx, wy] = under(see, p, x - sx, y - sy);
+        const [nx, ny] = aside(cord);
+        cord.lean = (wx * nx + wy * ny + cord.shake) * much(near.far);
+        cord.peak += (Math.max(0.2, near.at) - cord.peak) * 0.3;
+      } else if (best.p) {
+        const [wx, wy] = under(see, best.p, ...best.by);
+        const [come, step] = [much(best.far), whole / (SPOTS - 1)];
+        ripple.lean((wish) => {
+          for (let n = 0; n < SPOTS; n++) {
+            const share = come * HARD * Math.exp(-((((n - best.share * (SPOTS - 1)) * step) / LONG) ** 2));
+            [wish[n * 2], wish[n * 2 + 1]] = [wx * share, wy * share];
+          }
+        });
+      }
     },
     /** A hand closes on whatever lies there, no further away than `reach`. True if it has hold of something. */
     take(x: number, y: number, reach: number, see: See): boolean {
@@ -144,7 +167,7 @@ export function createComb({ rope, ripple, cords, thick }: Scene) {
       }
       return true;
     },
-    /** Lets go, and all that was pulled springs back. */
+    /** Lets go, and all that was pulled goes back to its place. */
     letGo() {
       if (held?.what === 'yarn') ripple.letGo();
       else if (held) [held.cord.held, held.cord.bow, held.cord.loose] = [null, null, 1];

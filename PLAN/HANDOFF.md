@@ -2,10 +2,10 @@
 
 - Active task: none. The first release is v0.1.0 (2026-12-25), see Releases on GitHub. Ideas for a next round: the end of `PLAN/archive/15-flow.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
 - Branch: `main`. Every merge to `main` goes online. Its commit ids changed on 2026-12-25, so never merge an older branch into it
-- Last completed: phase 31, one ball wound from many coloured yarns, spun from real fibres (`PLAN/archive/31-many-yarns.md`)
-- Verification (2026-12-30): `pnpm check` passes, 306 tests. `pnpm e2e`, run in groups: 32 of 33 pass. "Three hundred requests stay smooth" fails on the computer used that day, drawn without a graphics card, and so does the code before phase 31. Five runs each, limit 8 ms. Scan p95: 6.7 to 10.9 before, 9.1 to 12.5 now, in the middle 10.0 and 9.8. Replay p99: 5.6 to 12.2 before, 6.2 to 15.3 now, in the middle 10.7 and 6.8. No attack tests: worker, egress and masking did not change
+- Last completed: phase 32, a ball that rolls and leaves its yarn, softer hands on the map (`PLAN/archive/32-yarn-behaves.md`)
+- Verification (2026-12-30): `pnpm check` passes, 313 tests. `pnpm e2e`, run in groups: 32 of 33 pass. "Three hundred requests stay smooth" (limit 8 ms) fails on the computer used that day, drawn without a graphics card, and so does the code before phase 32. Five runs each, in the middle: scan p95 9.8 before and 11.3 now, replay p99 6.8 before and 7.1 now. No attack tests: worker, egress and masking did not change
 - Broken / mocked / uncommitted: the README film (`docs/himay.gif`) still shows the look before phase 22. Two unit tests can fail on a busy computer and pass alone: the 5 second one in `apps/worker/test/recorder.test.ts`, and "exits with 2" in `apps/cli/test/run.test.ts`, which expects the first of two missing files to be named first
-- Next step: hear what the owner says about the many yarns. Once they like it, a new README film
+- Next step: hear what the owner says about the rolling ball and the hover. Once they like it, a new README film
 - Read first: `PLAN/CONTEXT.md`, `PLAN/CLOUDFLARE.md`, then the critique below
 
 ## Not proven yet
