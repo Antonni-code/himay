@@ -18,6 +18,13 @@ Asked by the owner on 2026-12-30: the page had no style and looked the same afte
 - Yarn caught between two balls trembled for ever after a company was opened, so drawing never stopped. It now comes to rest, and a test opens every company at three window sizes to make sure.
 - The tests for this counted pictures in a list that stopped growing at 600. A page that never came to rest passed them.
 
+## After the live check (phase 34)
+
+- A ball rolled away from the pointer just before one could click it. It now stays under the hand that reaches for it. Two tests move a hand the way people do.
+- Single points of small balls shone white where a sum fails at the edge of a thread (`sane` in `gl/yarn.ts`).
+- The line under a short name could lie behind the time card.
+- A page that talks to nobody kept its coloured ball in the flat drawing.
+
 ## Critique
 
 - No graphics card here: how it feels at 60 pictures a second only a real computer shows.
