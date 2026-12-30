@@ -59,13 +59,17 @@ export function push(balls: Ball[], pulls: Map<Ball, Pull>, { hand, held, w, h }
   return most;
 }
 
-/** A hand that passes by takes a ball along a little. */
+/** A ball stays under a hand that reaches for it, and turns there. One that swipes past takes it along a little. */
 function sweep(ball: Ball, hand: Hand, dt: number) {
   const far = Math.hypot(ball.x - hand.x, ball.y - hand.y) / (ball.r + 1.2);
   if (far >= 1) return;
-  const much = clamp(Math.hypot(hand.vx, hand.vy) / 60) * (1 - far * 0.6);
-  ball.vx += hand.vx * much * dt * 9;
-  ball.vy += hand.vy * much * dt * 9;
+  const speed = Math.hypot(hand.vx, hand.vy);
+  const much = clamp((speed - 70) / 90) * (1 - far * 0.6);
+  const left = Math.exp(-dt * 9 * (1 - clamp(speed / 70)));
+  ball.vx = (ball.vx + hand.vx * much * dt * 6) * left;
+  ball.vy = (ball.vy + hand.vy * much * dt * 6) * left;
+  if (speed > 0.5)
+    ball.axes = turn(ball.axes, [-hand.vy, hand.vx, 0], ((speed * dt) / ball.r) * 0.6 * (1 - far));
 }
 
 function fence(ball: Ball, w: number, h: number) {

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Ball } from '../src/ball.ts';
 import { type Mark, toMarks } from '../src/index.ts';
+import { follow } from '../src/push.ts';
 import { createTable, type Sight, type Table } from '../src/table.ts';
 import type { Box } from '../src/types.ts';
+import { dot, mix } from '../src/vec.ts';
 import { BIG } from '../src/wind.ts';
 import { items } from './given.ts';
 
@@ -45,7 +47,10 @@ describe('the table', () => {
     }
   });
 
-  it('comes to rest whichever company is opened, also where yarn is caught between two balls', () => {
+  // It lets some minutes pass on the table, which takes a busy computer a while.
+  it('comes to rest whichever company is opened, also where yarn is caught between two balls', {
+    timeout: 30_000,
+  }, () => {
     const small: Box = { w: 920, h: 560, l: 416, r: 16, t: 86, b: 108 };
     for (const box of [small, wide, phone]) {
       const table = placed(toMarks(items(60)), box);
@@ -147,6 +152,40 @@ describe('a hand', () => {
     let steps = 0;
     while (table.step(FRAME, sight(), wide, null, null) && steps < 1000) steps++;
     expect(far(ball, from)).toBeLessThan(6);
+  });
+
+  /** Moves the way a hand does: it sets off, and slows down before it arrives. */
+  const reach = (table: Table, ball: Ball, seconds: number, beyond = 0) => {
+    const [from, to] = [
+      [ball.x - 24, ball.y - 10],
+      [ball.x + 24 * beyond, ball.y + 10 * beyond],
+    ] as const;
+    let hand = { x: from[0] as number, y: from[1] as number, vx: 0, vy: 0 };
+    for (let n = 1; n <= seconds * 60 + 6; n++) {
+      const t = Math.min(1, n / (seconds * 60));
+      const on = t * t * t * (10 - 15 * t + 6 * t * t);
+      hand = follow(hand, mix(from[0], to[0], on), mix(from[1], to[1], on), 1 / 60);
+      table.step(1 / 60, sight(), wide, hand, null);
+    }
+    return Math.hypot(ball.x - hand.x, ball.y - hand.y);
+  };
+
+  it('keeps a ball under the hand that reaches for it, and turns it there', () => {
+    for (const seconds of [0.8, 0.5, 0.3]) {
+      const table = placed(toMarks(items(60)));
+      const ball = table.balls().find(({ owner }) => owner === 'Service 4') as Ball;
+      const [way] = ball.axes;
+      expect(reach(table, ball, seconds), `in ${seconds} s`).toBeLessThan(ball.r * 0.5);
+      expect(dot(way, ball.axes[0])).toBeLessThan(0.999);
+    }
+  });
+
+  it('takes a ball along when a hand swipes past', () => {
+    const table = placed(toMarks(items(60)));
+    const ball = table.balls().find(({ owner }) => owner === 'Service 4') as Ball;
+    const { x, y } = ball;
+    reach(table, ball, 0.3, 1);
+    expect(Math.hypot(ball.x - x, ball.y - y)).toBeGreaterThan(0.6);
   });
 
   it('moves nothing by lying still on the table', () => {

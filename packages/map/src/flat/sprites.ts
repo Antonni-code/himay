@@ -101,7 +101,7 @@ export function createSprites(exact: boolean) {
       const all = balls.map((ball) => {
         const scale = scaleOf(ball);
         const old = sprites.get(ball.owner);
-        const key = `${look} ${ball.dye} ${paints(ball).leaking}`;
+        const key = `${look} ${ball.dye} ${paints(ball).leaking} ${Math.round(ball.plain * 12)}`;
         let off = 1e6;
         if (old?.key === key)
           off =

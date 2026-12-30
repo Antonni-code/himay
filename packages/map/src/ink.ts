@@ -28,7 +28,9 @@ export function print(g: CanvasRenderingContext2D, { lines, small, at, room, apa
   g.clearRect(0, 0, w, h);
   if (!lines.length) return;
   const font = (face: string, size: number) => `900 ${face} ${size}px ${sans}`;
-  const each = (h * room) / lines.length;
+  const foot = small ? w * (w > h ? 0.03 : 0.06) : 0;
+  const high = h - foot * 1.4;
+  const each = (high * room) / lines.length;
   const set = lines.map((line) => {
     let best: Set | null = null;
     for (const face of FACES) {
@@ -38,9 +40,9 @@ export function print(g: CanvasRenderingContext2D, { lines, small, at, room, apa
     }
     return best as Set;
   });
-  const high = set.reduce((sum, { size }) => sum + size * CAPS, 0);
-  const gap = apart && set.length > 1 ? (h * 0.93 - high) / (set.length - 1) : h * 0.022;
-  let y = (h - high - gap * (set.length - 1)) * at;
+  const taken = set.reduce((sum, { size }) => sum + size * CAPS, 0);
+  const gap = apart && set.length > 1 ? (high * 0.93 - taken) / (set.length - 1) : h * 0.022;
+  let y = (high - taken - gap * (set.length - 1)) * at;
   g.fillStyle = type;
   g.textAlign = 'center';
   g.textBaseline = 'alphabetic';
@@ -51,9 +53,8 @@ export function print(g: CanvasRenderingContext2D, { lines, small, at, room, apa
     y += gap;
   }
   if (!small) return;
-  const size = w * (w > h ? 0.03 : 0.06);
-  g.font = `700 ${size}px ${sans}`;
-  g.fillText(small, w / 2, y + size * 0.72);
+  g.font = `700 ${foot}px ${sans}`;
+  g.fillText(small, w / 2, y - gap + h * 0.022 + foot * 0.72);
 }
 
 /** Holds what is printed. Other words come once the old ones have faded, so nothing is ever set twice. */
