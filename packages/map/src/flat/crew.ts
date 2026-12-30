@@ -7,8 +7,11 @@ export type Piece = { job: number; side: number; r: number; look: Weave; from: n
 /** `took` is how many milliseconds a helper needed for them. */
 export type Done = Omit<Piece, 'r' | 'look'> & { data: Uint8ClampedArray<ArrayBuffer>; took: number };
 
-/** Milliseconds that a picture may take while the ball moves, at least and at most: ready for the next one of the page. */
-const PATIENCE = [12, 20] as const;
+/**
+ * Milliseconds that a picture may take while the ball moves, at least and at most. Yarn that blurs looks worse than a ball
+ * that turns 30 times a second. With a lot of yarn around it the rest of the page needs the cores.
+ */
+const PATIENCE = [12, 26] as const;
 /** Pictures of the page after which a ball that did not move counts as still. */
 const WAIT = 3;
 /** Pieces for each helper. Not every core is as fast as the others, and a picture nobody needs any more ends sooner. */
@@ -35,8 +38,10 @@ export function cuts(side: number, r: number, many: number): number[] {
 
 type Job = { id: number; key: string; r: number; took: number; left: number; begun: boolean; still: boolean };
 
+/** Brave names fewer cores than there are, so that nobody is known by them. Most computers have as many as this. */
+const cores = () => ('brave' in navigator ? 8 : navigator.hardwareConcurrency || 4);
 /** A core for the page itself and one for the browser. */
-const helping = () => Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 2));
+const helping = () => Math.max(2, Math.min(6, cores() - 2));
 
 /**
  * Helpers that draw the ball in threads of their own, a few rows each. So it is sharp while it moves, and the page has its
@@ -54,8 +59,6 @@ export function createCrew(start?: () => Worker) {
   let [asked, same, broken, id] = ['', 0, !start, 0];
   /** Milliseconds for each pixel of a square around the ball, with everybody helping. */
   let dear = 2e-5;
-  /** When the last picture was asked for, and how long the page takes from one to the next. */
-  let [last, gap] = [0, 0];
   /** The radius of a ball that moves, in pixels. */
   let moving = 0;
 
@@ -103,17 +106,16 @@ export function createCrew(start?: () => Worker) {
   return {
     /** Sends everybody home, until the next picture is asked for. */
     stop,
+    /** False while the first picture is still to come. */
+    ready: () => broken || front !== null,
     /** The newest picture there is, and asks for the next one. Null while there is none. */
-    picture({ key, finest, look }: Wanted): Picture | null {
+    picture({ key, finest, look }: Wanted, spare: number = PATIENCE[1]): Picture | null {
       if (broken) return null;
       if (!helpers.length) call();
       same = key === asked ? same + 1 : 0;
       asked = key;
       const still = same >= WAIT;
-      const now = performance.now();
-      gap += (Math.min(50, now - last) - gap) * 0.1;
-      last = now;
-      const patience = Math.max(PATIENCE[0], Math.min(PATIENCE[1], gap * 0.5));
+      const patience = Math.max(PATIENCE[0], Math.min(PATIENCE[1], spare));
       const within = Math.max(48, Math.sqrt(patience / dear) / 2);
       // Not a little finer in one picture and a little coarser in the next: that would flicker.
       if (within < moving * 0.92 || within > moving * 1.2) moving = within;

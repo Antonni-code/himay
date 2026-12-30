@@ -99,6 +99,12 @@ it('leaves nothing of the picture before around a ball that got smaller', () => 
   for (const pieces of pictures) expect(pieces.match(/\d+/g)).toHaveLength(12);
 });
 
+it('does not believe a browser that hides how many cores there are', () => {
+  vi.stubGlobal('navigator', { hardwareConcurrency: 2, brave: {} });
+  crew().picture({ key: 'a', finest: 60, look });
+  expect(Helper.all).toHaveLength(6);
+});
+
 it('says that there is no picture when a helper cannot start, and sends the others home', () => {
   const { picture } = crew();
   picture({ key: 'a', finest: 60, look });
