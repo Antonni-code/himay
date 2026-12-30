@@ -4,9 +4,12 @@ import { EARLY } from './mode.tsx';
 import '@fontsource-variable/mona-sans/wdth.css';
 import '@fontsource-variable/jetbrains-mono/index.css';
 import './style.css';
+import './cloth.css';
 import './first.css';
-import './glass.css';
+import './ways.css';
 import './map.css';
+import './ribbon.css';
+import './lens.css';
 import './yarn.css';
 import './time.css';
 import './findings.css';
@@ -15,6 +18,7 @@ import './list.css';
 import './mode.css';
 import './share.css';
 import './phone.css';
+import './phone-first.css';
 
 const DESCRIPTION = 'Paste a URL. See what your site is really doing.';
 
@@ -33,7 +37,7 @@ export const metadata: Metadata = {
   ...(process.env.HIMAY_STATIC && {
     metadataBase: new URL('https://himay.wbgkf9bxkm.workers.dev'),
     openGraph: {
-      title: 'See what your site is really doing',
+      title: 'Who else is on your site?',
       description: DESCRIPTION,
       images: [
         {
@@ -49,8 +53,8 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f1ede3' },
-    { media: '(prefers-color-scheme: dark)', color: '#12110f' },
+    { media: '(prefers-color-scheme: light)', color: '#2a45c8' },
+    { media: '(prefers-color-scheme: dark)', color: '#16246e' },
   ],
 };
 

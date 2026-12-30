@@ -3,7 +3,7 @@ import { createFilm, type Item, SCALE, SHAPES, type Shape, type Story, size, toM
 import { forSharing } from '@himay/rules';
 import type { Report } from '@himay/schema';
 import { type RefObject, useEffect, useMemo, useState } from 'react';
-import { colours, solver, wish } from './canvas.ts';
+import { colours, wish } from './canvas.ts';
 
 /** One drawing surface for every film: browsers allow only a few, and the map on the page needs its own. */
 let surface: HTMLCanvasElement | undefined;
@@ -34,6 +34,7 @@ export function useFilm(
     }));
     const story: Story = {
       title: shared.site ?? 'What one website really does',
+      host: shared.site ?? 'This site',
       findings: shared.findings.map(({ text, leak, certainty }) => ({
         text: certainty === 'possible' ? `Possible: ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text,
         red: leak,
@@ -49,12 +50,10 @@ export function useFilm(
   // biome-ignore lint/correctness/useExhaustiveDependencies: `tries` starts it once more
   useEffect(() => {
     const canvas = preview.current as HTMLCanvasElement;
-    const { solve, stop } = solver();
     const mine = new AbortController();
     const { signal } = mine;
     setMaking({ state: 'busy', share: 0 });
-    const film = () =>
-      createFilm(canvas, { shape, marks, story, colours: colours(canvas), solve, ...deep() });
+    const film = () => createFilm(canvas, { shape, marks, story, colours: colours(canvas), ...deep() });
     const draw = async () => {
       if (shape === 'video') {
         const { makeVideo } = await import('./make-video.ts');
@@ -63,7 +62,7 @@ export function useFilm(
         const told = (share: number) => setMaking({ state: 'busy', share });
         return makeVideo({ canvas, film, told, signal });
       }
-      (await film()).end();
+      film().end();
       return new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
     };
     const make = async () => {
@@ -75,9 +74,7 @@ export function useFilm(
       const name = `himay.${blob.type.split('/')[1]}`;
       setMaking({ state: 'made', file: new File([blob], name, { type: blob.type }) });
     };
-    make()
-      .catch(() => signal.aborted || setMaking({ state: 'failed' }))
-      .finally(stop);
+    make().catch(() => signal.aborted || setMaking({ state: 'failed' }));
     return () => mine.abort();
   }, [preview, shape, marks, story, tries]);
 

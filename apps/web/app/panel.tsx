@@ -1,5 +1,4 @@
 import { count, type Item, size, time } from '@himay/map';
-import { DYES } from '@himay/map/dye';
 import { memo } from 'react';
 import type { Choice, Owner } from './choice.ts';
 import { More } from './more.tsx';
@@ -28,7 +27,7 @@ const bytesOf = (items: Item[]) => items.reduce((sum, { bytes }) => sum + bytes,
 /** One sentence for each state. It is also what a screen reader hears, so it must not change with every request. */
 export function sentence({ phase, problem, items, report }: Scan, owners: Owner[]): string {
   if (phase === 'empty')
-    return 'Himay opens the page once in a real browser and only watches. It never signs in, clicks or sends a form.';
+    return 'Paste a web address and see everyone your page really talks to. Himay opens it once in a real browser and only watches. It never signs in, clicks or sends a form.';
   if (phase === 'refused') return PROBLEMS[problem ?? ''] ?? PROBLEMS.offline ?? '';
   if (phase === 'scanning')
     return items.length ? 'Everything the page asks for is coming in.' : 'Opening the page.';
@@ -36,14 +35,14 @@ export function sentence({ phase, problem, items, report }: Scan, owners: Owner[
     return FAILURES[report?.failure ?? 'internal'] ?? FAILURES.internal ?? '';
   const outside = owners.filter(({ self }) => !self).length;
   const cut = report.limits.map((limit) => LIMITS[limit]).join(' and ');
-  return `${cut ? `Stopped early: ${cut}. Up to then: ` : ''}It loaded ${count(items.length, 'thing')}, ${size(bytesOf(items))} in all, and talked to ${count(outside, 'outside service')}${outside > 1 && outside <= DYES * 2 ? ', one colour of yarn each' : ''}. Measured once, in our lab.`;
+  return `${cut ? `Stopped early: ${cut}. Up to then: ` : ''}It loaded ${count(items.length, 'thing')}, ${size(bytesOf(items))} in all, and talked to ${count(outside, 'outside service')}${outside > 1 ? ', each with a ball of its own' : ''}. Measured once, in our lab.`;
 }
 
 export const Panel = memo(function Panel(props: Props) {
   const { scan, owners, choice, onAgain, onOpen, onRepeat, onShare } = props;
   const { phase, host, report } = scan;
   const title = {
-    empty: 'See what your site is really doing',
+    empty: 'Who else is in here?',
     scanning: `Taking ${host || 'the page'} apart`,
     done: host,
     partial: host,
@@ -51,54 +50,56 @@ export const Panel = memo(function Panel(props: Props) {
     refused: 'Himay did not open this',
   }[phase];
   return (
-    <section className="panel" aria-label="Result" data-glass={phase === 'empty' ? undefined : 'panel'}>
-      <h1>{title}</h1>
-      <p role="status">{sentence(scan, owners)}</p>
-      {phase === 'empty' && (
-        <p className="fair">
-          Scan only sites you may scan. <a href={RULES}>Terms</a>
-        </p>
-      )}
-      {phase === 'empty' && <Used />}
-      {report?.id === EXAMPLE && (
-        <p className="example">
-          This is a recording of our own demo shop, with mistakes planted on purpose.
-          <button type="button" className="main" onClick={onAgain}>
-            Scan your own site
-          </button>
-        </p>
-      )}
-      {phase === 'scanning' && <Counting scan={scan} owners={owners} />}
-      {(phase === 'done' || phase === 'partial') &&
-        (choice.lens ? <LensNote {...props} /> : <Result {...props} />)}
-      <div className="acts">
-        {(phase === 'failed' || phase === 'refused') && (
-          <button type="button" className="main" onClick={onAgain}>
-            Try another address
-          </button>
+    <section className={phase === 'empty' ? 'panel' : 'panel cloth'} aria-label="Result">
+      <div className="roll">
+        <h1>{title}</h1>
+        <p role="status">{sentence(scan, owners)}</p>
+        {phase === 'empty' && (
+          <p className="fair">
+            Scan only sites you may scan. <a href={RULES}>Terms</a>
+          </p>
         )}
-        {phase === 'refused' && (
-          <button type="button" className="act" onClick={() => onOpen(EXAMPLE)}>
-            See an example
-          </button>
+        {phase === 'empty' && <Used />}
+        {report?.id === EXAMPLE && (
+          <p className="example">
+            This is a recording of our own demo shop, with mistakes planted on purpose.
+            <button type="button" className="main" onClick={onAgain}>
+              Scan your own site
+            </button>
+          </p>
         )}
-        {(phase === 'done' || phase === 'partial') && (
-          <button type="button" className="act" onClick={onShare}>
-            Share
-          </button>
-        )}
-        {report && onRepeat && (
-          <button type="button" className="act" onClick={onRepeat}>
-            Scan again
-          </button>
-        )}
-        {report && (
-          <a className="act" href={reportAt(report.id)} download="himay-report.json">
-            Save the report
-          </a>
-        )}
+        {phase === 'scanning' && <Counting scan={scan} owners={owners} />}
+        {(phase === 'done' || phase === 'partial') &&
+          (choice.lens ? <LensNote {...props} /> : <Result {...props} />)}
+        <div className="acts">
+          {(phase === 'failed' || phase === 'refused') && (
+            <button type="button" className="main" onClick={onAgain}>
+              Try another address
+            </button>
+          )}
+          {phase === 'refused' && (
+            <button type="button" className="act" onClick={() => onOpen(EXAMPLE)}>
+              See an example
+            </button>
+          )}
+          {(phase === 'done' || phase === 'partial') && (
+            <button type="button" className="act" onClick={onShare}>
+              Share
+            </button>
+          )}
+          {report && onRepeat && (
+            <button type="button" className="act" onClick={onRepeat}>
+              Scan again
+            </button>
+          )}
+          {report && (
+            <a className="act" href={reportAt(report.id)} download="himay-report.json">
+              Save the report
+            </a>
+          )}
+        </div>
+        {phase !== 'empty' && phase !== 'scanning' && <More />}
       </div>
-      {phase !== 'empty' && <More />}
     </section>
   );
 });

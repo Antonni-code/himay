@@ -5,8 +5,8 @@
   top: var(--gap);
   right: var(--gap);
   display: grid;
-  width: 52px;
-  height: 52px;
+  width: 56px;
+  height: 56px;
   padding: 0;
   place-items: center;
 }

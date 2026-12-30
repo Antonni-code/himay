@@ -1,0 +1,74 @@
+/*
+ * Cards are cut from cream cloth, sewn along the edge, and lie on the table under the same lamp as the yarn. They have an
+ * ink of their own, because around them everything is cobalt.
+ */
+.cloth {
+  --ink: light-dark(#23222b, #f6efdf);
+  --mute: light-dark(#5c5866, #bcb6c6);
+  --line: light-dark(rgb(35 34 43 / 12%), rgb(246 239 223 / 14%));
+  --seam: light-dark(rgb(35 34 43 / 24%), rgb(246 239 223 / 26%));
+  --acc: light-dark(#2a45c8, #aab8ff);
+  --leak: light-dark(#c2170f, #ff8c7c);
+  --on: light-dark(#fff, #16162a);
+  border-radius: var(--round);
+  background: var(--sheet);
+  box-shadow: var(--shade);
+  color: var(--ink);
+}
+.cloth::after {
+  position: absolute;
+  z-index: 1;
+  inset: 7px;
+  border: 2px dashed var(--seam);
+  border-radius: calc(var(--round) - 7px);
+  content: "";
+  pointer-events: none;
+}
+/* What is longer than its card scrolls inside the seam. */
+:is(.panel, .sheet, .list) {
+  display: flex;
+  flex-direction: column;
+}
+.roll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+:is(.panel, .sheet, .list) > .roll {
+  mask-image: linear-gradient(
+    transparent 9px,
+    #000 24px,
+    #000 calc(100% - 26px),
+    transparent calc(100% - 9px)
+  );
+}
+/* A card is laid down: it comes from its own side, turned a little, and settles. */
+@media (prefers-reduced-motion: no-preference) {
+  .cloth {
+    transition:
+      opacity 240ms var(--out),
+      transform 620ms var(--flow);
+  }
+  @starting-style {
+    .cloth {
+      opacity: 0;
+      transform: translateY(26px);
+    }
+    .panel.cloth {
+      transform: translateX(-60px) rotate(-2.5deg);
+    }
+    .sheet.cloth {
+      transform: translateX(70px) rotate(2.5deg);
+    }
+    .time.cloth {
+      transform: translateY(70px);
+    }
+    .lens.cloth,
+    .switch.cloth {
+      transform: translateY(-50px);
+    }
+  }
+}

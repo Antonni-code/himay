@@ -153,7 +153,7 @@ const NONE = {
   leaks: 'No personal data, key or tracker that our checks know was found.',
 };
 
-/** Everything found about one question, and what the threads show while it is on. */
+/** Everything found about one question, and what the yarn shows while it is on. */
 export function LensNote({ scan: { items, report }, choice, onPick, onFind }: Props) {
   const lens = choice.lens ?? 'slow';
   const list = report?.findings.filter((finding) => finding.lens === lens) ?? [];
@@ -180,8 +180,8 @@ export function LensNote({ scan: { items, report }, choice, onPick, onFind }: Pr
       {lens === 'calls' && (
         <>
           <p className="note">
-            Every colour of yarn is one company. Point at a file to see who asked for it, and what it asked
-            for. The longest chain has {count(chain.length, 'step')}:
+            Every ball now hangs on the company that asked for it first. The longest chain has{' '}
+            {count(chain.length, 'step')}:
           </p>
           <ul className="owners">
             {chain.map((item) => (

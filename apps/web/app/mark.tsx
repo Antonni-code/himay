@@ -15,7 +15,7 @@ export function Mark() {
         <path d={loose} fill="none" stroke="#000" strokeWidth="6.2" strokeLinecap="round" />
       </mask>
       <circle cx="16" cy="13.5" r="11.5" fill="currentColor" mask="url(#himay-gaps)" />
-      <path d={loose} fill="none" stroke="var(--acc)" strokeWidth="3" strokeLinecap="round" />
+      <path d={loose} fill="none" stroke="var(--strand)" strokeWidth="3" strokeLinecap="round" />
     </svg>
   );
 }

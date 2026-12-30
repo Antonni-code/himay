@@ -1,21 +1,99 @@
 :root {
-  /* What yarn is dyed in, one for each outside service. Never red, which is for leaks, nor blue, which is for actions. */
-  --dye1: light-dark(#c98a12, #e6ac3f);
-  --dye2: light-dark(#17807a, #45b5a6);
-  --dye3: light-dark(#8a4a9c, #b98ad0);
-  --dye4: light-dark(#5f8a2c, #93b85c);
-  --dye5: light-dark(#8a5a34, #b98256);
-  --dye6: light-dark(#2f86a0, #6cc0d6);
-  --dye7: light-dark(#b3a31a, #d6d06a);
+  /* What yarn is dyed in, one for each company in the order in which they come. Never red, which is for leaks. */
+  --dye1: #e2a01f;
+  --dye2: #14605f;
+  --dye3: #b59be0;
+  --dye4: #28543a;
+  --dye5: #e98552;
+  --dye6: #27407f;
+  --dye7: #d8c25a;
+  --dye8: #7c2f5e;
+  --dye9: #6fa7c9;
+  --dye10: #8a5a34;
+  --dye11: #7f9a4a;
+  --dye12: #4b3f86;
+  /* What the table turns into in front of the ball of each dye. The name is printed in the dye: 3.8:1 or more. */
+  --table1: #4a2a9a;
+  --table2: #f0a9b8;
+  --table3: #12503d;
+  --table4: #f2b53a;
+  --table5: #1f3580;
+  --table6: #f59a5c;
+  --table7: #1f5450;
+  --table8: #f7cfae;
+  --table9: #5a1c3c;
+  --table10: #bfe0ea;
+  --table11: #33225f;
+  --table12: #f0cf4f;
+  /* The same dyes on a card, light enough to be seen on a dark one. */
+  --tone1: light-dark(var(--dye1), color-mix(in srgb, var(--dye1) 66%, #fff));
+  --tone2: light-dark(var(--dye2), color-mix(in srgb, var(--dye2) 66%, #fff));
+  --tone3: light-dark(var(--dye3), color-mix(in srgb, var(--dye3) 66%, #fff));
+  --tone4: light-dark(var(--dye4), color-mix(in srgb, var(--dye4) 66%, #fff));
+  --tone5: light-dark(var(--dye5), color-mix(in srgb, var(--dye5) 66%, #fff));
+  --tone6: light-dark(var(--dye6), color-mix(in srgb, var(--dye6) 66%, #fff));
+  --tone7: light-dark(var(--dye7), color-mix(in srgb, var(--dye7) 66%, #fff));
+  --tone8: light-dark(var(--dye8), color-mix(in srgb, var(--dye8) 66%, #fff));
+  --tone9: light-dark(var(--dye9), color-mix(in srgb, var(--dye9) 66%, #fff));
+  --tone10: light-dark(var(--dye10), color-mix(in srgb, var(--dye10) 66%, #fff));
+  --tone11: light-dark(var(--dye11), color-mix(in srgb, var(--dye11) 66%, #fff));
+  --tone12: light-dark(var(--dye12), color-mix(in srgb, var(--dye12) 66%, #fff));
 }
-/* Two plies of yarn, twisted. */
+/* A small ball of yarn: two windings across a dyed one. */
 .yarn {
   display: inline-block;
   flex: none;
-  width: 26px;
-  height: 9px;
-  border-radius: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
   background-image:
-    linear-gradient(rgb(255 255 255 / 22%), transparent 45%, rgb(0 0 0 / 30%)),
-    repeating-linear-gradient(118deg, rgb(0 0 0 / 38%) 0 1.2px, transparent 2.6px 6px);
+    radial-gradient(circle at 32% 28%, rgb(255 250 235 / 42%), transparent 42%),
+    radial-gradient(circle at 42% 40%, transparent 48%, rgb(10 8 40 / 44%)),
+    repeating-linear-gradient(28deg, rgb(10 8 40 / 34%) 0 1.2px, transparent 2px 4.6px);
+  box-shadow: 1px 3px 5px rgb(8 10 60 / 30%);
+}
+.yarn.leaking {
+  background-image:
+    radial-gradient(circle at 32% 28%, rgb(255 250 235 / 42%), transparent 42%),
+    radial-gradient(circle at 42% 40%, transparent 48%, rgb(10 8 40 / 44%)),
+    linear-gradient(28deg, transparent 36%, var(--red) 36% 66%, transparent 66%),
+    repeating-linear-gradient(28deg, rgb(10 8 40 / 34%) 0 1.2px, transparent 2px 4.6px);
+}
+/* Every file of a ball, as long as it is heavy. */
+.weights {
+  margin-top: 4px;
+}
+.weights button {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+  width: 100%;
+  padding: 9px 0 15px;
+  border-radius: 4px;
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: left;
+}
+.weights button span:first-child {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.weights .n {
+  flex: none;
+  color: var(--mute);
+}
+.weights i {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  height: 5px;
+  border-radius: 3px;
+  background-image: repeating-linear-gradient(118deg, rgb(10 8 40 / 30%) 0 1.2px, transparent 2.2px 5px);
+}
+@media (hover: hover) {
+  .weights button:hover span:first-child {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }

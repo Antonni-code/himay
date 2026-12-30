@@ -2,13 +2,14 @@
 .list {
   position: absolute;
   z-index: 2;
-  top: calc(var(--gap) + 52px + 14px);
+  top: calc(var(--gap) + 56px + 14px);
   right: var(--gap);
   bottom: calc(var(--gap) + 76px + 14px);
   left: var(--gap);
-  padding: 8px 28px 32px;
-  overflow: auto;
-  scrollbar-width: thin;
+}
+.list .roll {
+  height: 100%;
+  padding: 12px 32px 36px;
 }
 [data-open="true"] .list {
   right: calc(var(--gap) * 2 + 404px);
@@ -35,16 +36,17 @@
 }
 .list caption .yarn {
   margin-right: 10px;
-  vertical-align: 0.1em;
+  vertical-align: -0.28em;
 }
 .list caption .yarn + span {
   margin-right: 14px;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 21px;
+  font-weight: 850;
+  letter-spacing: -0.03em;
 }
 .list :is(th, td) {
   padding: 0 8px 0 0;
-  border-top: 1px solid var(--line);
+  border-top: 2px dashed var(--line);
   font-weight: 400;
   text-align: left;
 }
@@ -62,13 +64,14 @@
   white-space: nowrap;
 }
 .list td:nth-child(n + 3) {
-  font: 13px var(--mono);
+  font-weight: 600;
 }
 .list td button {
   width: 100%;
   padding: 6px 0;
   overflow-wrap: anywhere;
-  font: 13px / 1.35 var(--mono);
+  font-weight: 600;
+  line-height: 1.35;
   text-align: left;
 }
 .list [aria-pressed="true"] {

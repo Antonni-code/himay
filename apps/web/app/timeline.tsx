@@ -10,20 +10,18 @@ type Props = {
   length: number;
   time: number;
   playing: boolean;
-  live: boolean;
   onSeek: (to: number) => void;
   onPlay: () => void;
 };
 
-export function Timeline({ items, hot, length, time, playing, live, onSeek, onPlay }: Props) {
+export function Timeline({ items, hot, length, time, playing, onSeek, onPlay }: Props) {
   const share = length ? Math.min(1, time / length) * 100 : 0;
   return (
-    <div className="time" data-glass="time">
+    <div className="time cloth">
       <button
         type="button"
         className="play"
         onClick={onPlay}
-        disabled={live}
         aria-label={playing ? 'Pause' : 'Replay the load'}
       >
         <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
@@ -43,7 +41,6 @@ export function Timeline({ items, hot, length, time, playing, live, onSeek, onPl
           max={Math.max(1, Math.round(length))}
           step={10}
           value={Math.round(time)}
-          disabled={live}
           aria-label="Moment in the load"
           aria-valuetext={words(time)}
           onChange={(event) => onSeek(Number(event.target.value))}
@@ -52,7 +49,7 @@ export function Timeline({ items, hot, length, time, playing, live, onSeek, onPl
       </div>
       <p className="now" aria-hidden="true">
         {words(time)}
-        <span>{live ? 'so far' : time < length ? `of ${words(length)}` : 'in all'}</span>
+        <span>{time < length ? `of ${words(length)}` : 'in all'}</span>
       </p>
     </div>
   );

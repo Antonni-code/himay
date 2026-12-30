@@ -1,99 +1,68 @@
 'use client';
 import {
   createView,
+  type Found,
   type Item,
-  kind,
   type Lens,
   type Mark,
-  type Pane,
   type Phase,
-  size,
+  type Tag,
   type View,
-  time as words,
 } from '@himay/map';
-import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react';
-import { colours, help, roomFor, solver, WIDE, wish } from './canvas.ts';
-import { carry, watchGlass } from './glass.ts';
-import { followPointer, useDrag } from './use-drag.ts';
+import { type RefObject, useEffect, useRef, useState } from 'react';
+import { colours, roomFor, wish } from './canvas.ts';
+import { press, tell } from './keys.ts';
+import { useHand } from './use-hand.ts';
 
 type Props = {
   run: number;
   phase: Phase;
+  host: string;
   items: Map<string, Item>;
   marks: Mark[];
   time: number;
   lens: Lens;
   hot: Set<string> | null;
   selected: string | null;
+  /** The company whose ball lies in front. */
+  owner: string | null;
   open: boolean;
-  app: RefObject<HTMLDivElement | null>;
-  tug: RefObject<(push: number) => void>;
+  tug: RefObject<(much: number) => void>;
   onPick: (id: string | null) => void;
+  onOwner: (name: string) => void;
   onLens: (lens: Exclude<Lens, null>) => void;
   onPlay: () => void;
   onFlat: (flat: boolean) => void;
+  onReady: () => void;
 };
 
-const LENSES = ['slow', 'calls', 'leaks'] as const;
-
-/** Name and measured values of a mark, for the pointer and for a screen reader. */
-function tell(mark: Mark, items: Map<string, Item>) {
-  const item = items.get(mark.id);
-  const name = item?.name ?? `${mark.members.length} small requests`;
-  const took = mark.end === null ? 'not finished' : words(mark.end - mark.start);
-  const short = name.length > 40 ? `${name.slice(0, 39)}…` : name;
-  return { name: short, value: `${mark.owner} · ${size(mark.bytes)} · ${took}` };
-}
+const LIVE =
+  'Table with one ball of yarn for each company. Left and right arrows move between files, up and down between companies. Enter opens a file, Space replays, 1 to 3 change what you look at. The list shows the same files.';
 
 export function Stage(props: Props) {
-  const { run, phase, items, marks, time, lens, hot, selected, open } = props;
+  const { run, phase, host, items, marks, time, lens, hot, selected, owner, open } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
   const deep = useRef<HTMLDivElement>(null);
+  const label = useRef<HTMLDivElement>(null);
   const view = useRef<View | null>(null);
   const known = useRef({ items, marks, phase, open });
   known.current = { items, marks, phase, open };
-  const { onFlat, app, tug } = props;
+  const { onFlat, onReady, tug } = props;
   const [focused, setFocused] = useState<string | null>(null);
   const [spoken, setSpoken] = useState('');
 
   useEffect(() => {
     const element = canvas.current as HTMLCanvasElement;
-    const { solve, stop } = solver();
-    let glass: Pane[] = [];
-    const spread = () => {
-      // What scrolls with a phone's page is faster on the browser's own glass, which moves with the finger.
-      const drawn = made.deep() && (innerWidth >= WIDE || known.current.phase === 'empty');
-      made.setPanes(drawn ? glass : []);
-      (app.current as HTMLDivElement).dataset.soft = String(!drawn);
-    };
-    const onSpace = (drawn: boolean) => {
-      spread();
-      onFlat(!drawn);
-    };
     const made = createView(element, {
-      solve,
-      help,
       ...(wish !== 'flat' && { deep: deep.current as HTMLDivElement }),
       fixed: wish === 'full',
-      onSpace,
-      onFlow: (away) => carry(app.current as HTMLDivElement, away),
-      tag: (id) => {
-        const mark = known.current.marks.find((each) => each.id === id);
-        return mark ? tell(mark, known.current.items) : null;
-      },
+      onSpace: (drawn) => onFlat(!drawn),
+      onTag: (tag) => name(label.current as HTMLDivElement, tag, known.current),
+      onReady,
     });
     view.current = made;
-    if (wish === 'flat') onSpace(false);
-    tug.current = made.pluck;
-    const unwatch = watchGlass(app.current as HTMLDivElement, (panes) => {
-      glass = panes;
-      spread();
-    });
-    const clear = matchMedia('(prefers-reduced-transparency: reduce)');
-    const thicken = () => made.setSolid(clear.matches);
-    thicken();
-    clear.addEventListener('change', thicken);
-    const unfollow = followPointer(made);
+    if (wish === 'flat') onFlat(true);
+    tug.current = made.tug;
     const dark = matchMedia('(prefers-color-scheme: dark)');
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     const paint = () => made.setColours(colours(element));
@@ -106,66 +75,44 @@ export function Stage(props: Props) {
     addEventListener('look', paint);
     calm.addEventListener('change', settle);
     document.addEventListener('visibilitychange', made.wake);
-    void document.fonts.ready.then(paint);
+    void document.fonts.load('900 40px "Mona Sans Variable"').then(made.letters);
     Object.assign(window, { himayFrames: made.frames });
     return () => {
       observer.disconnect();
-      unwatch();
-      clear.removeEventListener('change', thicken);
-      unfollow();
       dark.removeEventListener('change', paint);
       removeEventListener('look', paint);
       calm.removeEventListener('change', settle);
       document.removeEventListener('visibilitychange', made.wake);
       made.stop();
-      stop();
     };
-  }, [onFlat, app, tug]);
+  }, [onFlat, onReady, tug]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the panels that cover the canvas come and go with these
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the cards that cover the table come and go with these
   useEffect(() => {
     if (view.current && canvas.current) fit(view.current, canvas.current, known.current);
-    // On a phone the words are below the map, so what was picked there would light up out of sight.
+    // On a phone the words are below the table, so what was picked there would happen out of sight.
     if (open && canvas.current?.offsetParent) scrollTo(0, 0);
   }, [phase, open]);
-  useEffect(() => view.current?.setState({ phase, time, lens }), [phase, time, lens]);
-  useEffect(() => view.current?.setState({ hot, selected, focused }), [hot, selected, focused]);
+  useEffect(() => view.current?.setState({ phase, time, lens, host }), [phase, time, lens, host]);
+  useEffect(() => view.current?.setState({ hot, selected, focused, owner }), [hot, selected, focused, owner]);
   const last = useRef(run);
   useEffect(() => {
     view.current?.setMarks(marks, last.current !== run);
     last.current = run;
   }, [marks, run]);
 
-  const keys = (event: KeyboardEvent) => {
-    const seen = marks.filter(({ start }) => start <= time).sort((a, b) => a.start - b.start);
-    if (!seen.length || event.metaKey || event.ctrlKey || event.altKey) return;
-    const here = seen.findIndex(({ id }) => id === focused);
-    const go = (to: Mark | undefined) => {
-      if (!to) return;
-      const { name, value } = tell(to, items);
-      const what = items.get(to.id);
-      setFocused(to.id);
-      setSpoken(
-        `${name}. ${what ? `${kind(what.type)}. ` : ''}${value}.${to.leak ? ` Leak, ${to.leak}.` : ''}`,
-      );
-    };
-    const owners = [...new Set(seen.map(({ owner }) => owner))];
-    const owner = owners.indexOf(seen[here]?.owner ?? '');
-    const next = (by: number) => owners[(Math.max(0, owner) + by + owners.length) % owners.length];
-    const number = '123'.indexOf(event.key);
-    if (event.key === 'ArrowRight') go(seen[(here + 1) % seen.length]);
-    else if (event.key === 'ArrowLeft') go(seen.at(here < 0 ? -1 : here - 1));
-    else if (event.key === 'ArrowDown') go(seen.find((mark) => mark.owner === next(1)));
-    else if (event.key === 'ArrowUp') go(seen.find((mark) => mark.owner === next(-1)));
-    else if (event.key === 'Enter' && focused) props.onPick(focused);
-    else if (event.key === ' ') props.onPlay();
-    else if (event.key.length === 1 && number >= 0) props.onLens(LENSES[number] ?? 'slow');
-    else return;
-    event.preventDefault();
-  };
-
   const live = phase === 'scanning' || phase === 'done' || phase === 'partial';
-  const pointer = useDrag(view, live ? props.onPick : undefined);
+  const { onPick, onOwner, onLens, onPlay } = props;
+  const found = (what: Found) => {
+    if (!what) onPick(null);
+    else if ('file' in what) onPick(what.file);
+    else if (what.owner !== owner) onOwner(what.owner);
+  };
+  const hand = useHand(view, canvas, live ? found : undefined);
+  const onFocus = (id: string, words: string) => {
+    setFocused(id);
+    setSpoken(words);
+  };
   return (
     <div className="stage">
       <div ref={deep} className="deep" />
@@ -174,20 +121,46 @@ export function Stage(props: Props) {
         className="flat"
         tabIndex={live ? 0 : -1}
         role={live ? 'application' : 'img'}
-        aria-label={
+        aria-label={live ? LIVE : 'A whole ball of yarn: a page before it is taken apart'}
+        onKeyDown={
           live
-            ? 'Map of the page load. Left and right arrows move between files, up and down between owners. Enter opens one, Space replays, 1 to 3 change what you look at. The list shows the same files.'
-            : 'A whole ball of thread: a page before it is taken apart'
+            ? (event) => press(event, { marks, items, time, focused, onFocus, onPick, onPlay, onLens })
+            : undefined
         }
-        onKeyDown={live ? keys : undefined}
         onBlur={() => setFocused(null)}
-        {...pointer}
+        {...hand}
       />
+      <div ref={label} className="tag" aria-hidden="true" hidden>
+        <b />
+        <span />
+      </div>
       <div className="hidden" aria-live="polite">
         {spoken}
       </div>
     </div>
   );
+}
+
+/** The name of a file goes along with its pin. It changes with every picture, so React stays out of it. */
+function name(
+  label: HTMLElement,
+  tag: Tag | null,
+  { marks, items }: { marks: Mark[]; items: Map<string, Item> },
+) {
+  const mark = tag && marks.find(({ id }) => id === tag.id);
+  label.hidden = !mark;
+  if (!mark || !tag) return;
+  if (label.dataset.id !== mark.id) {
+    const { name, value } = tell(mark, items);
+    const [first, second] = label.children;
+    if (first) first.textContent = name;
+    if (second) second.textContent = value;
+    label.dataset.id = mark.id;
+  }
+  const half = label.offsetWidth / 2 + 8;
+  const x = Math.max(half, Math.min(innerWidth - half, tag.x));
+  const above = tag.y > label.offsetHeight + 24;
+  label.style.transform = `translate(${x.toFixed(1)}px, ${tag.y.toFixed(1)}px) translate(-50%, ${above ? 'calc(-100% - 12px)' : '34px'})`;
 }
 
 function fit(view: View, canvas: HTMLCanvasElement, state: { phase: Phase; open: boolean }): void {

@@ -1,7 +1,14 @@
-/* The page that connects an AI: what it answers on the left, and the way there along one thread on the right. */
+/* The page that connects an AI: what it answers is printed on the table, and the way there lies on it as three cards. */
 .connect {
-  --thread: 22px;
   min-height: 100%;
+  /* The same lamp as over the yarn. */
+  background: radial-gradient(
+      circle at 34% 26%,
+      light-dark(#2f5cec, #1b2f9c),
+      var(--table) 62%,
+      color-mix(in srgb, var(--table) 78%, #06083a)
+    )
+    fixed;
 }
 .connect .logo {
   min-height: 44px;
@@ -12,94 +19,99 @@
 .connect main {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: clamp(40px, 7vw, 120px);
-  width: min(1240px, 100% - clamp(48px, 11vw, 192px));
+  gap: clamp(40px, 6vw, 104px);
+  width: min(1280px, 100% - clamp(48px, 11vw, 192px));
   margin: 0 auto;
-  padding: clamp(110px, 15vh, 170px) 0 96px;
+  padding: clamp(104px, 14vh, 150px) 0 96px;
 }
 .connect .lead {
   position: sticky;
-  top: clamp(110px, 15vh, 170px);
+  top: clamp(104px, 14vh, 150px);
   align-self: start;
 }
 .connect h1 {
-  font-size: clamp(38px, 5vw, 72px);
-  font-stretch: 108%;
-  font-weight: 640;
-  line-height: 0.98;
-  letter-spacing: -0.04em;
+  color: var(--type);
+  font-size: clamp(46px, 6.3vw, 92px);
+  font-weight: 900;
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
   text-wrap: balance;
 }
 .connect .sub {
   max-width: 30em;
-  margin-top: 24px;
+  margin-top: 26px;
   font-size: 18px;
+  font-weight: 500;
   text-wrap: pretty;
 }
 .connect dl {
-  margin-top: 28px;
+  margin-top: 24px;
 }
 .connect dl div {
   display: grid;
-  grid-template-columns: 76px 1fr;
+  grid-template-columns: 84px 1fr;
   gap: 12px;
   align-items: baseline;
   padding: 12px 0;
-  border-top: 1px solid var(--line);
+  border-top: 2px dashed var(--line);
 }
 .connect dt {
-  font-size: 21px;
-  font-stretch: 108%;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  color: var(--type);
+  font-size: 24px;
+  font-weight: 880;
+  letter-spacing: -0.04em;
 }
 .connect dd {
   color: var(--mute);
 }
-/* Three knots on one thread. */
+/* Three cards on one thread of yarn, each with a ball of its own. */
 .steps li {
   position: relative;
-  padding: 0 0 52px calc(var(--thread) + 26px);
-}
-.steps li::before {
-  position: absolute;
-  top: 16px;
-  bottom: -16px;
-  left: calc(var(--thread) / 2 - 1.5px);
-  width: 3px;
-  border-radius: 2px;
-  background: repeating-linear-gradient(
-    -58deg,
-    var(--yarn) 0 3px,
-    color-mix(in srgb, var(--yarn) 62%, var(--bg)) 3px 5px
-  );
-  content: "";
+  margin: 0 0 44px;
+  padding: 30px 34px 32px 72px;
 }
 .steps li:last-child {
-  padding-bottom: 0;
+  margin-bottom: 0;
 }
-.steps li:last-child::before {
-  bottom: 0;
-  mask-image: linear-gradient(#000 40%, transparent);
-}
-.steps li::after {
+.steps li:not(:last-child)::before {
   position: absolute;
-  top: 5px;
-  left: 0;
-  width: var(--thread);
-  height: var(--thread);
-  box-sizing: border-box;
-  border: 5px solid var(--acc);
-  border-radius: 50%;
-  background: var(--bg);
+  z-index: -1;
+  bottom: -50px;
+  left: 40px;
+  width: 9px;
+  height: 56px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(-52deg, rgb(10 8 40 / 36%) 0 1.4px, transparent 2.4px 6px)
+    var(--strand);
   content: "";
 }
+.steps h2::before {
+  position: absolute;
+  top: 27px;
+  left: 28px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: var(--dye1);
+  background-image:
+    radial-gradient(circle at 32% 28%, rgb(255 250 235 / 46%), transparent 42%),
+    radial-gradient(circle at 42% 40%, transparent 48%, rgb(10 8 40 / 44%)),
+    repeating-linear-gradient(24deg, rgb(10 8 40 / 34%) 0 1.4px, transparent 2.4px 5.4px);
+  box-shadow: 2px 5px 9px rgb(8 10 60 / 34%);
+  content: "";
+}
+.steps li:nth-child(2) h2::before {
+  background-color: var(--dye5);
+}
+.steps li:nth-child(3) h2::before {
+  background-color: var(--dye3);
+}
 .steps h2 {
-  font-size: 27px;
-  font-stretch: 104%;
-  font-weight: 650;
-  line-height: 1.15;
-  letter-spacing: -0.028em;
+  font-size: 29px;
+  font-weight: 860;
+  line-height: 1.1;
+  letter-spacing: -0.042em;
 }
 .steps p {
   max-width: 36em;
@@ -128,10 +140,11 @@
 }
 .tools button {
   border-radius: 22px;
+  font-weight: 650;
 }
 .tools [aria-pressed="true"] {
-  background: var(--acc);
-  color: var(--on);
+  background: var(--ink);
+  color: var(--sheet);
 }
 @media (max-width: 899px) {
   .connect header {
@@ -142,16 +155,24 @@
   .connect main {
     grid-template-columns: minmax(0, 1fr);
     gap: 48px;
-    width: calc(100% - 40px);
+    width: calc(100% - 20px);
     padding: 92px 0 56px;
   }
   .connect .lead {
     position: static;
+    padding: 0 10px;
   }
   .tools {
     margin-left: 0;
   }
   .steps li {
-    padding-left: calc(var(--thread) + 16px);
+    padding: 26px 24px 28px;
+  }
+  .steps h2 {
+    padding-left: 44px;
+  }
+  .steps h2::before {
+    top: 25px;
+    left: 24px;
   }
 }

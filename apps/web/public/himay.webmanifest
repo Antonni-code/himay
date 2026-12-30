@@ -1,11 +1,11 @@
 {
   "name": "Himay",
   "short_name": "Himay",
-  "description": "Paste a URL. See what your site is really doing.",
+  "description": "Paste a URL. See who else is in there.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f1ede3",
-  "theme_color": "#f1ede3",
+  "background_color": "#2a45c8",
+  "theme_color": "#2a45c8",
   "icons": [
     { "src": "/himay.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
