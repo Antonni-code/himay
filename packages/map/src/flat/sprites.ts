@@ -8,6 +8,8 @@ type Sprite = {
   key: string;
   axes: Axes;
   r: number;
+  /** Points on the screen for one step on the table. */
+  scale: number;
   /** How many pictures it has been waiting. */
   age: number;
   /** Below 1 it was drawn coarser than the screen, because it was moving. */
@@ -26,6 +28,8 @@ const FIRST = 2e-4;
 const EDGE = 1.04;
 
 const sideOf = ({ r }: Ball, scale: number) => Math.max(4, Math.ceil(r * scale * EDGE) * 2);
+/** A ball that grows would need a new picture each time. It gets one with room, and one that fits once it lies still. */
+const roomy = (side: number) => Math.ceil(side / 24) * 24;
 
 /**
  * Keeps a picture of every ball and draws those anew that have turned or grown the most. While they move they are only as
@@ -35,23 +39,27 @@ export function createSprites(exact: boolean) {
   const sprites = new Map<string, Sprite>();
   let job: Job | null = null;
 
-  const put = (ball: Ball, picture: ImageData, key: string, fine: number, cost: number) => {
+  type Look = Pick<Sprite, 'picture' | 'key' | 'scale' | 'fine' | 'cost'>;
+  const put = (ball: Ball, look: Look) => {
     const canvas = sprites.get(ball.owner)?.canvas ?? document.createElement('canvas');
+    const { picture } = look;
     const { width } = picture;
     if (canvas.width !== width) canvas.width = canvas.height = width;
     (canvas.getContext('2d') as CanvasRenderingContext2D).putImageData(picture, 0, 0);
-    sprites.set(ball.owner, { canvas, picture, key, axes: ball.axes, r: ball.r, age: 0, fine, cost });
+    sprites.set(ball.owner, { ...look, canvas, axes: ball.axes, r: ball.r, age: 0 });
   };
   /** Draws a ball at once. Says how long that took. */
   const draw = (ball: Ball, scale: number, fine: number, key: string, paints: Paints) => {
     const old = sprites.get(ball.owner);
-    const side = sideOf(ball, scale * fine);
+    const fits = sideOf(ball, scale * fine);
+    const side = exact ? fits : roomy(fits);
     const picture = old?.picture.width === side ? old.picture : new ImageData(side, side);
     const began = performance.now();
     drawBall(picture, ball, side / 2 / ball.r / EDGE, paints);
     const took = performance.now() - began;
-    const cost = old?.cost ?? FIRST;
-    put(ball, picture, key, fine, cost + (took / (side * side) - cost) * 0.3);
+    const was = old?.cost ?? FIRST;
+    const cost = was + (took / (side * side) - was) * 0.3;
+    put(ball, { picture, key, scale, cost, fine: side === fits ? fine : Math.min(fine, 0.99) });
     return took;
   };
   /** Goes on with a ball that lies still, for as long as there is time. */
@@ -71,7 +79,7 @@ export function createSprites(exact: boolean) {
     drawBall(job.picture, ball, side / 2 / r / EDGE, paints, job.row, next);
     job.row = next;
     if (next < side) return;
-    put(ball, job.picture, key, 1, cost);
+    put(ball, { picture: job.picture, key, scale, cost, fine: 1 });
     job = null;
   };
 
@@ -93,7 +101,7 @@ export function createSprites(exact: boolean) {
           off =
             (2 - dot(old.axes[2], ball.axes[2]) - dot(old.axes[0], ball.axes[0])) * 40 +
             Math.abs(old.r - ball.r) * 8 +
-            Math.abs(old.canvas.width / sideOf(ball, scale * old.fine) - 1) * 2;
+            Math.abs(old.scale / scale - 1) * 2;
         return { ball, scale, key, off: off > 0.02 ? off * (1 + (old?.age ?? 0)) : 0, old };
       });
       const late = all.filter(({ off }) => off).sort((a, b) => b.off - a.off);
@@ -109,7 +117,7 @@ export function createSprites(exact: boolean) {
         }
         const fine = STEPS.find((step) => step <= could) ?? 0.4;
         left -= draw(ball, scale, fine, key, paints(ball));
-        if (fine < 1) behind = true;
+        behind ||= !exact;
       }
       if (late.length) return behind;
       const [next] = all.filter(({ old }) => (old?.fine ?? 1) < 1);

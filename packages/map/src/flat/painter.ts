@@ -10,7 +10,7 @@ import { createSprites } from './sprites.ts';
 
 const TAU = Math.PI * 2;
 /** Milliseconds for one picture, and the least and the most of it that goes into the balls. */
-const [PICTURE, LEAST, MOST] = [4, 0.8, 2.4];
+const [PICTURE, LEAST, MOST] = [3.6, 0.8, 2];
 
 /** The same table on Canvas 2D, seen from straight above, for computers whose graphics card cannot be used. A film is `exact`. */
 export function createFlat(g: CanvasRenderingContext2D, exact = false) {
