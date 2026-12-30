@@ -22,6 +22,7 @@ type Drop = { line: Line; at: number; speed: number; grown: number; rests: boole
 export function createDew(strands: Strands) {
   const known: (Drop | undefined)[] = [];
   const path: Path = new Float32Array(K * 3);
+  const run = new Float32Array(K);
 
   return {
     /** How far it is out: 0 is still wound up, 1 is a whole drop. */
@@ -70,9 +71,13 @@ export function createDew(strands: Strands) {
         strands.hang(slot, line.at(at - 9), line.at(at));
         return;
       }
-      for (let k = 0; k < K; k++) path.set(line.at(from + ((at - from) * k) / (K - 1)), k * 3);
+      for (let k = 0; k < K; k++) {
+        run[k] = from + ((at - from) * k) / (K - 1);
+        path.set(line.at(run[k] as number), k * 3);
+      }
       strands.lay(slot, path);
       strands.settle(slot);
+      strands.measure(slot, run);
     },
     /** How large it is for its size: it swells quickly at first. */
     swollen: (slot: number): number => soft(0, 1, Math.sqrt(known[slot]?.grown ?? 0)),

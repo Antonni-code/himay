@@ -1,4 +1,4 @@
-import { FINE, LONG, REACH } from '../fibres.ts';
+import { FINE, LONG, OFF, PLY, REACH, ROUNDS } from '../fibres.ts';
 
 /** Light from the upper left on yarn that was spun fibre by fibre, see `fibres.ts`. Used by the ball and by every strand. */
 export const WOOL = `
@@ -6,10 +6,22 @@ const vec3 LAMP = normalize(vec3(-.5, -.68, .62));
 const float FINE = ${FINE}.;
 uniform sampler2D fibres;
 uniform vec3 paper;
-uniform float dusk;
+/** The down is drawn after everything solid, or its fine fibres would turn into dots: 1 for that. */
+uniform float dusk, loose;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }
 /** Where to look in the picture of the fibres: 'along' is counted in thicknesses, 'across' is 1 at the edge of the yarn. */
 vec2 thread(float along, float across) { return vec2(along / ${LONG}., across / ${REACH * 2}. + .5); }
+/** 1 where the first of its three plies is seen, see 'first' in fibres.ts. */
+float first(float along, float across) {
+  float top = -9., own = -1.;
+  for (int ply = 0; ply < 3; ply++) {
+    float turn = (along / ${LONG}. * ${ROUNDS}. + float(ply) / 3.) * 6.28318;
+    float off = across - ${OFF} * cos(turn);
+    float high = ${OFF} * sin(turn) + sqrt(max(0., ${PLY * PLY} - off * off));
+    if (abs(off) < ${PLY} && high > top) { top = high; own = float(ply); }
+  }
+  return own == 0. ? 1. : 0.;
+}
 /** Single fibres are finer than a pixel. What would get lost is made up for. */
 float stray(float cover) { return min(1., cover * 1.8); }
 /** Wool in some light. In its own shade it does not turn grey, its colour gets deeper. */

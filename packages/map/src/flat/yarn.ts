@@ -1,4 +1,4 @@
-import type { Rgb } from '../gl/painter.ts';
+import type { Rgb } from '../gl/frame.ts';
 import { K, type Strands } from '../strands.ts';
 import { DOWN, LONGEST, period, strip, WAYS } from './strip.ts';
 import { lit, numberOf, shade } from './tone.ts';
@@ -14,13 +14,16 @@ export type Wear = {
   width: number;
   dark: boolean;
   alpha?: number;
-  dash?: boolean;
+  /** Another colour for one of its plies. */
+  ply?: Rgb | null;
+  /** Lies on yarn that has thrown its shadow already. */
+  bare?: boolean;
   flow?: number;
 };
 
 /** Yarn on one canvas: its shadow, then the yarn itself, cut in short pieces from pictures of straight yarn. */
 export function drawYarn(g: Canvas, strands: Strands, slots: number[], wear: Wear): void {
-  const { tone, width, alpha = 1, dash = false } = wear;
+  const { tone, width, alpha = 1, ply = null } = wear;
   if (!slots.length || width < 0.3) return;
   const path = (by: number) => {
     g.save();
@@ -35,32 +38,36 @@ export function drawYarn(g: Canvas, strands: Strands, slots: number[], wear: Wea
     g.stroke();
   };
   g.globalAlpha = alpha;
-  g.lineCap = dash ? 'butt' : 'round';
+  g.lineCap = 'round';
   g.lineJoin = 'round';
-  if (dash) g.setLineDash([9, 7]);
   const crowd = slots.length >= CROWD;
   // A crowd of threads lies in its own shade, and would take too long.
-  if (!crowd) {
+  if (!crowd && !wear.bare) {
     path(width * 0.45);
     // The shade of thick yarn gets lighter towards its edge.
     const layers = width < 11 ? [1.3] : [1.75, 1.35, 0.95];
     for (const wide of layers) brush(shade((wear.dark ? 0.3 : 0.14) / layers.length), width * wide);
   }
-  if (width * g.getTransform().a >= FINE && !dash && !crowd) twisted(g, strands.points(), slots, wear);
+  if (width * g.getTransform().a >= FINE && !crowd) twisted(g, strands.points(), slots, wear);
   else {
     path(0);
     brush(lit(tone, 0.42), width);
     brush(lit(tone, 0.95), width * 0.8);
+    if (ply) brush(lit(ply, 0.95), width * 0.36);
   }
-  g.setLineDash([]);
   g.lineCap = 'butt';
   g.globalAlpha = 1;
 }
 
 /** Pictures of straight yarn, one for each direction, made when they are needed for the first time. */
 const kept = new Map<string, (HTMLCanvasElement | undefined)[]>();
-function straight(thick: number, tone: Rgb, dark: boolean): (angle: number) => HTMLCanvasElement {
-  const key = `${thick} ${dark} ${numberOf(tone)}`;
+function straight(
+  thick: number,
+  tone: Rgb,
+  dark: boolean,
+  ply: Rgb | null = null,
+): (angle: number) => HTMLCanvasElement {
+  const key = `${thick} ${dark} ${numberOf(tone)} ${ply && numberOf(ply)}`;
   let ways = kept.get(key);
   if (!ways) {
     if (kept.size > 40) kept.clear();
@@ -70,7 +77,7 @@ function straight(thick: number, tone: Rgb, dark: boolean): (angle: number) => H
   const all = ways;
   return (angle) => {
     const way = Math.round((angle / (Math.PI * 2)) * WAYS + WAYS) % WAYS;
-    all[way] ??= strip(thick, way, tone, dark);
+    all[way] ??= strip(thick, way, tone, dark, ply);
     return all[way];
   };
 }
@@ -88,7 +95,7 @@ function twisted(g: Canvas, points: Float32Array, slots: number[], wear: Wear): 
   const high = Math.ceil(thick * DOWN);
   const fits = (width * scale) / thick;
   const round = period(thick);
-  const picture = straight(thick, wear.tone, wear.dark);
+  const picture = straight(thick, wear.tone, wear.dark, wear.ply);
   const longest = (LONGEST * thick * fits) / scale;
   const bend = Math.min(0.3, GAP / (thick / 2));
   const read = (i: number) => points[i] as number;
@@ -108,7 +115,7 @@ function twisted(g: Canvas, points: Float32Array, slots: number[], wear: Wear): 
   };
   const first = (slots[0] as number) * K * 4;
   // The free end of the long yarn is round. Those of cords are in a drop.
-  if (wear.flow !== undefined) {
+  if (wear.flow !== undefined && read(first + 3) < 1) {
     const [x, y] = [read(first), read(first + 1)];
     const [dx, dy] = [read(first + 4) - x, read(first + 5) - y];
     const angle = Math.atan2(dy, dx);

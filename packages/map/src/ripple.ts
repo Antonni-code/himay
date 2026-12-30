@@ -2,22 +2,22 @@ import type { Point } from './vector.ts';
 
 /** Places along the yarn that can swing, from its free end to the ball. */
 export const SPOTS = 140;
-/** Pixels a second that a wave runs along the yarn, how firmly that is drawn back to its place, and how soon it calms. */
+/** Pixels a second that a pull runs along the yarn, how firmly that is drawn back to its place, and what holds it back. */
 const RUNS = 1500;
-const FIRM = 70;
-const CALMS = 3.4;
-/** Small waves calm sooner, or it would tremble for seconds after everything has arrived. */
-const LULL = 7;
+const FIRM = 120;
+const CALMS = 18;
+/** Its fibres rub against each other. Yarn is no string: it bends, comes to rest, and never trembles. */
+const RUBS = 36;
 /** Pixels that it can be pushed away at most. */
 const MOST = 46;
 
-/** The yarn swings: whatever tugs at it sends a wave along it, and all that hangs on it goes along. */
+/** The yarn gives: whatever tugs at it bends it softly, and all that hangs on it goes along. */
 export function createRipple() {
   const off = new Float32Array(SPOTS * 2);
   const goes = new Float32Array(SPOTS * 2);
+  /** Where something draws it that does not hold it, as far from its place as that. */
+  const wish = new Float32Array(SPOTS * 2);
   let asleep = true;
-  /** How far it is out of place where that is most, in pixels. */
-  let most = 0;
   let held: { at: number; x: number; y: number } | null = null;
 
   /** How far the yarn is from its place, so much of the way from its free end. */
@@ -39,6 +39,12 @@ export function createRipple() {
         goes[n * 2 + 1] = (goes[n * 2 + 1] as number) + y * much;
       }
       asleep = false;
+    },
+    /** Something draws it: `fill` says where to. Until then nothing does. */
+    lean(fill: ((wish: Float32Array) => void) | null) {
+      wish.fill(0);
+      fill?.(wish);
+      if (asleep) asleep = !wish.some((by) => Math.abs(by) > 0.05);
     },
     /** Keeps one place so far away from where it belongs, until it is let go. */
     hold(share: number, x: number, y: number) {
@@ -69,15 +75,17 @@ export function createRipple() {
       const steps = Math.ceil(seconds / 0.007);
       const h = seconds / steps;
       const tight = Math.min(0.6 / h, (RUNS * SPOTS) / Math.max(1, whole)) ** 2;
-      const calms = CALMS + LULL / (1 + most * most);
       const last = Math.min(SPOTS - 1, Math.floor((SPOTS * free) / Math.max(1, whole)));
       for (let n = 0; n < steps; n++) {
         for (let i = 0; i < last * 2; i++) {
           const here = off[i] as number;
           // Its free end has nothing that holds it.
           const before = i < 2 ? here : (off[i - 2] as number);
-          const pull = tight * (before + (off[i + 2] as number) - 2 * here) - FIRM * here;
-          goes[i] = (goes[i] as number) + (pull - calms * (goes[i] as number)) * h;
+          const pull =
+            tight * (before + (off[i + 2] as number) - 2 * here) + FIRM * ((wish[i] as number) - here);
+          const own = goes[i] as number;
+          const rub = (i < 2 ? own : (goes[i - 2] as number)) + (goes[i + 2] as number) - 2 * own;
+          goes[i] = own + (pull - CALMS * own + RUBS * rub) * h;
         }
         for (let i = 0; i < last * 2; i++)
           off[i] = Math.max(-MOST, Math.min(MOST, (off[i] as number) + (goes[i] as number) * h));
@@ -91,15 +99,20 @@ export function createRipple() {
           goes[i] = 0;
         }
       }
-      most = 0;
-      for (let i = 0; i < off.length; i++)
-        most = Math.max(most, Math.abs(off[i] as number) + Math.abs(goes[i] as number) * 0.04);
-      if (most < 0.2 && !held) {
+      let [far, fast, drawn] = [0, 0, 0];
+      for (let i = 0; i < off.length; i++) {
+        far = Math.max(far, Math.abs(off[i] as number));
+        fast = Math.max(fast, Math.abs(goes[i] as number));
+        drawn = Math.max(drawn, Math.abs(wish[i] as number));
+      }
+      if (far < 0.2 && fast < 4 && drawn < 0.05 && !held) {
         off.fill(0);
         goes.fill(0);
         asleep = true;
+        return false;
       }
-      return !asleep;
+      // Drawn aside it can lie still too.
+      return fast > 1.5 || (held !== null && fast > 0.5);
     },
     /** The light that says that all is there lifts the yarn a little as it runs out over it from the ball at `x`, `y`. */
     lift(

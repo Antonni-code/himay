@@ -95,7 +95,7 @@ it('is as fine as the screen once it lies still, however slow its first picture 
     yarns: yarns(wool, new Array(DYES).fill(wool)),
     dark: false,
   };
-  const draw = () => drawBall(g, scene as never, tones, { quiet: 0, patience: 6, crew: null });
+  const draw = () => drawBall(g, scene as never, tones, { patience: 6, crew: null });
   draw();
   expect(canvas.width).toBeLessThan(400);
   let pictures = 0;

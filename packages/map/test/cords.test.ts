@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { along, curled, emptyRoute, route, span } from '../src/curl.ts';
 import type { Mark } from '../src/index.ts';
 import { layout } from '../src/layout.ts';
+import { askers } from '../src/links.ts';
 import { createScene } from '../src/scene.ts';
+import type { Point } from '../src/vector.ts';
 
 const box = { w: 1200, h: 800, l: 372, r: 14, t: 22, b: 78 };
 const FRAME = 1 / 60;
@@ -35,11 +37,11 @@ const until = (
   scene: ReturnType<typeof open>,
   time: number,
   seconds: number,
-  lens: 'calls' | null = null,
+  about: string | null = null,
   each = () => {},
 ) => {
   for (let n = 0; n < seconds * 60; n++) {
-    scene.aim(time, 'done', lens, FRAME);
+    scene.aim(time, 'done', about, FRAME);
     scene.wind(0, FRAME, box);
     each();
   }
@@ -138,20 +140,30 @@ describe('cords', () => {
     expect(before.size).toBe(2);
   });
 
-  it('show who asked for what only while somebody looks at contacts', () => {
+  it('show who asked for a file, and what that asked for, only while somebody looks at it', () => {
     // Every file of a service was asked for by the third file of the site.
     const scene = open(page([5, 9], (n) => (n > 11 ? 'r3' : 'r0')));
+    const ends = () => scene.links.slots().map((slot) => scene.strands.end(slot));
+    const at = (n: number) => scene.strands.end(scene.slotOf(n));
+    const near = ([x, y]: Point, [u, v]: Point) => Math.hypot(x - u, y - v) < 2;
     until(scene, 9000, 6);
-    expect(scene.links.slots()).toHaveLength(0);
-    until(scene, 9000, 2, 'calls');
-    const slots = scene.links.slots();
-    expect(slots).toHaveLength(2);
-    const [x, y] = scene.strands.end(scene.slotOf(12));
-    expect(
-      slots.some((slot) => Math.hypot(scene.strands.end(slot)[0] - x, scene.strands.end(slot)[1] - y) < 2),
-    ).toBe(true);
+    expect(ends()).toHaveLength(0);
+    // What asked for it, and what asked for that.
+    until(scene, 9000, 2, 'r13');
+    expect(ends()).toHaveLength(2);
+    expect(ends().some((end) => near(end, at(13)))).toBe(true);
+    expect(ends().some((end) => near(end, at(3)))).toBe(true);
+    // One thread to each service it asked, not one to each file.
+    until(scene, 9000, 2, 'r3');
+    expect(ends()).toHaveLength(3);
     until(scene, 9000, 2);
-    expect(scene.links.slots()).toHaveLength(0);
+    expect(ends()).toHaveLength(0);
+  });
+
+  it('come to an end where files have asked for each other', () => {
+    const marks = page([2], (n) => ['r13', 'r12'][n - 12] ?? 'r0');
+    const index = new Map(marks.map(({ id }, at) => [id, at]));
+    expect(askers(marks, 9000, index, () => [0, 0, 0], 'r12').size).toBe(2);
   });
 });
 

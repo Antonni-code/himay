@@ -26,8 +26,14 @@ export function createHands({ scene, winding, kick, stir, depth, state, box }: A
   };
   const comb = createComb(scene);
   const see = (p: Point) => depth()?.camera.see(p) ?? ([p[0], p[1], 1] as [number, number, number]);
-  let [then, px, py] = [0, -1e4, -1e4];
+  let then = 0;
+  let pointer: [number, number] | null = null;
   return {
+    /** Before every picture: yarn leans to the pointer, unless that is on the ball. */
+    lean() {
+      const { still, phase } = state();
+      comb.lean(still || isWhole(phase) || scene.touch.on() ? null : pointer, see);
+    },
     moves: {
       /** Follows a pointer over the page: the light, the lean of the map, and the ball that rolls under it. */
       follow(x: number, y: number, at: number) {
@@ -36,8 +42,7 @@ export function createHands({ scene, winding, kick, stir, depth, state, box }: A
         const by = scene.touch.move(...onBall(x, y));
         const passed = Math.max(0.008, (at - then) / 1000);
         then = at;
-        const felt = comb.pass(x, y, x - px, y - py, see);
-        [px, py] = [x, y];
+        pointer = [x, y];
         if (by && whole) scene.ball.roll(by[0] / passed, by[1] / passed);
         const space = depth();
         if (space) {
@@ -46,18 +51,20 @@ export function createHands({ scene, winding, kick, stir, depth, state, box }: A
           const much = whole ? 0.32 : 0.07;
           space.camera.lean((x / w - 0.5) * much, (0.5 - y / h) * much);
         }
-        if (felt) stir();
-        else kick();
+        if (whole) kick();
+        else stir();
       },
-      /** A finger that comes down on the ball squeezes it, and on yarn it takes hold of that. */
+      /** A finger that comes down on the ball or a drop squeezes it, and on yarn it takes hold of that. */
       press(x: number, y: number, reach: number) {
+        scene.swell.press(true);
         if (scene.touch.press(...onBall(x, y))) kick();
         else if (!state().still) comb.take(x, y, reach, see);
       },
       /** The pointer has left the page, or was a finger that is up again. */
       leave() {
         scene.touch.leave();
-        kick();
+        pointer = null;
+        stir();
       },
       /** Pulls at the yarn it holds, or else turns everything in space. */
       turn(dx: number, dy: number, passed: number) {
@@ -69,6 +76,7 @@ export function createHands({ scene, winding, kick, stir, depth, state, box }: A
         comb.letGo();
         depth()?.camera.release();
         scene.touch.letGo();
+        scene.swell.press(false);
         stir();
       },
       front() {

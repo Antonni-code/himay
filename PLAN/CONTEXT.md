@@ -27,7 +27,7 @@ Himay turns one page load into a map: what loads, what it calls, what it leaks, 
 - A scan is private by a key: a cookie in browsers, a bearer token elsewhere. Without it the answer is 404.
 - Chromium says which script made a picture only while its debugger is on, and tracking pixels are pictures. So the recorder turns it on and tells it never to pause.
 - The map lays itself out in a second thread. While scanning it starts from where things are; the final report is laid out from a fixed start, so it always looks the same.
-- Red on the map comes from findings. A possible leak is dashed and drawn only while someone looks at leaks, or a busy page would be red all over.
+- Red on the map comes from findings. A possible leak is one red strand in its yarn, and drawn only while someone looks at leaks, or a busy page would be red all over.
 - The demo page `/repair/<anything>` is broken on the first visit and mended after it, so before and after can be tested for real.
 - Shared pictures hide the site's name until asked, and never say where a leak is. A picture of a leak must not be a map to it.
 - `scan()` takes any browser through `Tab`: `open-tab.ts` is Playwright for Docker, `apps/cloud/src/tab.ts` speaks Chromium's protocol over one WebSocket, because Playwright is too big for a free Worker's computing time.

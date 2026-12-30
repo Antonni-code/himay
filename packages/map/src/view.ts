@@ -1,4 +1,5 @@
 import { createArranger } from './arrange.ts';
+import { EYE } from './camera.ts';
 import { tonesOf } from './depth.ts';
 import { draw, type Look } from './draw.ts';
 import type { Tones } from './dress.ts';
@@ -10,10 +11,10 @@ import { names } from './names.ts';
 import { nearest } from './near.ts';
 import type { Pane } from './panes.ts';
 import { createPull } from './pull.ts';
-import { rings } from './rings.ts';
+import { createRings } from './rings.ts';
 import { createScene } from './scene.ts';
 import { createSpace } from './space.ts';
-import { type Options, START, travels, type ViewState } from './state.ts';
+import { aboutOf, type Options, START, toldOf, travels, type ViewState } from './state.ts';
 import { type Box, type Colours, isWhole, type Mark } from './types.ts';
 import { createWinding } from './winding.ts';
 
@@ -29,11 +30,8 @@ export function createView(
   let [colours, tones]: [Colours, Tones | null] = [{} as Colours, null];
   let [state, hover]: [ViewState, string | null] = [START, null];
   let [clock, last, frame, comes] = [0, 0, 0, false];
-  const labels = createLabels(
-    g,
-    () => colours,
-    () => box,
-  );
+  const paper = [g, () => colours, () => box] as const;
+  const labels = createLabels(...paper);
   const crew = createCrew(help);
   const arrival = createArrival();
   const space = deep
@@ -52,19 +50,20 @@ export function createView(
 
   const see = (p: [number, number, number]): [number, number, number] =>
     depth()?.camera.see(p) ?? [p[0], p[1], 1];
+  const rings = createRings(...paper, tag, see);
   const kick = () => {
     if (frame) return;
     last = performance.now();
     frame = requestAnimationFrame(paint);
   };
   const pull = createPull();
-  /** Says where every strand should be. The ball gets there bit by bit, or at once when `seconds` is null. */
+  /** Says where every strand should be. It gets there bit by bit, or at once when `seconds` is null. */
   const place = (seconds: number | null) => {
     const { time, phase, lens, hot, still } = state;
     const more = phase === 'scanning' || arranger.busy();
-    // Whoever looks for something should not have to wait until its thread is out.
+    // Whoever looks for something should not have to wait for it.
     const reach = pull.step(scene.marks(), time, still || lens || hot ? null : (seconds ?? 0), more);
-    comes = scene.aim(reach, phase, lens, still ? null : seconds);
+    comes = scene.aim(reach, phase, aboutOf(state, hover), still ? null : seconds);
   };
 
   const arranger = createArranger(solve, {
@@ -98,16 +97,19 @@ export function createView(
     const { still, phase } = state;
     // By the clock, not by the picture: a slow computer draws fewer steps, but nobody waits longer.
     const passed = Math.min(0.25, gap);
+    hands.lean();
     if (phase === 'scanning' || pull.busy() || comes) place(passed);
-    const felt = scene.touch.step(passed, still);
+    const swells = scene.swells(hover, still ? null : passed);
+    const felt = scene.touch.step(passed, still) || swells;
     const spin = still ? 0 : winding.step(phase, passed, depth() !== null);
-    const turn = scene.wind(spin, still ? null : passed, box);
+    const turn = scene.wind(spin, still ? null : passed, box, depth() ? EYE : undefined);
     if (still) scene.strands.settle();
     const moves = !still && scene.strands.step(seconds);
     g.clearRect(0, 0, box.w, box.h);
     labels.clear(still ? null : seconds);
     const dots = !document.hidden && travels(state, scene.marks(), pull.reach());
-    const look: Look = { ...state, time: pull.reach(), now: state.time, clock: dots ? clock : null };
+    const [time, told] = [pull.reach(), toldOf(scene, state, hover)];
+    const look: Look = { ...state, time, now: state.time, clock: dots ? clock : null, told };
     let flows = false;
     const deeply = depth();
     if (deeply && tones) {
@@ -119,7 +121,7 @@ export function createView(
     const seen = tones ? arrival.now(at, crew.ready(), deeply !== null) : 1;
     if (seen < 1 || canvas.style.opacity) canvas.style.opacity = seen < 1 ? String(seen) : '';
     flows ||= seen < 1;
-    if (!isWhole(phase)) rings(g, scene, { ...state, time: look.time, hover }, colours, labels, tag, see);
+    if (!isWhole(phase) && tones && rings(scene, { ...state, time: look.time, hover }, seconds)) flows = true;
     frames.push(performance.now() - began);
     if (frames.length > 600) frames.shift();
     const named = labels.moves() || comes;
@@ -182,7 +184,7 @@ export function createView(
     hover(id: string | null) {
       if (id === hover) return;
       hover = id;
-      kick();
+      stir();
     },
     ...hands.moves,
     wake: kick,

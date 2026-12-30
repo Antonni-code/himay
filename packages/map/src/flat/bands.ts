@@ -1,11 +1,24 @@
 import { type Ball, LAYERS } from '../ball.ts';
-import type { Rgb } from '../gl/painter.ts';
+import { LONG } from '../fibres.ts';
+import type { Rgb } from '../gl/frame.ts';
 import { cross } from '../vector.ts';
 import { chance, LAMP } from './quick.ts';
 
+const TURN = Math.PI * 2;
+/** Yarn for every radian of the winding on top. It shows the same fibres as the yarn that leaves it, and closes without a seam. */
+export const ringed = (wide: number): number => (Math.round(TURN / wide / 4) * 4) / TURN;
+
 /** The ball as it is now, in plain numbers, so that another thread can be told. */
-export type Wound = ReturnType<Ball['front']> & { layers: ReturnType<Ball['layers']>; wide: number };
-export const wound = (ball: Ball): Wound => ({ ...ball.front(), layers: ball.layers(), wide: ball.wide() });
+export type Wound = ReturnType<Ball['front']> & {
+  /** The winding on top, which the loose yarn goes on in, and then the bands under it. */
+  layers: ReturnType<Ball['ring']>[];
+  wide: number;
+};
+export const wound = (ball: Ball): Wound => ({
+  ...ball.front(),
+  layers: [ball.ring(), ...ball.layers().map((band) => ({ ...band, ran: 0 }))].slice(0, LAYERS),
+  wide: ball.wide(),
+});
 export type Weave = {
   ball: Wound;
   /** All yarns there are, see `dye.ts`. */
@@ -31,7 +44,7 @@ export const depths = new Float32Array(LAYERS * 3);
 
 export function pack({ ball, yarns }: Weave): number {
   const { layers, wide } = ball;
-  layers.forEach(({ index, u, pole, lean, threads, yarn }, n) => {
+  layers.forEach(({ index, u, pole, lean, threads, yarn, ran }, n) => {
     const all = n === layers.length - 1 ? 999 : threads;
     const half = (all * 0.5 + 2.2) * wide;
     const low = Math.sin(Math.max(-Math.PI / 2, lean - half));
@@ -47,7 +60,7 @@ export function pack({ ball, yarns }: Weave): number {
     );
     for (let at = 0; at < Math.min(all, KEPT); at++) {
       shades[n * KEPT + at] = 0.88 + 0.22 * chance(own * 40 + at, 3);
-      starts[n * KEPT + at] = chance(own * 40 + at, 2) * 9;
+      starts[n * KEPT + at] = n ? chance(own * 40 + at, 2) * 9 : ran % LONG;
     }
   });
   return layers.length;

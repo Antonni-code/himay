@@ -42,6 +42,8 @@ export function names(scene: Scene, look: Look, c: Colours, labels: Labels, see:
       outwards: ((box[0] + box[2]) / 2 - placed.core.x) / (placed.core.coil.x * 0.7),
       colour: sure ? c.leak : c.ink,
       alpha: faded ? 0.35 : 1,
+      // The sheet over one of its drops says whose that is.
+      hides: owner === look.told,
       // On a page with a crowd of services a thread runs nearly everywhere. The list has all the names.
       spare: told.length > most && at > 2 && !sure,
     });

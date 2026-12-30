@@ -1,6 +1,7 @@
 import type { LayoutInput } from './layout.ts';
 import type { Away } from './panes.ts';
 import type { Tag } from './rings.ts';
+import type { Scene } from './scene.ts';
 import type { Lens, Mark, Phase, Placed } from './types.ts';
 
 export type Options = {
@@ -43,3 +44,14 @@ export const travels = ({ still, lens, phase }: ViewState, marks: Mark[], reach:
   !still &&
   (lens === 'leaks' || phase === 'scanning') &&
   marks.some((mark) => mark.leak === 'confirmed' && !mark.self && mark.start <= reach);
+
+/** The file for which it is shown who asked for it: the one that is looked at. */
+export const aboutOf = ({ lens, focused, selected }: ViewState, hover: string | null): string | null =>
+  (lens === 'calls' && (hover ?? focused)) || selected;
+
+/** The owner of the file that the sheet over a drop speaks of right now. */
+export function toldOf(scene: Scene, { focused, selected }: ViewState, hover: string | null): string | null {
+  const id = hover ?? focused;
+  const at = id === null || id === selected ? undefined : scene.at(id);
+  return at === undefined ? null : (scene.marks()[at]?.owner ?? null);
+}

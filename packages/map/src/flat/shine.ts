@@ -1,4 +1,4 @@
-import type { Rgb } from '../gl/painter.ts';
+import type { Rgb } from '../gl/frame.ts';
 import { paper } from './paper.ts';
 
 /** Towards the lamp, at the upper left. */

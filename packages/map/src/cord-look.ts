@@ -4,6 +4,9 @@ import type { Scene } from './scene.ts';
 import { chance, type Mark } from './types.ts';
 import type { Point } from './vector.ts';
 
+/** A possible leak is one red ply, twisted into yarn that keeps its own colour. In a confirmed one all of it is red. */
+export const plyFor = (red: boolean, sure: boolean): 0 | 1 | 2 => (!red ? 0 : sure ? 2 : 1);
+
 /** What there is to say about a whole cord: `sure` is a leak that is confirmed, `hot` something on it that is picked. */
 export function stateOf(
   { bundle }: Cord,

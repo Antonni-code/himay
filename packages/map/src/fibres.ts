@@ -15,7 +15,18 @@ const RAD = STEPS / TURN;
 const [WIDE, HIGH, HALF] = [FINE * LONG, FINE * REACH, FINE / 2];
 /** Three plies, how far they lie from the middle, how thick each one is, and how often they go round in one picture. */
 const PLIES = 3;
-const [OFF, PLY, ROUNDS] = [0.45, 0.56, 4];
+export const [OFF, PLY, ROUNDS] = [0.45, 0.56, 4];
+/** Whether the first of the plies is the one that is seen at a place of the yarn, both counted like in the picture. */
+export function first(along: number, across: number): boolean {
+  let [top, own] = [-9, -1];
+  for (let ply = 0; ply < PLIES; ply++) {
+    const turn = ((along / LONG) * ROUNDS + ply / PLIES) * TURN;
+    const off = across - OFF * Math.cos(turn);
+    const high = OFF * Math.sin(turn) + Math.sqrt(Math.max(0, PLY * PLY - off * off));
+    if (Math.abs(off) < PLY && high > top) [top, own] = [high, ply];
+  }
+  return own === 0;
+}
 /** Fibres in every ply, and loose ones that stand off the yarn. */
 const [MANY, LOOSE] = [70, 420];
 
