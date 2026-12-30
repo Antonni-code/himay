@@ -1,31 +1,17 @@
-import type { LayoutInput } from './layout.ts';
-import type { Away } from './panes.ts';
-import type { Tag } from './rings.ts';
-import type { Scene } from './scene.ts';
-import type { Lens, Mark, Phase, Placed } from './types.ts';
-
-export type Options = {
-  solve: (input: LayoutInput) => Promise<Placed>;
-  tag: Tag;
-  /** Starts one more thread, to help with drawing the ball flat. */
-  help?: () => Worker;
-  /** Holds the canvas that is drawn on in space. Without it, or without WebGL2, everything is drawn flat on the first one. */
-  deep?: HTMLElement;
-  /** Keeps the full quality, however slow. */
-  fixed?: boolean;
-  /** Whenever the drawing in space comes or goes. */
-  onSpace?: (deep: boolean) => void;
-  /** Where the glass is, after every picture, for words that travel on it. */
-  onFlow?: (away: Map<string, Away>) => void;
-};
+import type { Lens, Phase } from './types.ts';
 
 export type ViewState = {
   phase: Phase;
   time: number;
   lens: Lens;
+  /** Marks that something is said about. Null when nothing is singled out. */
   hot: Set<string> | null;
+  /** The mark that is open, the one that has the keyboard, and the company that is open. */
   selected: string | null;
   focused: string | null;
+  owner: string | null;
+  /** The name of the site. */
+  host: string;
   still: boolean;
 };
 
@@ -36,22 +22,25 @@ export const START: ViewState = {
   hot: null,
   selected: null,
   focused: null,
+  owner: null,
+  host: '',
   still: false,
 };
 
-/** Dots travel only while someone looks at leaks or the scan is running, so an idle page costs nothing. */
-export const travels = ({ still, lens, phase }: ViewState, marks: Mark[], reach: number): boolean =>
-  !still &&
-  (lens === 'leaks' || phase === 'scanning') &&
-  marks.some((mark) => mark.leak === 'confirmed' && !mark.self && mark.start <= reach);
+/** What a hand finds on the table: a pin, which is a file, or a ball, which is a company. */
+export type Found = { file: string } | { owner: string } | null;
 
-/** The file for which it is shown who asked for it: the one that is looked at. */
-export const aboutOf = ({ lens, focused, selected }: ViewState, hover: string | null): string | null =>
-  (lens === 'calls' && (hover ?? focused)) || selected;
+/** The file that somebody points at, and where its name can stand. */
+export type Tag = { id: string; x: number; y: number };
 
-/** The owner of the file that the sheet over a drop speaks of right now. */
-export function toldOf(scene: Scene, { focused, selected }: ViewState, hover: string | null): string | null {
-  const id = hover ?? focused;
-  const at = id === null || id === selected ? undefined : scene.at(id);
-  return at === undefined ? null : (scene.marks()[at]?.owner ?? null);
-}
+export type Options = {
+  /** Holds the canvas for the graphics card. Without it, or without WebGL2, everything is drawn flat on the other one. */
+  deep?: HTMLElement;
+  /** Keeps the full quality, however slow. */
+  fixed?: boolean;
+  /** Whenever the drawing with the graphics card comes or goes. */
+  onSpace?: (deep: boolean) => void;
+  onTag?: (tag: Tag | null) => void;
+  /** The first picture is there. */
+  onReady?: () => void;
+};

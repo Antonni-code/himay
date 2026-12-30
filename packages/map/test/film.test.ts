@@ -1,20 +1,7 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { DYES } from '../src/dye.ts';
-import { type Colours, createFilm, type Mark, SHAPES, type Shape } from '../src/index.ts';
-import { layout } from '../src/layout.ts';
+import { createFilm, type Mark, SHAPES, type Shape, type Story } from '../src/index.ts';
+import { colours } from './given.ts';
 
-const colours: Colours = {
-  bg: 'b',
-  ink: 'i',
-  mute: 'm',
-  acc: 'a',
-  leak: 'l',
-  yarn: 'y',
-  sheet: 'h',
-  sans: 's',
-  mono: 'o',
-  dyes: Array.from({ length: DYES }, () => 'd'),
-};
 const marks = Array.from({ length: 30 }, (_, n): Mark => {
   const self = n % 3 === 0;
   return {
@@ -29,8 +16,9 @@ const marks = Array.from({ length: 30 }, (_, n): Mark => {
     parent: n ? 'r0' : null,
   };
 });
-const story = {
+const story: Story = {
   title: 'What one website really does',
+  host: 'This site',
   findings: [
     { text: 'An email address is sent to 2 outside services.', red: true },
     { text: 'One picture weighs 1.5 MB.', red: false },
@@ -79,20 +67,14 @@ beforeAll(() => {
 });
 afterAll(() => vi.unstubAllGlobals());
 
-const film = async (shape: Shape) => {
+const film = (shape: Shape) => {
   const { element, log, said } = canvas();
-  const made = await createFilm(element, {
-    shape,
-    marks,
-    story,
-    colours,
-    solve: async (input) => layout(input),
-  });
+  const made = createFilm(element, { shape, marks, story, colours });
   return { made, element, log, said };
 };
 
-it('makes the same video every time, whatever the speed of the computer', async () => {
-  const [one, two] = [await film('video'), await film('video')];
+it('makes the same video every time, whatever the speed of the computer', () => {
+  const [one, two] = [film('video'), film('video')];
   for (const each of [one, two]) while (each.made.step(1 / 30));
   expect(one.log).toEqual(two.log);
   expect([one.element.width, one.element.height]).toEqual([1080, 1920]);
@@ -100,9 +82,9 @@ it('makes the same video every time, whatever the speed of the computer', async 
   expect(one.made.seconds).toBeLessThan(15);
 }, 60_000);
 
-it('ends with the findings, inside the edges, and clear of what apps lay over a video', async () => {
+it('ends with the findings, inside the edges, and clear of what apps lay over a video', () => {
   for (const shape of ['picture', 'video'] as const) {
-    const { made, said } = await film(shape);
+    const { made, said } = film(shape);
     said.length = 0;
     made.end();
     const words = said.map(({ text }) => text).join(' ');

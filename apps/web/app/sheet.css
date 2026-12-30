@@ -1,16 +1,14 @@
-/* The panel beside the map: one finding, one request, or sharing. */
+/* The card beside the table: one finding, one company, one file, or sharing. */
 .sheet {
   position: absolute;
   z-index: 2;
-  top: calc(var(--gap) + 52px + 14px);
+  top: calc(var(--gap) + 56px + 14px);
   right: var(--gap);
   width: 404px;
-  max-height: calc(100% - var(--gap) * 2 - 52px - 14px - 76px - 14px);
-  padding: 16px 26px 26px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+  max-height: calc(100% - var(--gap) * 2 - 56px - 14px - 76px - 14px);
+}
+.sheet .roll {
+  padding: 20px 28px 28px;
 }
 @media (min-width: 900px) and (max-width: 1239px) {
   .sheet {
@@ -73,22 +71,21 @@
   margin-top: 12px;
   padding: 12px 0;
   overflow-x: auto;
-  border-block: 1px solid var(--line);
+  border-block: 2px dashed var(--line);
   font: 13px / 1.55 var(--mono);
 }
 .sheet h2 {
   overflow-wrap: anywhere;
-  font-size: 27px;
-  font-stretch: 104%;
-  font-weight: 650;
-  line-height: 1.08;
-  letter-spacing: -0.028em;
+  font-size: 29px;
+  font-weight: 860;
+  line-height: 1;
+  letter-spacing: -0.042em;
   text-wrap: balance;
 }
 .sheet h3 {
   margin: 20px 0 4px;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 800;
 }
 .sheet .path {
   margin-top: 6px;
@@ -124,7 +121,11 @@
   overflow-wrap: anywhere;
   color: var(--acc);
   font-size: 15px;
+  font-weight: 600;
   text-align: left;
+}
+.links .bad button {
+  color: var(--leak);
 }
 .sheet .lab {
   margin-top: 20px;
@@ -155,7 +156,7 @@
 }
 .sheet details {
   margin-top: 20px;
-  border-top: 1px solid var(--line);
+  border-top: 2px dashed var(--line);
 }
 .sheet summary {
   min-height: 44px;
@@ -184,7 +185,7 @@
   padding: 0;
   border-radius: 22px;
   background: var(--ink);
-  color: var(--bg);
+  color: var(--sheet);
   opacity: 0;
   place-items: center;
   transition:

@@ -5,7 +5,7 @@ export function More() {
   const end = useRef<HTMLSpanElement>(null);
   const [below, setBelow] = useState(false);
   useEffect(() => {
-    const box = end.current?.closest('.panel, .sheet');
+    const box = end.current?.closest('.roll');
     if (!end.current || !box) return;
     const watch = new IntersectionObserver(([seen]) => setBelow(seen !== undefined && !seen.isIntersecting), {
       root: box,
@@ -22,7 +22,7 @@ export function More() {
     };
   }, []);
   const down = () => {
-    const box = end.current?.closest('.panel, .sheet');
+    const box = end.current?.closest('.roll');
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
     box?.scrollBy({ top: box.clientHeight * 0.75, behavior });
   };

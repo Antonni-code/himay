@@ -4,6 +4,7 @@ import type { Finding } from '@himay/schema';
 
 export type Choice = {
   lens: Lens;
+  /** The company that is looked at closely. */
   owner: string | null;
   /** Fingerprint of the finding that is open. */
   finding: string | null;
@@ -57,6 +58,14 @@ export function chainOf(items: Map<string, Item>, id: string): Item[] {
 
 export const markOf = (marks: Mark[], id: string | null): Mark | undefined =>
   id === null ? undefined : marks.find((mark) => mark.id === id || mark.members.includes(id));
+
+/** Whose ball lies in front: the one somebody opened, or the only one that a finding is about. */
+export function frontOf(choice: Choice, items: Map<string, Item>, finding?: Finding): string | null {
+  if (choice.owner || !finding) return choice.owner;
+  const found = new Set(finding.requests.map((id) => items.get(id)?.owner));
+  const [only] = found;
+  return found.size === 1 && only && !items.get(finding.requests[0] ?? '')?.self ? only : null;
+}
 
 /** The marks a choice brings forward. Null when nothing is singled out. */
 export function hotOf(

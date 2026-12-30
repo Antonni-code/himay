@@ -55,7 +55,8 @@ test('how much Himay is used is said without moving anything, and only where it 
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   await expect(used).toHaveCount(0);
-  for (const width of [1440, 390]) {
+  // On a phone every line is needed for the field, so it is left out there.
+  for (const width of [1440, 1000]) {
     await page.setViewportSize({ width, height: 844 });
     await page.unroute('/api/count');
     await page.reload();
@@ -66,8 +67,8 @@ test('how much Himay is used is said without moving anything, and only where it 
     await page.reload();
     await expect(used).toHaveText('12,034 people, 51,200 scans since 26 Dec 2026');
     expect(await title.boundingBox()).toEqual(before);
-    const [box, field] = [await used.boundingBox(), await page.locator('form').boundingBox()];
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(field?.y ?? 0);
+    const [box, ways] = [await used.boundingBox(), await page.locator('.ways').boundingBox()];
+    expect((ways?.x ?? 0) + (ways?.width ?? 0)).toBeLessThanOrEqual(box?.x ?? 0);
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
   }
 });

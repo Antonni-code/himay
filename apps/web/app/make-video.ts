@@ -26,7 +26,7 @@ const WAYS = [
 type Job = {
   canvas: HTMLCanvasElement;
   /** Every try starts the story from the beginning. */
-  film: () => Promise<Film>;
+  film: () => Film;
   told: (share: number) => void;
   signal: AbortSignal;
 };
@@ -60,7 +60,7 @@ async function encode({ canvas, film, told, signal }: Job, way: (typeof WAYS)[nu
   const output = new Output({ format: mp4 ? new Mp4OutputFormat() : new WebMOutputFormat(), target });
   const source = new CanvasSource(canvas, { ...way, quality: new Quality('very-high') });
   output.addVideoTrack(source, { frameRate: RATE });
-  const story = await film();
+  const story = film();
   signal.throwIfAborted();
   await output.start();
   try {

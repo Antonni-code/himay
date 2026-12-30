@@ -1,6 +1,7 @@
 import { type Item, toMarks } from '@himay/map';
+import type { Finding } from '@himay/schema';
 import { expect, it } from 'vitest';
-import { chainOf, hotOf, markOf, NOTHING } from '../app/choice.ts';
+import { chainOf, frontOf, hotOf, markOf, NOTHING, ownersOf } from '../app/choice.ts';
 
 const item = (id: string, initiator: string | null, more: Partial<Item> = {}): Item => ({
   id,
@@ -39,4 +40,22 @@ it('brings forward the mark that holds a request, also when it is grouped', () =
   expect(hotOf({ ...NOTHING, selected: 'r4' }, items, marks)).toContain('rest:This site');
   expect(hotOf({ ...NOTHING, lens: 'leaks' }, items, marks)).toEqual(new Set(['r2']));
   expect(hotOf(NOTHING, items, marks)).toBeNull();
+});
+
+it('lays a company in front that somebody opened, or that a finding is about, but never the site or a crowd', () => {
+  const about = (...requests: string[]) => ({ requests }) as Finding;
+  const more = new Map([...items, ['r5', item('r5', 'r0', { owner: 'U', self: false })]]);
+  expect(frontOf({ ...NOTHING, owner: 'T' }, more)).toBe('T');
+  expect(frontOf({ ...NOTHING, finding: 'f' }, more, about('r2'))).toBe('T');
+  expect(frontOf({ ...NOTHING, finding: 'f' }, more, about('r1'))).toBeNull();
+  expect(frontOf({ ...NOTHING, finding: 'f' }, more, about('r2', 'r5'))).toBeNull();
+  expect(frontOf(NOTHING, more)).toBeNull();
+});
+
+it('brings all files of an open company forward, and lists the heaviest company first', () => {
+  expect(hotOf({ ...NOTHING, owner: 'T' }, items, toMarks(list))).toEqual(new Set(['r2']));
+  expect(ownersOf(list).map(({ name, dye, leak }) => [name, dye, leak])).toEqual([
+    ['This site', null, false],
+    ['T', 0, true],
+  ]);
 });

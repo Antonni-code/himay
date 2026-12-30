@@ -1,12 +1,10 @@
-import { EYE } from './camera.ts';
-import { createDepth, tonesOf } from './depth.ts';
-import { draw, type Look } from './draw.ts';
-import { createLabels } from './labels.ts';
-import type { LayoutInput } from './layout.ts';
-import { names } from './names.ts';
-import { createScene } from './scene.ts';
+import { createDepth } from './depth.ts';
+import { createFlat } from './flat/painter.ts';
+import { createPull } from './pull.ts';
+import { createShow } from './show.ts';
 import { createStory, SCALE, SHAPES, type Shape, type Story } from './story.ts';
-import type { Colours, Mark, Placed } from './types.ts';
+import type { Sight } from './table.ts';
+import type { Colours, Mark } from './types.ts';
 import { time as words } from './words.ts';
 
 type Options = {
@@ -14,26 +12,27 @@ type Options = {
   marks: Mark[];
   story: Story;
   colours: Colours;
-  solve: (input: LayoutInput) => Promise<Placed>;
-  /** A second canvas to draw the thread on in space. Without it the film is drawn flat. */
+  /** A second canvas for the graphics card. Without it the film is drawn flat. */
   deep?: HTMLCanvasElement;
-  /** Draws in space however long it takes. */
+  /** Uses the graphics card however long it takes. */
   fixed?: boolean;
 };
 
 /** Seconds of the whole ball at the start, and of the findings at the end. */
-const BEFORE = 0.8;
-const AFTER = 4.5;
+const BEFORE = 0.9;
+const AFTER = 5;
+/** Part of the time in between after which everything has been asked for. The last ones still have to come in. */
+const ASKED = 0.72;
 /** A computer that needs longer than this for a frame draws the film flat, or making it would take minutes. */
 const SLOW = 160;
 
 /**
- * The same map as on the screen, but told by a clock of its own. Every frame follows from the one before it, so a slow
+ * The same table as on the screen, but told by a clock of its own. Every frame follows from the one before it, so a slow
  * computer makes the same video as a fast one.
  */
-export async function createFilm(
+export function createFilm(
   canvas: HTMLCanvasElement,
-  { shape, marks, story, colours, solve, deep, fixed }: Options,
+  { shape, marks, story, colours, deep, fixed }: Options,
 ) {
   const { w, h } = SHAPES[shape];
   canvas.width = w * SCALE;
@@ -41,78 +40,81 @@ export async function createFilm(
   const g = canvas.getContext('2d') as CanvasRenderingContext2D;
   g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   const text = createStory(g, shape, story, colours);
-  const placed = await solve({ marks, box: text.box });
-  const scene = createScene();
-  scene.reset();
-  scene.set(marks, placed);
-  const labels = createLabels(
-    g,
-    () => colours,
-    () => text.box,
-  );
+  const [show, flat, pull] = [createShow(), createFlat(g, true), createPull()];
+  pull.whole();
   const length = marks.reduce((far, { start, end }) => Math.max(far, end ?? start), 0);
-  // A quick load is slowed down to be seen, a long one is told faster.
-  const run = Math.max(3, Math.min(7, length / 1000));
+  const others = new Set(marks.filter(({ self }) => !self).map(({ owner }) => owner)).size;
+  // Long enough to read the name of every company, as long as there are not too many.
+  const run = Math.max(4.5, Math.min(8, 2.5 + others * 0.8));
   const seconds = BEFORE + run + AFTER;
   let at = 0;
-  const flat = () => {
-    depth = null;
-  };
-  let depth = deep ? createDepth(deep, { onLost: flat, fixed: true }) : null;
+  let depth = deep
+    ? createDepth(deep, { onLost: () => (depth = null), fixed: true, any: fixed === true })
+    : null;
   depth?.resize(w, h, SCALE);
-  const tones = depth && tonesOf(colours);
 
-  const paint = (jump: boolean, passed: number) => {
-    const share = Math.max(0, Math.min(1, (at - BEFORE) / run));
-    const time = at < BEFORE ? -1 : share * length;
+  const paint = (passed: number | null) => {
+    const share = Math.max(0, Math.min(1, (at - BEFORE) / run / ASKED));
     const told = at - BEFORE - run;
-    scene.aim(time, 'done', null, jump ? null : passed);
-    scene.wind(0, passed || 1, text.box, depth ? EYE : undefined);
-    if (jump) scene.strands.settle();
-    else scene.strands.step(passed);
-    g.fillStyle = colours.bg;
-    g.fillRect(0, 0, w, h);
-    labels.clear(jump ? null : passed);
-    const look: Look = {
-      phase: 'done',
+    const begun = at >= BEFORE;
+    if (begun) show.table.set(marks);
+    const time = passed === null ? length : begun ? pull.step(marks, share * length, passed, share < 1) : 0;
+    const phase = !begun ? 'empty' : told > 0 ? 'done' : 'scanning';
+    const sight: Sight = {
+      phase,
       time,
-      now: time,
       lens: null,
       hot: null,
-      clock: jump ? null : at,
+      open: null,
+      faced: null,
+      over: null,
+      pressed: false,
     };
-    if (depth && deep && tones) {
-      depth.paint(scene, look, tones, jump ? null : passed, 0);
+    const { scene } = show.step(passed, {
+      sight,
+      box: !begun ? text.start : told > -0.1 ? text.box : text.open,
+      hand: null,
+      held: null,
+      colours,
+      host: story.host,
+      straight: depth === null,
+      over: null,
+      still: false,
+    });
+    if (depth && deep) {
+      depth.paint(scene, 0);
       g.drawImage(deep, 0, 0, w, h);
-      names(scene, look, colours, labels, depth.camera.see);
-    } else draw(g, scene, look, colours, labels);
-    const seen = marks.reduce((sum, mark) => sum + (mark.start <= time ? mark.members.length : 0), 0);
-    text.draw(words(Math.max(0, time)), seen, told);
+    } else flat.paint(scene, text.box, SCALE);
+    const seen = marks.reduce(
+      (sum, mark) => sum + (begun && mark.start <= time ? mark.members.length : 0),
+      0,
+    );
+    text.draw(words(share * length), seen, at - BEFORE, told);
   };
-  paint(true, 0);
+  paint(0.001);
   if (depth && !fixed) {
     // Reading a pixel back waits until the graphics card is really done.
     g.getImageData(0, 0, 1, 1);
     const began = performance.now();
-    paint(true, 0);
+    paint(0.001);
     g.getImageData(0, 0, 1, 1);
-    if (performance.now() - began > SLOW) flat();
-    paint(true, 0);
+    if (performance.now() - began > SLOW) depth = null;
+    paint(0.001);
   }
   return {
     seconds,
     /** Moves on and draws. False once it is over. */
     step(passed: number): boolean {
       at = Math.min(seconds, at + passed);
-      paint(false, passed);
+      paint(passed);
       return at < seconds;
     },
     /** The last frame at once, which is also the picture. */
     end() {
       at = seconds;
-      paint(true, 0);
+      paint(null);
     },
   };
 }
 
-export type Film = Awaited<ReturnType<typeof createFilm>>;
+export type Film = ReturnType<typeof createFilm>;

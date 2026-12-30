@@ -1,5 +1,4 @@
 import { createDepth, type Depth } from './depth.ts';
-import type { Pane } from './panes.ts';
 
 /** Seconds until the next try. A browser that saw a graphics driver crash refuses for two minutes, so the last one is later. */
 const AGAIN = [0.3, 2, 6, 20, 60, 130];
@@ -19,8 +18,6 @@ export function createSpace(host: HTMLElement, { fixed, changed }: Hooks) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let [tries, slow, began, over] = [0, 0, 0, false];
   let size: [number, number, number] | null = null;
-  let panes: Pane[] = [];
-  let solid = false;
 
   /** A moment later: whoever makes this does not hold it yet, and a picture may be half drawn. */
   const tell = () => queueMicrotask(() => over || changed(depth !== null));
@@ -35,8 +32,6 @@ export function createSpace(host: HTMLElement, { fixed, changed }: Hooks) {
     depth = made;
     began = performance.now();
     if (size) made.resize(...size);
-    made.panes(panes);
-    made.solid(solid);
     tell();
   };
   const later = () => {
@@ -67,14 +62,6 @@ export function createSpace(host: HTMLElement, { fixed, changed }: Hooks) {
     resize(w: number, h: number, ratio: number) {
       size = [w, h, ratio];
       depth?.resize(w, h, ratio);
-    },
-    panes(next: Pane[]) {
-      panes = next;
-      depth?.panes(next);
-    },
-    solid(on: boolean) {
-      solid = on;
-      depth?.solid(on);
     },
     stop() {
       over = true;

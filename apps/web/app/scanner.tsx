@@ -2,7 +2,7 @@
 import { isWhole, toMarks } from '@himay/map';
 import { type FormEvent, useCallback, useMemo, useRef, useState } from 'react';
 import { Beside } from './beside.tsx';
-import { hotOf, markOf, ownersOf } from './choice.ts';
+import { frontOf, hotOf, markOf, ownersOf } from './choice.ts';
 import { Lenses } from './lenses.tsx';
 import { List } from './list.tsx';
 import { Mark } from './mark.tsx';
@@ -23,12 +23,14 @@ export function Scanner() {
   const [url, setUrl] = useState('');
   const [asList, setAsList] = useState(false);
   const field = useRef<HTMLInputElement>(null);
-  const app = useRef<HTMLDivElement>(null);
   const form = useGlide<HTMLFormElement>(phase === 'empty');
-  /** Pulls at the thread in the map. */
-  const tug = useRef<(push: number) => void>(() => {});
-  /** True where nothing can be drawn in space: the browser's own glass takes over. */
+  /** Rolls the ball on the table. */
+  const tug = useRef<(much: number) => void>(() => {});
+  /** True where the graphics card cannot be used. */
   const [flat, setFlat] = useState(false);
+  /** The words are printed on the table now, so those of the page step back. */
+  const [printed, setPrinted] = useState(false);
+  const onReady = useCallback(() => setPrinted(true), []);
 
   const items = useMemo(() => new Map(list.map((item) => [item.id, item])), [list]);
   const marks = useMemo(() => toMarks(list), [list]);
@@ -48,6 +50,8 @@ export function Scanner() {
   const finding = scan.report?.findings.find(({ fingerprint }) => fingerprint === choice.finding);
   const hot = useMemo(() => hotOf(choice, items, marks, finding), [choice, items, marks, finding]);
   const live = !isWhole(phase);
+  /** While a page loads there is only the table. Everything to look closer with comes when it is done. */
+  const settled = live && phase !== 'scanning';
   const open = live && opened;
 
   const again = useCallback(() => {
@@ -76,7 +80,6 @@ export function Scanner() {
     event.preventDefault();
     if (!url.trim()) return field.current?.focus();
     field.current?.blur();
-    tug.current(1500);
     go(url.trim());
   };
   const chosen = markOf(marks, choice.selected);
@@ -84,16 +87,14 @@ export function Scanner() {
   return (
     <div
       className="app"
-      ref={app}
       data-phase={phase}
       data-live={live}
-      data-list={asList && live}
+      data-list={asList && settled}
       data-open={open}
       data-flat={flat}
-      // The browser's own glass, until the view has drawn its own. It changes this itself.
-      data-soft="true"
+      data-printed={printed}
     >
-      <header>
+      <header className={live ? 'cloth' : undefined}>
         <button type="button" className="logo" onClick={clear} aria-label="Himay, start again">
           <Mark />
           <span translate="no">himay</span>
@@ -101,35 +102,36 @@ export function Scanner() {
       </header>
       <Mode />
       {phase === 'empty' && <Ways onOpen={visit} />}
-      <form ref={form} onSubmit={submit}>
-        <div className="field" data-glass="field">
-          <input
-            ref={field}
-            name="address"
-            aria-label="Web address"
-            autoCapitalize="none"
-            autoComplete="url"
-            autoCorrect="off"
-            inputMode="url"
-            placeholder="shop.example"
-            spellCheck={false}
-            value={url}
-            onChange={(event) => {
-              setUrl(event.target.value);
-              tug.current(110);
-            }}
-          />
-        </div>
-        <button type="submit" className="go" data-glass="go" disabled={phase === 'scanning'}>
+      <form ref={form} className="cloth" onSubmit={submit}>
+        <input
+          ref={field}
+          name="address"
+          aria-label="Web address"
+          autoCapitalize="none"
+          autoComplete="url"
+          autoCorrect="off"
+          inputMode="url"
+          placeholder="shop.example"
+          spellCheck={false}
+          value={url}
+          onChange={(event) => {
+            setUrl(event.target.value);
+            tug.current(1.1);
+          }}
+        />
+        <button type="submit" className="go" disabled={phase === 'scanning'}>
           {phase === 'scanning' ? 'Scanning' : 'Scan'}
         </button>
       </form>
       <main>
         <Stage
-          {...{ run, phase, items, marks, time, hot, open, app, tug }}
+          {...{ run, phase, items, marks, time, hot, open, tug, onReady }}
+          host={scan.host}
           lens={finding?.lens ?? choice.lens}
           selected={chosen?.id ?? null}
+          owner={frontOf(choice, items, finding)}
           onPick={pick}
+          onOwner={owner}
           onLens={lens}
           onPlay={toggle}
           onFlat={setFlat}
@@ -144,32 +146,26 @@ export function Scanner() {
           onOpen={visit}
           onRepeat={onRepeat}
         />
-        {live && (
+        {settled && (
           <>
             <Lenses active={choice.lens} onLens={lens} />
             <button
               type="button"
-              className="switch"
-              data-glass="switch"
+              className="switch cloth"
               aria-pressed={asList}
               onClick={() => setAsList(!asList)}
             >
               List
             </button>
-            <Timeline
-              items={list}
-              hot={hot}
-              live={phase === 'scanning'}
-              onSeek={seek}
-              onPlay={toggle}
-              {...{ length, time, playing }}
-            />
+            <Timeline items={list} hot={hot} onSeek={seek} onPlay={toggle} {...{ length, time, playing }} />
           </>
         )}
-        {live && asList && <List owners={owners} selected={choice.selected} onPick={pick} />}
+        {settled && asList && <List owners={owners} selected={choice.selected} onPick={pick} />}
         {open && (
           <Beside
             {...{ choice, finding, items, marks }}
+            owner={owners.find(({ name }) => name === choice.owner)}
+            host={scan.host}
             report={scan.report}
             onPick={pick}
             onFind={find}

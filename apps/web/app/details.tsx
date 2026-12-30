@@ -142,7 +142,7 @@ function Small({ group, items, onPick }: { group: Mark } & Pick<Props, 'items' |
     <>
       <p className="kind">{group.owner}</p>
       <h2>{count(members.length, 'small file')}</h2>
-      <p className="path">{size(group.bytes)} together. Shown as one mark to keep the map readable.</p>
+      <p className="path">{size(group.bytes)} together. Shown as one pin to keep the ball readable.</p>
       <Links items={members} onPick={onPick} />
     </>
   );

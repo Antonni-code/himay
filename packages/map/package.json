@@ -4,15 +4,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./dye": "./src/dye.ts",
-    "./layout": "./src/layout.ts",
-    "./crew": "./src/flat/crew.ts"
+    "./dye": "./src/dye.ts"
   },
   "dependencies": {
-    "@himay/schema": "workspace:*",
-    "d3-force": "3.0.1"
-  },
-  "devDependencies": {
-    "@types/d3-force": "3.0.10"
+    "@himay/schema": "workspace:*"
   }
 }

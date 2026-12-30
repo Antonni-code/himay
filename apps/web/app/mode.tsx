@@ -61,8 +61,7 @@ export function Mode() {
   return (
     <button
       type="button"
-      className="mode"
-      data-glass="mode"
+      className="mode cloth"
       data-look={look}
       aria-label={`Switch to ${next}`}
       title={`Switch to ${next}`}

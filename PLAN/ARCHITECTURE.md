@@ -122,7 +122,9 @@ A rule is `(recording) => Finding[]`: no network, clock or randomness, so the sa
 
 ## Map
 
-Layout is worked out in a web worker with d3-force from a fixed starting order, so the same report always looks the same. The main thread only runs springs and draws. 300 requests take about 1 ms of drawing work a frame, 5 to 7 ms at the 99th percentile, so Canvas 2D is enough and WebGL is not needed. Phone hardware is still untested. Past 300 marks, small requests from one owner merge into one mark that opens on click.
+Every company is a ball on a table (`table.ts`). The site's ball holds everybody's yarn as bands of windings (`wind.ts`), and a company that comes in winds its own from it (`grow.ts`). Places are worked out by our own few lines from the names and the order in which they came (`homes.ts`), so the same report always looks the same. Balls and the yarn between them move by simple physics on the main thread (`push.ts`, `cord.ts`), because there are as many balls as companies, not as many as requests. Past 300 marks, small requests from one owner merge into one pin that opens on click.
+
+`show.ts` works out one moment, and two painters draw it: WebGL2 (`gl/`, measured by `depth.ts`, which gives up early on a computer without a graphics card) or Canvas 2D (`flat/`). The flat one has 3.6 ms for a picture. It draws balls point by point into pictures of their own, those that turned the most first, coarser when time is short. 300 requests take about 5 ms a picture there, 7 at the 95th percentile.
 
 The list view reads the same store as the map, so both always agree.
 

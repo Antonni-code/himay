@@ -1,187 +1,193 @@
-import { EYE } from '../camera.ts';
-import { spin } from '../fibres.ts';
-import { K } from '../strands.ts';
-import { BALL, BALL_INK } from './ball.ts';
-import { BEAD, BEAD_INK, BEADS } from './drops.ts';
-import type { Frame } from './frame.ts';
-import { FULL, GLASS_INK, PANES, TABLE_INK } from './glass.ts';
-import { picture, program, rows, sheet } from './program.ts';
-import { PIECES, SHADOW_INK, STRAND, YARN, YARN_INK } from './yarn.ts';
+import { route } from '../cord.ts';
+import type { Ink } from '../ink.ts';
+import type { View } from '../look.ts';
+import type { Pin } from '../pins.ts';
+import type { Table } from '../table.ts';
+import { type Colours, linear, type Rgb } from '../types.ts';
+import { clamp, mix, norm, type V3 } from '../vec.ts';
+import { goneAt, STEP, shown, YARN } from '../wind.ts';
+import { createEngine } from './engine.ts';
+import type { Thing } from './scene.ts';
+import { createPins, createThreads, createWool, PIECES } from './wool.ts';
 
-/** The texture unit that keeps the fibres. */
-const FIBRES = 2;
+/** How many loose yarns there can be. Companies after that have balls without one. */
+const ROWS = 160;
+const SUN = norm([-0.55, 0.62, 0.56]);
+const GLASS: Rgb = [0.92, 0.9, 0.84];
 
-/** Draws thread, beads and glass on the graphics card. Null where a browser has none for us. `slow` takes any. */
-export function createPainter(canvas: HTMLCanvasElement, slow = false) {
-  const gl = canvas.getContext('webgl2', {
-    alpha: false,
-    antialias: false,
-    depth: false,
-    powerPreference: 'high-performance',
-    // Without a graphics card the flat drawing looks better than this one at two pictures a second.
-    failIfMajorPerformanceCaveat: !slow,
-  }) as WebGL2RenderingContext | null;
-  if (!gl) return null;
-  const yarn = program(gl, YARN, YARN_INK);
-  const cast = program(gl, YARN, SHADOW_INK);
-  const wound = program(gl, BALL, BALL_INK);
-  const bead = program(gl, BEADS, BEAD_INK);
-  const table = program(gl, FULL, TABLE_INK);
-  const glass = program(gl, FULL, GLASS_INK);
-  const threads = rows(gl, STRAND);
-  const marks = rows(gl, BEAD);
-  const empty = gl.createVertexArray();
-  const scene = sheet(gl, true);
-  const shadow = sheet(gl, false);
-  const points = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, points);
-  for (const name of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
-    gl.texParameteri(gl.TEXTURE_2D, name, gl.NEAREST);
-  picture(gl, FIBRES, spin());
-  let [w, h, ratio] = [1, 1, 1];
+export type Scene = {
+  table: Table;
+  view: View;
+  ink: Ink;
+  colours: Colours;
+  /** The colour that the table has just now. */
+  paper: Rgb;
+  pins: Pin[];
+  faced: string | null;
+  /** Somebody looks at leaks, so those that are only possible show too. */
+  leaks: boolean;
+  /** Seconds, while something runs along the yarn. Otherwise null. */
+  clock: number | null;
+};
 
-  const cover = () => {
-    gl.bindVertexArray(empty);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    gl.bindVertexArray(null);
+/** Everything a colour turns into for the shaders, once for each set of colours. */
+const mixed = new WeakMap<Colours, { dyes: Rgb[]; all: Float32Array; wool: Rgb; leak: Rgb }>();
+function paintsOf(colours: Colours) {
+  const old = mixed.get(colours);
+  if (old) return old;
+  const dyes = colours.dyes.map(linear);
+  const all = new Float32Array(dyes.flat());
+  const [wool, leak] = [linear(colours.wool), linear(colours.leak)];
+  const made = { dyes, all, wool, leak };
+  mixed.set(colours, made);
+  return made;
+}
+
+/** Draws the table with the graphics card. Null where the browser has no WebGL2. */
+export function createPainter(canvas: HTMLCanvasElement, any = false) {
+  const engine = createEngine(canvas, any);
+  if (!engine) return null;
+  const { gl } = engine;
+  const [wool, threads, needles] = [createWool(engine), createThreads(engine, ROWS), createPins(engine)];
+  const letters = gl.createTexture();
+  let printed = '';
+  let [density, high] = [1, 1];
+
+  const print = (ink: Ink) => {
+    const now = `${ink.version()}`;
+    if (now === printed) return;
+    printed = now;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, letters);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, ink.canvas);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    for (const key of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
+      gl.texParameteri(gl.TEXTURE_2D, key, gl.CLAMP_TO_EDGE);
   };
 
   return {
-    /** Waits until everything asked for so far is really drawn. */
+    size(w: number, h: number, ratio: number) {
+      [density, high] = [ratio, h * ratio];
+      engine.size(w * ratio, h * ratio);
+    },
+    paint({ table, view, ink, colours, paper, pins, faced, leaks, clock }: Scene) {
+      const { eye } = view;
+      const { dyes, all, wool: raw, leak: red } = paintsOf(colours);
+      print(ink);
+      const things: Thing[] = [];
+      const balls = table.balls();
+      const front = table.open()?.ball;
+      const pixels = (at: V3) => YARN * eye.see(at)[2] * density;
+      const fine = (size: number): 0 | 1 | 2 => (size > 7 ? 0 : size > 2.6 ? 1 : 2);
+      const dyeOf = (dye: number) => (dye < 0 ? raw : (dyes[dye % dyes.length] as Rgb));
+
+      for (const ball of balls) {
+        if (!ball.self && !ball.cord) continue;
+        const { winding, r, axes } = ball;
+        const gone = goneAt(winding, r);
+        const [from, count] = shown(winding, r, gone);
+        const middle: V3 = [ball.x, ball.y, r + ball.up * 1.1];
+        const size = pixels(middle);
+        const leaking = ball.leak === 'confirmed' ? 1 : ball.leak && leaks ? 0.5 : 0;
+        things.push({
+          kind: wool(winding),
+          from,
+          count,
+          size: ball === front || ball.self ? fine(size) : fine(size * 0.6),
+          hair: size > 2,
+          values: {
+            uC: middle,
+            uX: axes[0],
+            uY: axes[1],
+            uZ: axes[2],
+            uDye: dyeOf(ball.dye),
+            uDyes: ball.plain ? all.map((v, n) => mix(v, raw[n % 3] as number, ball.plain)) : all,
+            uRed: red,
+            uMost: winding.most,
+            uThreads: winding.threads,
+            uYarn: YARN,
+            uStep: STEP,
+            uGone: gone,
+            uShow: count,
+            uLeak: leaking,
+            uDim: ball.dim,
+            uPly: 0,
+          },
+        });
+      }
+      let row = 0;
+      for (const ball of balls) {
+        if (!ball.cord || row >= ROWS) continue;
+        const from = table.parent(ball);
+        const end = (one: typeof ball) => ({ x: one.x, y: one.y, r: one.r, z: one.r + one.up * 1.1 });
+        const points = route(
+          ball.cord,
+          ball.root.fixed ? end(from) : null,
+          end(ball),
+          ball.dye % 2 ? 1 : -1,
+          ball.dye % 3,
+        );
+        threads.lay(row, points);
+        const size = pixels([ball.x, ball.y, 0]);
+        things.push({
+          kind: threads.kind,
+          count: PIECES,
+          size: fine(size),
+          hair: size > 2,
+          textures: [['uPath', threads.texture]],
+          values: {
+            uRow: row,
+            uYarn: YARN * 0.95,
+            uDye: ball.leak === 'confirmed' ? red : dyeOf(ball.dye),
+            uRed: red,
+            uPly: ball.leak === 'possible' && leaks ? 1 : 0,
+            uPulse: ball.leak === 'confirmed' && clock !== null ? (clock * 46) % 64 : -1,
+            uDim: ball.dim,
+          },
+        });
+        row++;
+      }
+      threads.send(row);
+      if (pins.length) {
+        needles.send(pins, ({ mark, ball }) => ({
+          colour: mark.leak === 'confirmed' || (mark.leak && leaks) ? red : GLASS,
+          dim: mark.id === faced ? 0 : ball.dim * 0.8,
+        }));
+        for (const kind of [needles.needles, needles.heads])
+          things.push({ kind, count: pins.length, size: 0, values: {} });
+      }
+
+      const { on, area, colour } = ink.now();
+      const lamp = colours.dark ? 0.8 : 1;
+      engine.paint({
+        eye,
+        things,
+        paper,
+        light: {
+          sun: SUN,
+          sunC: [2.9 * lamp, 2.7 * lamp, 2.4 * lamp],
+          sky: [0.7 * lamp, 0.72 * lamp, 0.86 * lamp],
+          floor: [paper[0] * 0.8 + 0.06, paper[1] * 0.8 + 0.06, paper[2] * 0.8 + 0.06],
+          soft: mix(0.2, 0.3, clamp(view.wide / 60)),
+          at: view.at,
+          wide: view.wide,
+        },
+        ink: { texture: letters, area: [...area], on, colour: linear(colour) },
+        focus: view.focus,
+        blur: (view.blur * high) / 1100,
+        gain: 0.62,
+        corner: colours.dark ? 0.75 : 0.5,
+      });
+    },
+    /** Waits until the graphics card is really done. */
     done() {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     },
-    /** Gives back all the memory. Nothing can be drawn after this. */
-    free: () => gl.getExtension('WEBGL_lose_context')?.loseContext(),
-    size(width: number, height: number, density: number) {
-      [w, h, ratio] = [width, height, density];
-      canvas.width = Math.round(w * ratio);
-      canvas.height = Math.round(h * ratio);
-      scene.size(canvas.width, canvas.height);
-      shadow.size(Math.ceil(w / 3), Math.ceil(h / 3));
-    },
-    paint({
-      strands,
-      camera,
-      core,
-      ground,
-      ball,
-      wool,
-      rope,
-      thick,
-      clock,
-      tones,
-      panes,
-      pointer,
-      solid,
-      ...what
-    }: Frame) {
-      const [yaw, pitch] = camera.angles();
-      const dusk = tones.dark ? 1 : 0;
-      const [sx, sy, near] = camera.see(core);
-      const stand = (one: ReturnType<typeof program>) => {
-        one.use();
-        one.set('room', w, h);
-        one.set('mid', ...camera.middle());
-        one.set('turn', Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch));
-        one.set('ball', ball);
-        one.set('core', ...core);
-        // How near something is and how large it looks say the same.
-        one.set('seat', sx, sy, EYE - EYE / near, near);
-        one.set('ground', ground);
-        one.set('paper', ...tones.paper);
-        one.set('dusk', dusk);
-        one.set('clock', clock);
-        one.set('wave', what.wave);
-        one.set('rope', ...rope);
-        one.set('girth', thick);
-        one.whole('points', 0);
-        one.whole('fibres', FIBRES);
-      };
-      const count = strands.count();
-      gl.bindTexture(gl.TEXTURE_2D, points);
-      const data = strands.points().subarray(0, count * K * 4);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, K, count, 0, gl.RGBA, gl.FLOAT, data);
-      threads.fill(what.threads.data, what.threads.count);
-      marks.fill(what.beads.data, what.beads.count);
-
-      shadow.begin();
-      gl.clearColor(0, 0, 0, 1);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.enable(gl.BLEND);
-      gl.blendEquation(gl.MAX);
-      stand(cast);
-      cast.set('thrown', 1);
-      threads.draw((PIECES + 1) * 2, what.threads.count);
-      gl.disable(gl.BLEND);
-      shadow.end();
-
-      scene.begin();
-      gl.clear(gl.DEPTH_BUFFER_BIT);
-      stand(table);
-      shadow.bind(1);
-      table.whole('shadow', 1);
-      cover();
-      gl.enable(gl.DEPTH_TEST);
-      gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-      const list = new Float32Array(tones.yarns.flatMap((tone) => [...tone, 1]));
-      for (const loose of [0, 1]) {
-        if (loose) {
-          // What is as fine as down is mixed with what lies behind it, and hides nothing.
-          gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-          gl.enable(gl.BLEND);
-          gl.blendEquation(gl.FUNC_ADD);
-          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-          gl.depthMask(false);
-        }
-        stand(wound);
-        wound.set('loose', loose);
-        wound.list('band', wool.bands);
-        wound.set('front', ...wool.front);
-        wound.set('wide', wool.wide);
-        wound.set('rolled', wool.rolled);
-        wound.list('yarns', list);
-        wound.set('touch', ...what.touch);
-        cover();
-        gl.bindTexture(gl.TEXTURE_2D, points);
-        stand(yarn);
-        yarn.set('loose', loose);
-        yarn.set('thrown', 0);
-        yarn.set('leak', ...tones.leak);
-        threads.draw((PIECES + 1) * 2, what.threads.count);
-      }
-      gl.disable(gl.BLEND);
-      gl.depthMask(true);
-      gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-      if (what.beads.count) {
-        // The drops look through at the thread, so that has to be readable first.
-        scene.end(false);
-        scene.begin();
-        stand(bead);
-        scene.bind(1);
-        bead.whole('behind', 1);
-        marks.draw(4, what.beads.count);
-      }
-      gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-      gl.disable(gl.DEPTH_TEST);
-      scene.end();
-
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      stand(glass);
-      scene.bind(0);
-      glass.whole('scene', 0);
-      glass.set('pane', ...tones.pane);
-      glass.set('accent', ...tones.accent);
-      glass.set('pointer', ...pointer);
-      glass.set('solid', solid);
-      glass.whole('many', Math.min(PANES, panes.count));
-      glass.list('shape', panes.shape);
-      glass.list('stuff', panes.stuff);
-      cover();
+    free() {
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
     },
   };
 }
-
 export type Painter = NonNullable<ReturnType<typeof createPainter>>;

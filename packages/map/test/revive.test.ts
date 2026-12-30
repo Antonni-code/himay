@@ -15,8 +15,6 @@ vi.mock('../src/depth.ts', () => ({
     card.lost = onLost;
     return {
       resize: (...size: number[]) => card.sizes.push(size),
-      panes: () => {},
-      solid: () => {},
       stop: () => card.freed++,
     };
   },

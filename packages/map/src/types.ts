@@ -1,6 +1,3 @@
-import type { Coil } from './coil.ts';
-import type { Curl } from './curl.ts';
-
 export type Leak = 'confirmed' | 'possible' | null;
 
 /** One request, with only what the map and the list need. */
@@ -23,7 +20,7 @@ export type Item = {
   slow: boolean;
 };
 
-/** What is drawn: one request, or the small ones of one owner together. */
+/** What gets a pin: one request, or the small ones of one owner together. */
 export type Mark = {
   id: string;
   owner: string;
@@ -37,50 +34,54 @@ export type Mark = {
 };
 
 /** The canvas, and the edges that other things cover. */
-export type Box = { w: number; h: number; l: number; r: number; t: number; b: number };
-
-/** What belongs to one outside service. */
-export type Bundle = {
-  owner: string;
-  /** The colour of its yarn, see `dye.ts`. */
-  dye: number;
-  /** The middle of its drops, and how far they reach from there. */
-  x: number;
-  y: number;
-  reach: number;
-  /** In the order in which they were asked for, and how far from the tip of their cord each one hangs. */
-  marks: number[];
-  places: number[];
-  curl: Curl;
-  side: 1 | -1;
-  /** Where its name stands: to the left or right of its drops, over or under them. */
-  label: 'left' | 'right' | 'over' | 'under';
-};
-
-export type Placed = {
-  /** How large every mark is. */
-  r: Float32Array;
-  /** For the site's own marks: how far along the yarn each one hangs, from 0 to 1. */
-  along: Float32Array;
-  core: { x: number; y: number; r: number; ball: number; unit: number; coil: Coil };
-  bundles: Bundle[];
+export type Box = {
+  w: number;
+  h: number;
+  l: number;
+  r: number;
+  t: number;
+  b: number;
+  /** Where the large words of the first picture stand, beside the ball. */
+  words?: { l: number; r: number; t: number; b: number };
 };
 
 export type Phase = 'empty' | 'scanning' | 'done' | 'partial' | 'failed' | 'refused';
 export type Lens = 'slow' | 'calls' | 'leaks' | null;
-export type Colours = Record<
-  'bg' | 'ink' | 'mute' | 'acc' | 'leak' | 'yarn' | 'sheet' | 'sans' | 'mono',
-  string
-> & { dyes: string[] };
+
+/** What the table, its words and its yarn are coloured in. */
+export type Colours = {
+  table: string;
+  /** Printed on the table. */
+  type: string;
+  /** The site's own yarn. */
+  wool: string;
+  leak: string;
+  /** Cards and what is written on them. */
+  cloth: string;
+  ink: string;
+  mute: string;
+  /** Red that can be read on a card. The one of the yarn is too light for small words. */
+  warn: string;
+  sans: string;
+  dyes: string[];
+  /** What the table turns into in front of a ball of each dye. */
+  tables: string[];
+  /** The lamp over the table is turned down. */
+  dark: boolean;
+};
 
 /** Nothing was taken apart, so the ball stays whole. */
 export const isWhole = (phase: Phase): boolean =>
   phase === 'empty' || phase === 'failed' || phase === 'refused';
 
-/** A steady number from 0 to 1 for a name, so the same request always sits in the same place. */
-export function chance(name: string, salt = 0): number {
-  let hash = 2166136261 ^ salt;
-  for (let at = 0; at < name.length; at++) hash = Math.imul(hash ^ name.charCodeAt(at), 16777619);
-  hash = Math.imul(hash ^ (hash >>> 15), 2246822507);
-  return ((hash ^ (hash >>> 13)) >>> 0) / 4294967296;
+export type Rgb = [number, number, number];
+
+/** A colour as the browser writes it, in linear light. */
+export function linear(colour: string): Rgb {
+  const hex = /^#(..)(..)(..)$/.exec(colour);
+  const parts = hex
+    ? hex.slice(1).map((part) => Number.parseInt(part, 16) / 255)
+    : (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map((part) => Number(part) / 255);
+  const [r = 0, g = 0, b = 0] = parts.map((part) => part ** 2.2);
+  return [r, g, b];
 }

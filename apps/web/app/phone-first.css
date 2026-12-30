@@ -1,0 +1,64 @@
+/* The first screen below 900 px: the ball above its words, and the field within reach of a thumb. */
+@media (max-width: 899px) {
+  [data-phase="empty"] header {
+    display: flex;
+    left: 14px;
+  }
+  .for-ai {
+    padding: 0 20px;
+  }
+  /* No room beside the others, so only its sign, under the switch for light and dark. */
+  .code {
+    top: calc(var(--gap) + 56px + 8px);
+    right: var(--gap);
+    justify-content: center;
+    width: 56px;
+    padding: 0;
+  }
+  .code span {
+    display: none;
+  }
+  .ways {
+    bottom: calc(var(--gap) + env(safe-area-inset-bottom));
+    left: var(--gap);
+    max-width: calc(100vw - var(--gap) * 2);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ways :is(.earlier + .earlier, .earlier span) {
+    display: none;
+  }
+  .used {
+    display: none;
+  }
+  [data-phase="empty"] form {
+    bottom: calc(62px + env(safe-area-inset-bottom));
+    height: 62px;
+    border-radius: 31px;
+  }
+  [data-phase="empty"] form::after {
+    border-radius: 24px;
+  }
+  [data-phase="empty"] form input {
+    padding-left: 20px;
+    font-size: 17px;
+  }
+  [data-phase="empty"] .go {
+    min-width: 90px;
+    border-radius: 24px;
+    font-size: 16px;
+  }
+  [data-phase="empty"] .panel {
+    bottom: calc(132px + env(safe-area-inset-bottom));
+    left: 20px;
+    width: calc(100vw - 40px);
+  }
+  [data-phase="empty"] .panel h1 {
+    max-width: none;
+    font-size: clamp(38px, 14.6vw, 72px);
+  }
+  [data-phase="empty"] .panel [role="status"] {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+}

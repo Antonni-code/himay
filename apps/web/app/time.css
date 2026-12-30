@@ -1,4 +1,4 @@
-/* The bar below the map: every request as a line, and the moment that is shown. */
+/* The bar below the table: every request as a line, and the moment that is shown. */
 .time {
   position: absolute;
   z-index: 2;
@@ -9,7 +9,7 @@
   align-items: center;
   gap: 14px;
   height: 76px;
-  padding: 0 26px 0 14px;
+  padding: 0 30px 0 16px;
 }
 .play {
   display: grid;
@@ -23,10 +23,15 @@
 .play svg {
   fill: currentColor;
 }
+.play {
+  z-index: 2;
+  background: var(--ink);
+  color: var(--sheet);
+}
 .track {
   position: relative;
   flex: 1;
-  height: 60px;
+  height: 54px;
 }
 .track p {
   position: absolute;
@@ -39,7 +44,7 @@
 }
 .track > div {
   position: absolute;
-  inset: 0 0 20px;
+  inset: 2px 0 20px;
 }
 .track svg {
   position: absolute;
@@ -95,11 +100,16 @@
 }
 .now {
   min-width: 74px;
-  font: 17px / 1.25 var(--mono);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   text-align: right;
 }
 .now span {
   display: block;
   color: var(--mute);
-  font: 13px / 1.4 var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
 }

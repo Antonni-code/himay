@@ -1,95 +1,129 @@
-/* Before the first scan: the words on the left, the ball on the right, and the field laid over both. */
+/* The bar at the top, and the first screen. */
+header {
+  position: absolute;
+  z-index: 3;
+  top: var(--gap);
+  left: calc(var(--gap) + 8px);
+  display: flex;
+  align-items: center;
+  height: 56px;
+}
+.logo {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-left: -10px;
+  padding: 0 10px;
+  font-size: 25px;
+  font-stretch: 112%;
+  font-weight: 850;
+  letter-spacing: -0.045em;
+}
+/* On the table it is printed. Once other things lie there too, it gets a label. */
+header.cloth {
+  left: var(--gap);
+  padding: 0 12px 0 20px;
+}
+header .logo {
+  z-index: 2;
+}
+form {
+  position: fixed;
+  z-index: 3;
+  top: var(--gap);
+  left: calc(var(--gap) + 170px);
+  display: flex;
+  width: min(520px, calc(100vw - 628px));
+  height: 56px;
+  padding: 7px;
+}
+form input {
+  flex: 1;
+  padding: 0 8px 0 18px;
+  border: 0;
+  border-radius: 22px;
+  outline-offset: -3px;
+  background: none;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+form input::placeholder {
+  color: var(--mute);
+  opacity: 1;
+}
+.go {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  min-height: 42px;
+  min-width: 92px;
+  border-radius: 21px;
+}
+.go:disabled {
+  background: none;
+  color: var(--mute);
+}
+/* The words are printed on the table beside the ball. What to do with them follows below. */
 [data-phase="empty"] form {
   top: auto;
   bottom: clamp(64px, 11vh, 120px);
   left: clamp(24px, 5.5vw, 96px);
-  width: min(1060px, 70vw);
+  width: min(600px, 44vw);
   height: 72px;
-}
-[data-phase="empty"] :is(.field, .go) {
   border-radius: 36px;
 }
-[data-phase="empty"] .field input {
-  padding: 0 32px;
+[data-phase="empty"] form::after {
+  border-radius: 29px;
+}
+[data-phase="empty"] form input {
+  padding-left: 24px;
   font-size: 19px;
 }
 [data-phase="empty"] .go {
-  min-width: 132px;
+  min-width: 124px;
+  border-radius: 29px;
   font-size: 18px;
-}
-/* Other ways in, under the field. */
-.ways {
-  position: fixed;
-  z-index: 3;
-  bottom: calc(clamp(64px, 11vh, 120px) - 56px);
-  left: clamp(24px, 5.5vw, 96px);
-  display: flex;
-  max-width: 52vw;
-  padding: 0 6px;
-}
-.ways button {
-  flex: none;
-  overflow: hidden;
-  max-width: 260px;
-  border-radius: 22px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ways b {
-  font-weight: 600;
-}
-.ways :is(span, .forget) {
-  color: var(--mute);
-}
-/* For people who build with AI, and for those who want to read the code first. */
-.for-ai,
-.code {
-  position: fixed;
-  z-index: 3;
-  top: var(--gap);
-  right: calc(var(--gap) + 52px + 8px);
-  display: flex;
-  align-items: center;
-  height: 52px;
-  padding: 0 22px;
-  color: inherit;
-  font-weight: 600;
-  text-decoration: none;
-}
-.code {
-  right: calc(var(--gap) + 52px + 8px + 168px + 8px);
-  gap: 8px;
-}
-.code svg {
-  width: 20px;
-  height: 20px;
-  fill: currentColor;
 }
 [data-phase="empty"] .panel {
   top: auto;
-  bottom: calc(clamp(64px, 11vh, 120px) + 108px);
+  bottom: calc(clamp(64px, 11vh, 120px) + 90px);
   left: clamp(24px, 5.5vw, 96px);
-  width: min(44vw, 660px);
+  width: min(44vw, 600px);
   max-height: none;
-  padding: 0;
-  overflow: visible;
 }
+[data-phase="empty"] .panel .roll {
+  overflow: visible;
+  padding: 0;
+  mask-image: none;
+}
+/* Where the words of the table come later, or never where nothing can be drawn at all. */
 [data-phase="empty"] .panel h1 {
-  font-size: clamp(44px, min(6.6vw, 12vh), 108px);
-  font-stretch: 108%;
-  font-weight: 640;
-  line-height: 0.94;
-  letter-spacing: -0.045em;
+  position: absolute;
+  bottom: calc(100% + 18px);
+  max-width: 5.4em;
+  color: var(--type);
+  font-size: clamp(56px, min(9.4vw, 15vh), 150px);
+  font-stretch: 100%;
+  font-weight: 900;
+  line-height: 0.84;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  transition: opacity 160ms ease;
+}
+[data-printed="true"] .panel h1:not(.cloth *) {
+  opacity: 0;
 }
 [data-phase="empty"] .panel [role="status"] {
   max-width: 34em;
-  margin-top: 26px;
-  font-size: 18px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 500;
+  text-wrap: pretty;
 }
 /* The one condition, said before the first scan. The link is as tall as a finger. */
 .fair {
-  margin-top: 4px;
   color: var(--mute);
+  font-size: 15px;
 }
 .fair a {
   display: inline-block;
@@ -97,13 +131,19 @@
   color: inherit;
   text-underline-offset: 3px;
 }
-/* It arrives late and hangs below the rest, so nothing moves when it does. */
+/* It arrives late and stands in the corner, so nothing moves when it does. */
 .used {
-  position: absolute;
-  top: calc(100% - 8px);
-  left: 0;
+  position: fixed;
+  right: calc(var(--gap) + 8px);
+  bottom: var(--gap);
   color: var(--mute);
+  font-size: 15px;
   pointer-events: none;
   white-space: nowrap;
   animation: arrive 260ms var(--out) backwards;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
 }

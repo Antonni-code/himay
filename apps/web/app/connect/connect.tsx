@@ -21,7 +21,7 @@ export function Connect() {
   const text = tool.line(address);
   return (
     <ol className="steps">
-      <li>
+      <li className="cloth">
         <h2>Connect it once</h2>
         <fieldset className="tools" aria-label="The tool you build with">
           {TOOLS.map(({ name }, index) => (
@@ -34,7 +34,7 @@ export function Connect() {
         <Text text={text} />
         <Copy key={tool.name} main text={text} name={tool.act} />
       </li>
-      <li>
+      <li className="cloth">
         <h2>Make it a habit</h2>
         <p>
           Give your AI this rule. In a project it belongs in the file AGENTS.md or CLAUDE.md, which your AI
@@ -43,7 +43,7 @@ export function Connect() {
         <Text text={HABIT} />
         <Copy main text={HABIT} name="Copy the rule" />
       </li>
-      <li>
+      <li className="cloth">
         <h2>Ask before you share the link</h2>
         <p>
           The site has to be online, because Himay opens it like any visitor would. A preview address from
