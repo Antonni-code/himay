@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { type Choice, chainOf, type Owner } from './choice.ts';
 import { Copy } from './repair.tsx';
 import type { Scan } from './use-scan.ts';
+import { Yarn } from './yarn.tsx';
 
 type Props = {
   scan: Scan;
@@ -73,6 +74,7 @@ export function Result({ scan: { report, before }, owners, choice, onOwner, onFi
                 aria-pressed={choice.owner === owner.name}
                 onClick={() => onOwner(owner.name)}
               >
+                <Yarn owner={owner} />
                 <span>{owner.name}</span>
                 <span className="n">
                   {owner.items.length} · {size(owner.bytes)}

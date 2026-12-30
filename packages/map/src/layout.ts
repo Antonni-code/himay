@@ -2,6 +2,7 @@ import { forceCollide, forceSimulation, forceX, forceY, type SimulationNodeDatum
 import { THREAD } from './ball.ts';
 import { type Coil, lengthOf, string, TURN } from './coil.ts';
 import { type Curl, span } from './curl.ts';
+import { dyes } from './dye.ts';
 import { type Box, type Bundle, chance, type Mark, type Placed } from './types.ts';
 
 type Node = SimulationNodeDatum & { x: number; y: number; r: number; tx: number; ty: number; bundle: Bundle };
@@ -171,6 +172,7 @@ function around(marks: Mark[], { cx, cy, width, height, small }: Room): Bundle[]
     ? width / 2 - 26
     : Math.max(small * 0.3, width / 2 - Math.min(150, width * 0.2) * 0.72);
   const reachY = height / 2 - (narrow ? 34 : 48);
+  const dyed = dyes(marks);
   let angle = -Math.PI / 2 - 0.35;
   return order.map(([owner, list]) => {
     const wide = (share(list) / total) * TURN;
@@ -178,6 +180,7 @@ function around(marks: Mark[], { cx, cy, width, height, small }: Room): Bundle[]
     angle += wide;
     return {
       owner,
+      dye: dyed.get(owner) ?? 0,
       x: cx + Math.cos(at) * reachX * 0.87,
       y: cy + Math.sin(at) * reachY * 0.86,
       reach: 0,

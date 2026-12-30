@@ -5,25 +5,28 @@ import { WOOL } from './wool.ts';
 /** Pieces a strand is drawn in. */
 export const PIECES = 96;
 /** The strip is wider than the thread, because down stands off it. */
-const DOWN = 1.5;
+const DOWN = 1.9;
 const TWIST = 0.62;
 /** Slot, length, the slots it goes on in, colour and width, then fade, dash, pulse and lift. */
 export const STRAND = [4, 4, 4];
 export const SPACE = `
 uniform vec2 room, mid;
 uniform vec4 turn;
+uniform float ball;
+/** The ball is drawn without depth of its own, so what lies on it must not come nearer than it does. */
 vec4 see(vec3 p) {
   vec2 d = p.xy - mid;
   float x = d.x * turn.x + p.z * turn.y;
   float z = p.z * turn.x - d.x * turn.y;
   float near = ${EYE}. / (${EYE}. - (d.y * turn.w + z * turn.z));
+  near = mix(1., near, smoothstep(1.02, 1.7, length(vec3(d, p.z)) / ball));
   return vec4(mid + vec2(x, d.y * turn.z - z * turn.w) * near, d.y * turn.w + z * turn.z, near);
 }
 vec4 place(vec2 at, float z) { return vec4(at.x / room.x * 2. - 1., 1. - at.y / room.y * 2., -z / 3000., 1.); }`;
 
 export const YARN = `${SPACE}
 uniform sampler2D points;
-uniform float ball, clock, thrown, girth;
+uniform float clock, thrown, girth;
 /** The one long yarn: its first strand, how many it has, and how far it has run. */
 uniform vec3 rope;
 layout(location = 0) in vec4 who;
@@ -69,9 +72,7 @@ void main() {
   beat = wear.z < 0. ? 0. : exp(-pow((fract(u - clock * .42 - wear.z) - .5) * 9., 2.));
   // It is drawn out of the yarn, so it starts nearly as thick and gets finer.
   float wide = part ? tone.a : mix(max(tone.a, min(girth * .8, tone.a * 2.)), tone.a, smoothstep(0., .55, u));
-  // Where it goes into the wool it gets narrow, so that nobody sees an end.
-  float under = part ? smoothstep(-2.6, -.2, (length(vec3(p.xy - mid, p.z)) - ball) / girth) : 1.;
-  thick = max(1.1, wide * here.w * (1. + 1.1 * beat)) * under;
+  thick = max(1.1, wide * here.w * (1. + 1.1 * beat));
   // Thin threads have no down that anyone could see.
   across *= mix(1.12, ${DOWN}, smoothstep(5., 9., thick));
   vec2 spot = here.xy + vec2(-heading.y, heading.x) * across * (thick * .5 + thrown * 3.);
@@ -97,7 +98,7 @@ void main() {
 /** Light that runs out from the ball once everything is there. */
 export const WAVE = `
 uniform float wave;
-float lit(float far) { float off = (far - wave) / 60.; return exp(-off * off); }`;
+float glow(float far) { float off = (far - wave) / 60.; return exp(-off * off); }`;
 
 export const YARN_INK = `${WOOL}${WAVE}
 uniform float ball;
@@ -107,35 +108,24 @@ in float across, thick, beat, away, tip;
 flat in vec4 colour;
 flat in vec4 worn;
 out vec4 ink;
-/** Fibres that stand off the yarn, so many in every thickness of it. They lean, and get finer towards their tip. */
-float down(float many, float lean) {
-  float beyond = abs(across) - 1.;
-  float strand = along.y * many + sign(across) * beyond * lean;
-  float reach = hash(vec2(floor(strand) + many, sign(across))) * .6 - .18;
-  if (beyond >= reach) return 0.;
-  float left = 1. - max(0., beyond) / reach;
-  return (1. - smoothstep(0., max(.17 * left, .6 * many / thick), abs(fract(strand) - .5))) * left;
-}
 void main() {
   if (worn.y > .5 && fract(along.x / 16.) > .56) discard;
   // The order in which threads lie over each other is not their real height, so what runs behind the ball is left out here.
   if (length(where) < .985 && body.z < 0.) discard;
-  float wide = abs(across), turns = along.y;
-  float soft = fwidth(across) * .7;
+  float wide = abs(across), soft = fwidth(across) * .7;
+  vec4 spun = texture(fibres, thread(along.y, across));
   // An end is round, not cut off.
   float cap = clamp(1. - tip / (thick * .5), 0., 1.);
   float full = sqrt(1. - cap * cap);
-  float cover = 1. - smoothstep(full - soft, full + soft, wide);
-  float hair = max(down(8., 3.2), down(6., -4.1)) * .5 * step(cap, 0.) * smoothstep(7., 12., thick);
-  cover = max(cover, hair);
+  float cover = (wide > 1.02 ? stray(spun.a) : spun.a) * mix(1., 1. - smoothstep(full - soft, full + soft, wide), step(.001, cap));
   if (cover < .04) discard;
-  float side = clamp(across, -1., 1.), round = sqrt(1. - side * side);
-  vec3 normal = normalize(vec3(vec2(-heading.y, heading.x) * side, round + .05));
+  float round = sqrt(max(0., 1. - across * across));
   float deep = mix(smoothstep(.93, .97, away), 1., step(1.12, away));
-  vec3 seen = wool(colour.rgb, normal, body, side, turns, smoothstep(2., 6., thick), max(.45, deep)) + beat * .2;
-  // The side of the yarn lies in its own shade. A fibre that stands off it does not.
-  seen = mix(seen, colour.rgb, step(1., wide));
-  seen += (colour.rgb * .4 + .12) * lit(length(body.xy) * ball) * round;
+  vec3 side = vec3(-heading.y, heading.x, 0.);
+  vec3 seen = wool(colour.rgb, spun, vec3(0., 0., 1.), side, vec3(heading, 0.), body, max(.45, deep)) + beat * .2;
+  // A loose fibre has no side of its own.
+  seen = mix(seen, lit(colour.rgb, .45 + .5 * dot(side * sign(across), LAMP)), step(1.02, wide));
+  seen += (colour.rgb * .4 + .12) * glow(length(body.xy) * ball) * round;
   ink = vec4(mix(seen, paper, worn.x), cover);
   // A thread is round: where two cross, the nearer one wins and neither is cut into a point.
   gl_FragDepth = gl_FragCoord.z - (round - .5) * thick / 12000.;

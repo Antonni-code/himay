@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createBall } from '../src/ball.ts';
-import { dot, type Point, plus, size } from '../src/vector.ts';
+import { cross, dot, type Point, plus, size } from '../src/vector.ts';
 
 const FRAME = 1 / 60;
 const TURN = Math.PI * 2;
@@ -65,6 +65,36 @@ describe('the ball of yarn', () => {
     }
     let frames = 0;
     while (ball.rest(FRAME) && frames < 600) frames++;
-    expect(frames).toBeLessThan(120);
+    expect(frames).toBeLessThan(180);
+  });
+
+  it('lies in the end so that the yarn goes on in the band it comes from, whoever rolled it', () => {
+    const ball = createBall();
+    const { foot, on } = ball.end();
+    const axis = cross(foot, on);
+    const askew = () => size(cross(ball.layers()[0]?.pole ?? [0, 0, 0], axis));
+    const still = () => {
+      let frames = 0;
+      while (ball.rest(FRAME) && frames < 600) frames++;
+      return frames;
+    };
+    for (let n = 0; n < 300; n++) {
+      ball.run((3 * TURN) / 300);
+      ball.turn(0, 0, FRAME);
+    }
+    expect(still()).toBeLessThan(400);
+    expect(askew()).toBeLessThan(0.02);
+    for (let n = 0; n < 20; n++) {
+      ball.roll(2, 1);
+      ball.rest(FRAME);
+    }
+    expect(askew()).toBeGreaterThan(0.1);
+    expect(still()).toBeLessThan(500);
+    expect(askew()).toBeLessThan(0.02);
+    // In a picture that does not move it lies like that at once.
+    ball.run(TURN * 2);
+    ball.turn(0, 0, null);
+    expect(first(ball)).toBe(5);
+    expect(askew()).toBeLessThan(1e-6);
   });
 });

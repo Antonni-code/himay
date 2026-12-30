@@ -78,7 +78,6 @@ export async function createFilm(
       now: time,
       lens: null,
       hot: null,
-      rest: 1 - share,
       clock: jump ? null : at,
     };
     if (depth && deep && tones) {

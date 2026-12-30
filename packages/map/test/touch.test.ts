@@ -19,18 +19,24 @@ it('feels a pointer only on the ball, and says by how much it moved there', () =
   expect(frames).toBeLessThan(90);
 });
 
-it('gives way to a press, springs back past its own size, and settles at it', () => {
+it('sinks in under a press and closes again, and never bounces', () => {
   const touch = createTouch();
   expect(touch.press(1.2, 0)).toBe(false);
   expect(touch.press(0.2, 0.2)).toBe(true);
-  for (let n = 0; n < 60; n++) touch.step(FRAME, false);
-  expect(touch.now().swell).toBeGreaterThan(1.03);
+  let [last, frames] = [0, 0];
+  while (touch.step(FRAME, false)) {
+    expect(touch.now().much).toBeGreaterThanOrEqual(last);
+    last = touch.now().much;
+  }
+  expect(last).toBeGreaterThan(1);
   touch.letGo();
   touch.leave();
-  let [least, frames] = [2, 0];
-  while (touch.step(FRAME, false)) [least, frames] = [Math.min(least, touch.now().swell), frames + 1];
-  expect(least).toBeLessThan(0.99);
-  expect(touch.now().swell).toBe(1);
+  while (touch.step(FRAME, false)) {
+    expect(touch.now().much).toBeLessThanOrEqual(last);
+    expect(touch.now().much).toBeGreaterThanOrEqual(0);
+    [last, frames] = [touch.now().much, frames + 1];
+  }
+  expect(touch.now().much).toBe(0);
   expect(frames).toBeLessThan(90);
 });
 
@@ -38,7 +44,6 @@ it('does not move for people who asked for less motion', () => {
   const touch = createTouch();
   touch.press(0, 0);
   expect(touch.step(FRAME, true)).toBe(false);
-  expect(touch.now().swell).toBe(1);
 });
 
 it('lets a hand roll the ball its own way, and the ball comes to rest', () => {

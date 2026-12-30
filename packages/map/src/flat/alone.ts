@@ -1,7 +1,7 @@
 import type { Ball } from '../ball.ts';
 import type { Picture, Wanted } from './ball.ts';
 import { type Paper, paper } from './paper.ts';
-import { weave } from './weave.ts';
+import { square, weave } from './weave.ts';
 
 /** Milliseconds that the ball may take once it lies still: only one picture is drawn then. */
 const STILL = 120;
@@ -45,7 +45,7 @@ export function alone(ball: Ball, { key, finest, look }: Wanted, patience: numbe
   // A picture that is fine enough stays.
   const draws = !skips && (!same || goal > old.r * 1.15);
   if (draws) {
-    const side = goal * 2 + 2;
+    const side = square(goal, look.ball.wide);
     const [canvas, g] = old.paper;
     const began = performance.now();
     if (canvas.width !== side || !old.image) {
@@ -66,6 +66,7 @@ export function alone(ball: Ball, { key, finest, look }: Wanted, patience: numbe
   return {
     canvas: now.paper[0],
     r: now.r,
+    side: now.paper[0].width,
     coarse: patience !== null && now.r < finest && (same < WAIT || draws),
   };
 }

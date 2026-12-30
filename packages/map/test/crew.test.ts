@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createBall } from '../src/ball.ts';
+import { DYES } from '../src/dye.ts';
+import { type Weave, wound } from '../src/flat/bands.ts';
 import { createCrew, cuts, type Done, type Piece, work } from '../src/flat/crew.ts';
-import { type Weave, weave, wound } from '../src/flat/weave.ts';
+import { weave } from '../src/flat/weave.ts';
 
 const wool: [number, number, number] = [0.8, 0.7, 0.6];
 const look: Weave = {
   ball: wound(createBall()),
-  yarn: wool,
-  accent: wool,
+  yarns: Array.from({ length: DYES * 2 + 1 }, () => wool),
   dark: true,
   touch: { x: 0, y: 0, much: 0 },
 };

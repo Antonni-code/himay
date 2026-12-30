@@ -1,29 +1,36 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createBall } from '../src/ball.ts';
+import { DYES, yarns } from '../src/dye.ts';
 import { drawBall } from '../src/flat/ball.ts';
-import { weave, wound } from '../src/flat/weave.ts';
+import { wound } from '../src/flat/bands.ts';
+import { square, weave } from '../src/flat/weave.ts';
 
 const SIDE = 82;
 const R = 40;
+/** Grey wool, and everything else is dyed blue. */
+const YARNS = yarns(
+  [0.8, 0.8, 0.8],
+  Array.from({ length: DYES }, () => [0, 0, 1]),
+);
 const none = { x: 0, y: 0, much: 0 };
-const paint = (ball = createBall(), touch = none, accent: [number, number, number] = [0, 0, 1]) => {
+const paint = (ball = createBall(), touch = none) => {
   const data = new Uint8ClampedArray(SIDE * SIDE * 4);
-  weave(data, SIDE, R, { ball: wound(ball), yarn: [0.8, 0.8, 0.8], accent, dark: true, touch });
+  weave(data, SIDE, R, { ball: wound(ball), yarns: YARNS, dark: true, touch });
   return data;
 };
 
-it('winds a closed ball, with nothing beside it', () => {
+it('winds a closed ball, with only a few loose fibres beside it', () => {
   const data = paint();
   for (let y = 0; y < SIDE; y++)
     for (let x = 0; x < SIDE; x++) {
       const far = Math.hypot(x + 0.5 - SIDE / 2, y + 0.5 - SIDE / 2);
       const alpha = data[(y * SIDE + x) * 4 + 3] as number;
       if (far < R - 1.5) expect(alpha).toBe(255);
-      if (far > R) expect(alpha).toBe(0);
+      if (far > R * 1.03) expect(alpha).toBe(0);
     }
 });
 
-it('has light on one side, shade on the other, and some windings in the accent colour', () => {
+it('has light on one side, shade on the other, and both raw and dyed yarn', () => {
   const data = paint();
   const sum = (from: number, to: number) => {
     let all = 0;
@@ -35,8 +42,8 @@ it('has light on one side, shade on the other, and some windings in the accent c
   let blue = 0;
   for (let at = 0; at < data.length; at += 4)
     if ((data[at + 2] as number) > (data[at] as number) * 2 + 20) blue++;
-  expect(blue).toBeGreaterThan(50);
-  expect(blue).toBeLessThan(SIDE * SIDE * 0.4);
+  expect(blue).toBeGreaterThan(SIDE * SIDE * 0.15);
+  expect(blue).toBeLessThan(SIDE * SIDE * 0.55);
 });
 
 it('gives way under a finger, and changes when yarn comes off', () => {
@@ -76,15 +83,23 @@ it('is as fine as the screen once it lies still, however slow its first picture 
   const scene = {
     ball: createBall(),
     core: () => ({ x: 0, y: 0, r: 150 }),
-    touch: { now: () => ({ ...none, swell: 1 }) },
+    touch: { now: () => none },
   };
   const wool: [number, number, number] = [0.8, 0.7, 0.6];
-  const tones = { paper: wool, pane: wool, accent: wool, leak: wool, yarn: wool, dark: false };
-  const draw = () => drawBall(g, scene as never, tones, { rest: 1, quiet: 0, patience: 6, crew: null });
+  const tones = {
+    paper: wool,
+    pane: wool,
+    accent: wool,
+    leak: wool,
+    yarn: wool,
+    yarns: yarns(wool, new Array(DYES).fill(wool)),
+    dark: false,
+  };
+  const draw = () => drawBall(g, scene as never, tones, { quiet: 0, patience: 6, crew: null });
   draw();
   expect(canvas.width).toBeLessThan(400);
   let pictures = 0;
   while (draw() && pictures < 100) pictures++;
-  expect(canvas.width).toBe(602);
+  expect(canvas.width).toBe(square(300, 0.05));
   expect(pictures).toBeLessThan(20);
 });

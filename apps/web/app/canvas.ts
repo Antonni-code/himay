@@ -1,4 +1,5 @@
 import type { Box, Colours, LayoutInput, Phase, Placed } from '@himay/map';
+import { DYES } from '@himay/map/dye';
 
 /**
  * For tests and films, which have no graphics card: ?draw=full draws in space however slow, ?draw=flat never does. Read
@@ -56,6 +57,7 @@ export function colours(near: Element): Colours {
     sheet: read('sheet'),
     sans: font('sans'),
     mono: font('mono'),
+    dyes: Array.from({ length: DYES }, (_, at) => read(`dye${at + 1}`)),
   };
   probe.remove();
   return found;

@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./dye": "./src/dye.ts",
     "./layout": "./src/layout.ts",
     "./crew": "./src/flat/crew.ts"
   },

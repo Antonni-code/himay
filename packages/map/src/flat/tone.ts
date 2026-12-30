@@ -9,9 +9,6 @@ export function lit([r, g, b]: Rgb, light: number, alpha = 1): string {
   return `rgba(${part(r, 1)}, ${part(g, (1 + cool) / 2)}, ${part(b, cool)}, ${alpha})`;
 }
 
-export const mix = (a: Rgb, b: Rgb, much: number): Rgb =>
-  a.map((value, at) => value + ((b[at] as number) - value) * much) as unknown as Rgb;
-
 /** Shade on whatever lies there. */
 export const shade = (alpha: number): string => `rgba(12, 9, 5, ${alpha})`;
 

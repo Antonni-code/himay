@@ -15,8 +15,6 @@ export type Swing = {
   length: number;
   goes: [x: number, y: number, length: number];
   pitch: number;
-  /** Which time round the yarn it leaves, when that goes round several times. Below 0 until the yarn lies there. */
-  pass: number;
   /** How far its stem is bent to the side and how quickly that changes, and which part of it is bent most, from 0 to 1. */
   shake: number;
   swing: number;
@@ -28,12 +26,12 @@ export type Swing = {
   loose: number;
 };
 export const swinging = (x: number, y: number, length: number, pitch: number): Swing => ({
-  ...{ x, y, length, pitch, goes: [0, 0, 0], pass: -1, shake: 0, swing: 0 },
+  ...{ x, y, length, pitch, goes: [0, 0, 0], shake: 0, swing: 0 },
   ...{ peak: 0.5, held: null, bow: null, loose: 0 },
 });
 
 /** Moves a cord on towards its place in the layout. True while it is on its way. */
-export function swing(cord: Swing, { x, y, curl }: Bundle, pass: number, seconds: number): boolean {
+export function swing(cord: Swing, { x, y, curl }: Bundle, seconds: number): boolean {
   const { goes, held, bow } = cord;
   const goal = [x + (held?.[0] ?? 0), y + (held?.[1] ?? 0), curl.length] as const;
   const now = [cord.x, cord.y, cord.length] as [number, number, number];
@@ -57,11 +55,9 @@ export function swing(cord: Swing, { x, y, curl }: Bundle, pass: number, seconds
   }
   [cord.x, cord.y, cord.length] = now;
   cord.pitch += (curl.pitch - cord.pitch) * (1 - Math.exp(-seconds * 6));
-  cord.pass += (pass - cord.pass) * (1 - Math.exp(-seconds * 13));
-  if (Math.abs(pass - cord.pass) < 0.004) cord.pass = pass;
   if (bow === null && Math.abs(cord.shake) + Math.abs(cord.swing) * 0.05 < 0.12)
     [cord.shake, cord.swing] = [0, 0];
   const far = Math.abs(goal[0] - now[0]) + Math.abs(goal[1] - now[1]) + Math.abs(goal[2] - now[2]);
   if (far + Math.hypot(...goes) * 0.1 <= 0.4 && !held) cord.loose = 0;
-  return far + Math.hypot(...goes) * 0.1 > 0.4 || cord.shake !== 0 || cord.pass !== pass || held !== null;
+  return far + Math.hypot(...goes) * 0.1 > 0.4 || cord.shake !== 0 || held !== null;
 }

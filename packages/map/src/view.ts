@@ -28,7 +28,7 @@ export function createView(
   let box: Box = { w: 1, h: 1, l: 0, r: 0, t: 0, b: 0 };
   let [colours, tones]: [Colours, Tones | null] = [{} as Colours, null];
   let [state, hover]: [ViewState, string | null] = [START, null];
-  let [rest, clock, last, frame, comes] = [1, 0, 0, 0, false];
+  let [clock, last, frame, comes] = [0, 0, 0, false];
   const labels = createLabels(
     g,
     () => colours,
@@ -96,19 +96,18 @@ export function createView(
     const began = performance.now();
     clock += seconds;
     const { still, phase } = state;
-    const goal = isWhole(phase) || phase === 'scanning' ? 1 : 0;
-    rest = still || Math.abs(goal - rest) < 0.01 ? goal : rest + (goal - rest) * Math.min(1, seconds * 6);
     // By the clock, not by the picture: a slow computer draws fewer steps, but nobody waits longer.
     const passed = Math.min(0.25, gap);
     if (phase === 'scanning' || pull.busy() || comes) place(passed);
     const felt = scene.touch.step(passed, still);
-    const turn = scene.wind(still ? 0 : winding.step(phase, passed, depth() !== null), passed, box);
+    const spin = still ? 0 : winding.step(phase, passed, depth() !== null);
+    const turn = scene.wind(spin, still ? null : passed, box);
     if (still) scene.strands.settle();
     const moves = !still && scene.strands.step(seconds);
     g.clearRect(0, 0, box.w, box.h);
     labels.clear(still ? null : seconds);
     const dots = !document.hidden && travels(state, scene.marks(), pull.reach());
-    const look: Look = { ...state, time: pull.reach(), now: state.time, rest, clock: dots ? clock : null };
+    const look: Look = { ...state, time: pull.reach(), now: state.time, clock: dots ? clock : null };
     let flows = false;
     const deeply = depth();
     if (deeply && tones) {
@@ -124,7 +123,7 @@ export function createView(
     frames.push(performance.now() - began);
     if (frames.length > 600) frames.shift();
     const named = labels.moves() || comes;
-    if (!document.hidden && (moves || turn || felt || flows || dots || rest !== goal || pull.busy() || named))
+    if (!document.hidden && (moves || turn || felt || flows || dots || pull.busy() || named))
       frame ||= requestAnimationFrame(paint);
   }
 
@@ -147,7 +146,6 @@ export function createView(
       const { phase, lens } = state;
       state = { ...state, ...next };
       if (state.phase !== phase || state.lens !== lens) depth()?.camera.front();
-      if (state.phase === 'scanning' && phase !== 'scanning') scene.touch.jolt();
       // Another lens lays threads elsewhere. Another moment only lets go of some, which the next picture does.
       if (state.lens !== lens) place(0);
       stir();

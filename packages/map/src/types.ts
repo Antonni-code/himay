@@ -42,6 +42,8 @@ export type Box = { w: number; h: number; l: number; r: number; t: number; b: nu
 /** What belongs to one outside service. */
 export type Bundle = {
   owner: string;
+  /** The colour of its yarn, see `dye.ts`. */
+  dye: number;
   /** The middle of its drops, and how far they reach from there. */
   x: number;
   y: number;
@@ -69,7 +71,7 @@ export type Lens = 'slow' | 'calls' | 'leaks' | null;
 export type Colours = Record<
   'bg' | 'ink' | 'mute' | 'acc' | 'leak' | 'yarn' | 'sheet' | 'sans' | 'mono',
   string
->;
+> & { dyes: string[] };
 
 /** Nothing was taken apart, so the ball stays whole. */
 export const isWhole = (phase: Phase): boolean =>

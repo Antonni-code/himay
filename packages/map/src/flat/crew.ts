@@ -1,6 +1,7 @@
 import type { Picture, Wanted } from './ball.ts';
+import type { Weave } from './bands.ts';
 import { type Paper, paper } from './paper.ts';
-import { type Weave, weave } from './weave.ts';
+import { square, weave } from './weave.ts';
 
 /** Some rows of a picture of the ball, for one helper. `job` says for which picture. */
 export type Piece = { job: number; side: number; r: number; look: Weave; from: number; to: number };
@@ -55,7 +56,7 @@ export function createCrew(start?: () => Worker) {
   let job: Job | null = null;
   let front: Paper | null = null;
   let back: Paper | null = null;
-  let shown = { key: '', r: 0 };
+  let shown = { key: '', r: 0, side: 0 };
   let [asked, same, broken, id] = ['', 0, !start, 0];
   /** Milliseconds for each pixel of a square around the ball, with everybody helping. */
   let dear = 2e-5;
@@ -65,7 +66,7 @@ export function createCrew(start?: () => Worker) {
   const stop = () => {
     for (const helper of helpers) helper.terminate();
     [helpers, idle, queue, job] = [[], [], [], null];
-    [front, back, shown] = [null, null, { key: '', r: 0 }];
+    [front, back, shown] = [null, null, { key: '', r: 0, side: 0 }];
   };
   const hand = () => {
     while (idle.length && queue.length) idle.pop()?.postMessage(queue.shift());
@@ -83,7 +84,7 @@ export function createCrew(start?: () => Worker) {
     if (--job.left) return;
     dear += (job.took / many / side ** 2 - dear) * 0.3;
     [front, back] = [back, front];
-    shown = { key: job.key, r: job.r };
+    shown = { key: job.key, r: job.r, side };
     job = null;
   };
   const call = () => {
@@ -123,7 +124,7 @@ export function createCrew(start?: () => Worker) {
       const enough = shown.key === key && shown.r >= r / 1.1;
       // A fine picture of a ball that has moved on is of no use any more.
       if (!enough && (!job || (job.still && job.key !== key))) {
-        const side = r * 2 + 2;
+        const side = square(r, look.ball.wide);
         const rows = cuts(side, r, many * EACH);
         id++;
         queue = rows.slice(1).map((to, n) => ({ job: id, side, r, look, from: rows[n] as number, to }));
@@ -131,7 +132,7 @@ export function createCrew(start?: () => Worker) {
         hand();
       }
       const coarse = shown.key !== key || shown.r < Math.ceil(finest) / 1.1;
-      return front && { canvas: front[0], r: shown.r, coarse };
+      return front && { canvas: front[0], r: shown.r, side: shown.side, coarse };
     },
   };
 }

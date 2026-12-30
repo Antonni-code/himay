@@ -18,12 +18,12 @@ export function stateOf(
     hot: seen.some(({ id }) => look.hot?.has(id)),
   };
 }
-/** How thick a cord is: one ply of the yarn, and never too thick for the smallest drop on it. */
+/** How thick a cord is: a finer yarn than that of the site, and never too thick for the smallest drop on it. */
 export const plyOf = (scene: Scene, { bundle }: Cord): number => {
   const r = scene.placed()?.r;
   let least = Number.POSITIVE_INFINITY;
   for (const at of bundle.marks) least = Math.min(least, r?.[at] ?? 9);
-  return Math.max(1.6, Math.min(scene.thick() * 0.58, least * 0.92));
+  return Math.max(1.6, Math.min(scene.thick() * 0.72, least * 1.35));
 };
 
 /** What leaves the page runs along its cord to whoever gets it, again and again. */

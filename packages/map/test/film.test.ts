@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { DYES } from '../src/dye.ts';
 import { type Colours, createFilm, type Mark, SHAPES, type Shape } from '../src/index.ts';
 import { layout } from '../src/layout.ts';
 
@@ -12,6 +13,7 @@ const colours: Colours = {
   sheet: 'h',
   sans: 's',
   mono: 'o',
+  dyes: Array.from({ length: DYES }, () => 'd'),
 };
 const marks = Array.from({ length: 30 }, (_, n): Mark => {
   const self = n % 3 === 0;
@@ -46,7 +48,7 @@ function canvas() {
   const g = new Proxy({} as Record<string, unknown>, {
     get: (known, name: string) => {
       if (name in known) return known[name];
-      if (name === 'getTransform') return () => ({ a: 1 });
+      if (name === 'getTransform') return () => ({ a: 1, b: 0 });
       if (name === 'measureText') return (text: string) => ({ width: text.length * 9 });
       return (...given: unknown[]) => {
         log.push(`${name} ${given.map((one) => (typeof one === 'number' ? one.toFixed(3) : one)).join(' ')}`);

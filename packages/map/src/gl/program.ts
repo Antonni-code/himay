@@ -1,3 +1,5 @@
+import type { Fibres } from '../fibres.ts';
+
 /** The few WebGL2 calls everything here is made of. */
 export function program(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
   const made = gl.createProgram();
@@ -61,6 +63,27 @@ export function rows(gl: WebGL2RenderingContext, parts: number[]) {
       gl.bindVertexArray(null);
     },
   };
+}
+
+/** Keeps a picture that goes round from left to right, also in smaller sizes. */
+export function picture(gl: WebGL2RenderingContext, unit: number, { data, wide, high }: Fibres) {
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA8,
+    wide,
+    high,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    new Uint8Array(data.buffer),
+  );
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE0);
 }
 
 /** A picture to draw into and read from. With `depth` its edges are smoothed four times over. */

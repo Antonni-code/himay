@@ -37,7 +37,7 @@ export function ration(many: number): void {
   left = many;
 }
 const KINDS = ['full', 'loading', 'group'] as const;
-/** The last one that was made for each size and colour, whichever way its yarn runs. */
+/** The last one that was made for each size, colour and yarn, whichever way that runs. */
 const alike = new Map<number, HTMLCanvasElement>();
 const kept = new Map<string | number, HTMLCanvasElement>();
 function keep(key: string | number, make: () => HTMLCanvasElement): HTMLCanvasElement {
@@ -75,9 +75,10 @@ export function drawDrop(g: Canvas, drop: Drop, tones: Tones, scale: number): vo
     (((tone ? numberOf(tone) + 1 : 0) * 3 + KINDS.indexOf(kind)) * 2 + +tones.dark) * SMALL + size;
   const inner = empty ? 0 : ((numberOf(yarn.tone) * 64 + thin) * TURNS + turn) * 2 + +yarn.ends + 1;
   const key = inner * 2 ** 16 + water;
+  const same = numberOf(yarn.tone) * 2 ** 16 + water;
   let picture = kept.get(key);
   if (!picture && !empty && left-- <= 0) {
-    picture = alike.get(water);
+    picture = alike.get(same);
     if (!picture) {
       drawDrop(g, { ...drop, kind: 'loading' }, tones, scale);
       return;
@@ -89,9 +90,9 @@ export function drawDrop(g: Canvas, drop: Drop, tones: Tones, scale: number): vo
     const middle = side / 2;
     const angle = (turn / TURNS) * Math.PI * 2;
     const way: [number, number] = [Math.cos(angle), Math.sin(angle)];
-    const same = { ...drop, x: middle, y: middle, r: size, yarn: { ...yarn, width: thin * THIN, way } };
-    paint(own, same, tones, size);
-    alike.set(water, canvas);
+    const one = { ...drop, x: middle, y: middle, r: size, yarn: { ...yarn, width: thin * THIN, way } };
+    paint(own, one, tones, size);
+    alike.set(same, canvas);
     return canvas;
   });
   const half = (picture.width / 2 / size) * r;

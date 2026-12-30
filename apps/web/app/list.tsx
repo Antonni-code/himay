@@ -1,6 +1,7 @@
 import { count, kind, size, time } from '@himay/map';
 import { memo } from 'react';
 import type { Owner } from './choice.ts';
+import { Yarn } from './yarn.tsx';
 
 /** Everything the map can do, as plain tables. */
 export const List = memo(function List({
@@ -17,6 +18,7 @@ export const List = memo(function List({
       {owners.map((owner) => (
         <table key={owner.name}>
           <caption>
+            <Yarn owner={owner} />
             <span>{owner.name}</span>
             <span className="n">
               {count(owner.items.length, 'thing')} · {size(owner.bytes)}

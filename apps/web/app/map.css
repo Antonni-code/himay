@@ -106,15 +106,18 @@
   border-radius: 4px;
   text-align: left;
 }
-.owners button span:first-child {
+.owners button :is(span:first-child, .yarn + span) {
   overflow-wrap: anywhere;
+}
+.owners .n {
+  margin-left: auto;
 }
 .owners .n {
   flex: none;
   max-width: 55%;
   color: var(--mute);
 }
-.owners [aria-pressed="true"] span:first-child {
+.owners [aria-pressed="true"] :is(span:first-child, .yarn + span) {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;

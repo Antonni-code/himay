@@ -1,18 +1,13 @@
 import { soft } from './vector.ts';
 
-/** How firmly the ball springs back after a press, and how soon it stops swinging. */
-const FIRM = 340;
-const CALMS = 10;
-/** How hard the ball is shaken when a scan starts. */
-const JOLT = 17;
-/** By how much a press makes it wider. */
-const GIVES = 0.05;
+/** How soon the yarn parts under a pointer, sinks in under a finger, and closes again. Each is the share of a second it takes. */
+const [PARTS, SINKS, CLOSES] = [9, 12, 5];
 
-/** A finger or a pointer on the ball: it parts the windings, and a press squeezes the whole ball until it is let go. */
+/** A finger or a pointer on the ball: it parts the windings, and a press sinks into them. Yarn is soft: it never bounces. */
 export function createTouch() {
   /** In radii of the ball, from its middle. */
   let [x, y] = [0, 0];
-  let [near, much, held, squeeze, speed] = [0, 0, false, 0, 0];
+  let [near, much, held, sunk] = [0, 0, false, 0];
 
   return {
     /** Where the pointer is. Returns by how much it moved over the ball, or null when it is not on it. */
@@ -36,34 +31,20 @@ export function createTouch() {
     letGo() {
       held = false;
     },
-    /** Something tugs at the whole ball, and it wobbles. */
-    jolt() {
-      speed += JOLT;
-    },
-    /** The place of the finger and how deep it goes, then how much wider the ball is. */
-    now: () => ({
-      x,
-      y,
-      much: Math.min(1.2, much * 0.62 + Math.max(0, squeeze) * 0.6),
-      swell: 1 + squeeze * GIVES,
-    }),
+    /** The place of the finger and how deep it goes. */
+    now: () => ({ x, y, much: much * 0.62 + sunk * 0.5 }),
     /** False once nothing moves. `still` for people who asked for less motion. */
     step(seconds: number, still: boolean): boolean {
       const goal = held ? 1 : 0;
       if (still) {
-        [much, squeeze, speed] = [near, 0, 0];
+        [much, sunk] = [near, 0];
         return false;
       }
-      much += (near - much) * (1 - Math.exp(-seconds * 9));
-      const steps = Math.ceil(seconds / 0.008);
-      for (let n = 0; n < steps; n++) {
-        const h = seconds / steps;
-        speed += (FIRM * (goal - squeeze) - CALMS * speed) * h;
-        squeeze += speed * h;
-      }
-      if (Math.abs(goal - squeeze) + Math.abs(speed) * 0.05 < 0.002) [squeeze, speed] = [goal, 0];
+      much += (near - much) * (1 - Math.exp(-seconds * PARTS));
+      sunk += (goal - sunk) * (1 - Math.exp(-seconds * (held ? SINKS : CLOSES)));
       if (Math.abs(near - much) < 0.004) much = near;
-      return much !== near || squeeze !== goal || speed !== 0;
+      if (Math.abs(goal - sunk) < 0.004) sunk = goal;
+      return much !== near || sunk !== goal;
     },
   };
 }
