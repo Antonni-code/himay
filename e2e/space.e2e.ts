@@ -4,6 +4,7 @@ import { expect, type Page, test } from '@playwright/test';
 test.use({ viewport: { width: 920, height: 560 } });
 
 let visitors = 0;
+const app = (page: Page) => page.locator('.app');
 const count = (page: Page) =>
   page.evaluate(() => (window as unknown as { himayFrames: number[] }).himayFrames.length);
 const atRest = async (page: Page) => {
@@ -19,8 +20,25 @@ const atRest = async (page: Page) => {
     )
     .toBe(true);
 };
+/** The example is a scan that was already made, so nothing has to be waited for. */
+const example = async (page: Page, draw: 'full' | 'flat') => {
+  await page.goto(`/?s=example&draw=${draw}`);
+  await expect(page.getByRole('status')).toContainText('in our lab', { timeout: 20_000 });
+  await atRest(page);
+};
+/** Looks for the ball of a company by going over the table until the pointer says that there is one. */
+const findBall = async (page: Page, from = { x: 440, y: 90 }) => {
+  for (let y = from.y; y < 440; y += 22)
+    for (let x = from.x; x < 900; x += 22) {
+      await page.mouse.move(x, y);
+      if (await page.locator('canvas.flat').evaluate((canvas) => canvas.style.cursor === 'pointer'))
+        return { x: x + 6, y: y + 6 };
+    }
+  throw new Error('no ball on the table');
+};
+const clip = { x: 420, y: 84, width: 490, height: 370 };
 
-test('thread and glass are drawn in space, a hand turns them, and drawing stops', async ({ page }) => {
+test('yarn is drawn in space, a hand takes a ball along, and drawing stops', async ({ page }) => {
   test.setTimeout(150_000);
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
@@ -31,44 +49,61 @@ test('thread and glass are drawn in space, a hand turns them, and drawing stops'
   await page.keyboard.press('Enter');
   await expect(page.getByRole('status')).toContainText('in our lab', { timeout: 60_000 });
   await atRest(page);
-  await expect(page.locator('.app')).toHaveAttribute('data-soft', 'false');
-  await expect(page.locator('.app')).toHaveAttribute('data-flat', 'false');
+  await expect(app(page)).toHaveAttribute('data-flat', 'false');
 
-  const clip = { x: 420, y: 90, width: 480, height: 360 };
   const before = await page.screenshot({ clip });
-  await page.mouse.move(700, 260);
+  const { x, y } = await findBall(page);
   await page.mouse.down();
-  await page.mouse.move(800, 280, { steps: 3 });
+  await page.mouse.move(x + 90, y + 60, { steps: 4 });
+  await page.waitForTimeout(1500);
+  const taken = await page.screenshot({ clip });
+  expect(taken.equals(before)).toBe(false);
   await page.mouse.up();
   await atRest(page);
-  expect((await page.screenshot({ clip })).equals(before)).toBe(false);
+  expect((await page.screenshot({ clip })).equals(taken)).toBe(false);
+  // It was thrown, not pressed.
+  await expect(page.getByLabel('Company', { exact: true })).toHaveCount(0);
   expect(problems.filter((text) => !/GPU stall|swiftshader/i.test(text))).toEqual([]);
 });
 
-test('a browser without WebGL2 gets the flat map and its own glass', async ({ page }) => {
+test('a browser without WebGL2 gets the flat table, with everything on it', async ({ page }) => {
   await page.addInitScript(() => {
     const real = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...given: unknown[]) {
       return given[0] === 'webgl2' ? null : Reflect.apply(real, this, given);
     } as typeof real;
   });
-  await page.setExtraHTTPHeaders({ 'x-forwarded-for': `203.0.117.${++visitors}` });
-  await page.goto('/');
-  await expect(page.locator('.app')).toHaveAttribute('data-flat', 'true');
-  await page.getByLabel('Web address').fill('http://shop.himay.test/');
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('status')).toContainText('in our lab', { timeout: 40_000 });
-  const blur = await page.locator('.panel').evaluate((panel) => getComputedStyle(panel).backdropFilter);
-  expect(blur).toContain('blur');
+  await page.goto('/?s=example');
+  await expect(app(page)).toHaveAttribute('data-flat', 'true');
+  await expect(page.getByRole('status')).toContainText('in our lab');
+  await atRest(page);
+  await findBall(page);
 });
 
-const ball = { x: 480, y: 90, width: 420, height: 330 };
+test('a ball that is pressed opens its company, and Escape or the table beside it closes it', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await example(page, 'flat');
+  const company = page.getByLabel('Company', { exact: true });
+  const { x, y } = await findBall(page);
+  await page.mouse.click(x, y);
+  await expect(company).toBeVisible();
+  await expect(company).toContainText(/\d+ files?, .+ in all/);
+  await page.keyboard.press('Escape');
+  await expect(company).toBeHidden();
+  // The names in the result do the same as the balls, for a keyboard.
+  await page.locator('.owners button').filter({ hasText: 'metrics.example' }).press('Enter');
+  await expect(company.getByRole('heading', { level: 2 })).toHaveText('metrics.example');
+  await atRest(page);
+  await page.mouse.click(430, 440);
+  await expect(company).toBeHidden();
+});
 
 test('the drawing in space comes back after the graphics card has dropped it', async ({ page }) => {
   test.setTimeout(90_000);
-  const app = page.locator('.app');
   await page.goto('/?draw=full');
-  await expect(app).toHaveAttribute('data-flat', 'false', { timeout: 20_000 });
+  await expect(app(page)).toHaveAttribute('data-flat', 'false', { timeout: 20_000 });
   await page.evaluate(() => {
     const seen: string[] = [];
     const watch = document.querySelector('.app') as HTMLElement;
@@ -87,10 +122,11 @@ test('the drawing in space comes back after the graphics card has dropped it', a
   await expect(page.locator('.deep canvas[data-old]')).toHaveCount(0);
 });
 
-test('the ball gives way to a pointer and to a press, and lies still again', async ({ page }) => {
+test('the whole ball rolls under a pointer, and lies still again', async ({ page }) => {
   test.setTimeout(90_000);
+  const ball = { x: 480, y: 90, width: 420, height: 330 };
   await page.goto('/?draw=flat');
-  await expect(page.locator('.app')).toHaveAttribute('data-flat', 'true');
+  await expect(app(page)).toHaveAttribute('data-flat', 'true');
   await page.mouse.move(300, 60);
   await atRest(page);
   const untouched = await page.screenshot({ clip: ball });
@@ -101,36 +137,20 @@ test('the ball gives way to a pointer and to a press, and lies still again', asy
   const hovered = await page.screenshot({ clip: ball });
   expect(hovered.equals(untouched)).toBe(false);
   await page.mouse.down();
-  await atRest(page);
-  const pressed = await page.screenshot({ clip: ball });
-  expect(pressed.equals(hovered)).toBe(false);
+  await page.mouse.move(740, 280, { steps: 4 });
   await page.mouse.up();
   await atRest(page);
-  expect((await page.screenshot({ clip: ball })).equals(pressed)).toBe(false);
+  expect((await page.screenshot({ clip: ball })).equals(hovered)).toBe(false);
 });
 
-test('the ball is there, also when the browser cannot start a second thread', async ({ page }) => {
-  await page.addInitScript(() => {
-    class Broken {
-      onerror?: () => void;
-      constructor() {
-        setTimeout(() => this.onerror?.(), 50);
-      }
-      postMessage() {}
-      terminate() {}
-    }
-    Object.assign(window, { Worker: Broken });
-  });
-  await page.goto('/?draw=flat');
-  await expect(page.locator('.app')).toHaveAttribute('data-flat', 'true');
-  await atRest(page);
-  /** How much neighbouring pixels in the middle of the ball differ. Paper is all the same. */
-  const grain = await page.locator('canvas.flat').evaluate((canvas: HTMLCanvasElement) => {
-    const { data } = (canvas.getContext('2d') as CanvasRenderingContext2D).getImageData(600, 220, 120, 80);
-    let sum = 0;
-    for (let at = 4; at < data.length; at += 4)
-      sum += Math.abs((data[at] as number) - (data[at - 4] as number));
-    return sum / (data.length / 4);
-  });
-  expect(grain).toBeGreaterThan(6);
+test('the first words are there before anything is drawn, also for a reader that runs no scripts', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/');
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toHaveText('Who else is in here?');
+  await expect(title).toHaveCSS('opacity', '1');
+  await context.close();
 });

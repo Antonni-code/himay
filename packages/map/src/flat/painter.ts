@@ -5,13 +5,14 @@ import type { Pin } from '../pins.ts';
 import { linear, type Rgb } from '../types.ts';
 import type { V3 } from '../vec.ts';
 import { YARN } from '../wind.ts';
-import { createSprites, css, plies } from './ball.ts';
+import { css, plies } from './line.ts';
+import { createSprites } from './sprites.ts';
 
 const TAU = Math.PI * 2;
 
-/** The same table on Canvas 2D, seen from straight above, for computers whose graphics card cannot be used. */
-export function createFlat(g: CanvasRenderingContext2D) {
-  const sprites = createSprites();
+/** The same table on Canvas 2D, seen from straight above, for computers whose graphics card cannot be used. A film is `exact`. */
+export function createFlat(g: CanvasRenderingContext2D, exact = false) {
+  const sprites = createSprites(exact);
 
   /** A line of yarn, with its plies as light strokes and its shadow on the table. */
   const thread = (

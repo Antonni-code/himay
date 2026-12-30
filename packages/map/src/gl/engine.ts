@@ -6,14 +6,24 @@ import { createSheets, SHADOW } from './sheets.ts';
 import * as table from './table.ts';
 import { NOTHING, YARN_FRAGMENT, yarnVertex } from './yarn.ts';
 
-/** Draws yarn, pins and the table they lie on. Null where the browser has no WebGL2. */
-export function createEngine(canvas: HTMLCanvasElement) {
+/** What calls itself a graphics card without being one. */
+const STAND_IN = /swiftshader|llvmpipe|softpipe|basic render|software/i;
+
+/**
+ * Draws yarn, pins and the table they lie on. Null where the browser has no WebGL2, or only a slow stand-in for a
+ * graphics card. `any` takes that one too.
+ */
+export function createEngine(canvas: HTMLCanvasElement, any = false) {
   const gl = canvas.getContext('webgl2', {
     alpha: false,
     antialias: false,
+    failIfMajorPerformanceCaveat: !any,
     powerPreference: 'high-performance',
   });
   if (!gl) return null;
+  // Not every browser admits that it draws with the processor instead.
+  const info = any ? null : gl.getExtension('WEBGL_debug_renderer_info');
+  if (info && STAND_IN.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))) return null;
   const sheets = createSheets(gl);
   const fibre = fibreTexture(gl);
   gl.bindVertexArray(gl.createVertexArray());

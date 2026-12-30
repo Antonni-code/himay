@@ -40,7 +40,7 @@ export function createFilm(
   const g = canvas.getContext('2d') as CanvasRenderingContext2D;
   g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   const text = createStory(g, shape, story, colours);
-  const [show, flat, pull] = [createShow(), createFlat(g), createPull()];
+  const [show, flat, pull] = [createShow(), createFlat(g, true), createPull()];
   pull.whole();
   const length = marks.reduce((far, { start, end }) => Math.max(far, end ?? start), 0);
   const others = new Set(marks.filter(({ self }) => !self).map(({ owner }) => owner)).size;
@@ -48,7 +48,9 @@ export function createFilm(
   const run = Math.max(4.5, Math.min(8, 2.5 + others * 0.8));
   const seconds = BEFORE + run + AFTER;
   let at = 0;
-  let depth = deep ? createDepth(deep, { onLost: () => (depth = null), fixed: true }) : null;
+  let depth = deep
+    ? createDepth(deep, { onLost: () => (depth = null), fixed: true, any: fixed === true })
+    : null;
   depth?.resize(w, h, SCALE);
 
   const paint = (passed: number | null) => {
@@ -82,7 +84,7 @@ export function createFilm(
     if (depth && deep) {
       depth.paint(scene, 0);
       g.drawImage(deep, 0, 0, w, h);
-    } else while (flat.paint(scene, text.box, SCALE));
+    } else flat.paint(scene, text.box, SCALE);
     const seen = marks.reduce(
       (sum, mark) => sum + (begun && mark.start <= time ? mark.members.length : 0),
       0,

@@ -10,6 +10,8 @@ export type Rect = { x: number; y: number; w: number; h: number };
 const GRAIN = 210;
 /** How much of the table the balls may cover. */
 const FULL = 0.3;
+/** From this many balls on they may lie anywhere. */
+const CROWD = 12;
 
 /**
  * A small screen shows a smaller table, so that yarn stays yarn. A crowd gets a larger one. A table that `was` upright
@@ -29,11 +31,13 @@ export function areaOf(box: Box, balls: Ball[], was = false): Area {
 /** The site lies in the middle. On a phone the words need the lower half. */
 export const middle = ({ h, tall }: Area): [number, number] => [0, tall ? h * 0.2 : 0];
 
-/** Kept free around the site, and on a phone for the words below it. */
-const taken = (x: number, y: number, area: Area) => {
+/** Kept free: the site, and the words with the number in them as long as few balls are there. */
+const taken = (x: number, y: number, area: Area, crowd: boolean) => {
   const { w, h, tall } = area;
-  const near = Math.hypot(x * w, y * h - middle(area)[1]);
-  return near < (tall ? 9.4 : 13.5) || (tall && Math.abs(x) < 0.3 && y < -0.05 && y > -0.36);
+  if (Math.hypot(x * w, y * h - middle(area)[1]) < (tall ? 9.4 : 13.5)) return true;
+  if (crowd) return false;
+  if (tall) return y < 0 && (y > -0.27 || (Math.abs(x) < 0.3 && y > -0.36));
+  return y > 0.12 && x > -0.44 && x < -0.2;
 };
 
 /** A place of its own for a ball: as far from the others as there is, and not where the site lies. */
@@ -44,7 +48,7 @@ export function homeFor(ball: Ball, others: Ball[], area: Area): [number, number
   for (let n = 0; n < 160; n++) {
     const x = (rnd(ball.dye * 31 + 31 + n * 1.7) - 0.5) * 0.84;
     const y = (rnd(ball.dye * 17 + 17 + n * 2.9) - 0.5) * (tall ? 0.9 : 0.78);
-    if (taken(x, y, area)) continue;
+    if (taken(x, y, area, others.length >= CROWD)) continue;
     let far = 0.45;
     for (const { home } of others) far = Math.min(far, Math.hypot(home[0] - x, ((home[1] - y) * h) / w));
     const good = far - Math.hypot(x, y) * 0.06;

@@ -46,6 +46,8 @@ test('an arrow says that a panel goes on, until someone scrolls', async ({ page 
   const more = page.locator('.panel .more');
   await expect(more).toHaveAttribute('data-below', 'true');
   await more.locator('button').click();
-  await expect.poll(() => page.locator('.panel').evaluate((panel) => panel.scrollTop)).toBeGreaterThan(100);
+  await expect
+    .poll(() => page.locator('.panel .roll').evaluate((roll) => roll.scrollTop))
+    .toBeGreaterThan(100);
   await expect(more).toHaveAttribute('data-below', 'false');
 });

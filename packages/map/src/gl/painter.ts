@@ -44,8 +44,8 @@ function paintsOf(colours: Colours) {
 }
 
 /** Draws the table with the graphics card. Null where the browser has no WebGL2. */
-export function createPainter(canvas: HTMLCanvasElement) {
-  const engine = createEngine(canvas);
+export function createPainter(canvas: HTMLCanvasElement, any = false) {
+  const engine = createEngine(canvas, any);
   if (!engine) return null;
   const { gl } = engine;
   const [wool, threads, needles] = [createWool(engine), createThreads(engine, ROWS), createPins(engine)];
