@@ -2,11 +2,13 @@
 
 Paste a URL. See what your site is really doing.
 
-![Himay takes a demo shop apart, finds a key anyone can read, hands over the fix, and after the repair crosses out what is gone](docs/himay.gif)
+![A demo shop is scanned: one ball of yarn comes apart into a ball for every outside service, red yarn marks what leaks, and the fix for an exposed key is copied for an AI](docs/himay.webp)
 
 **[Try it](https://himay.wbgkf9bxkm.workers.dev)**, or [see an example](https://himay.wbgkf9bxkm.workers.dev/?s=example) first. New versions are under [Releases](https://github.com/Antonni-code/himay/releases).
 
 Himay opens a page once in a real browser and only watches: what loads, what it calls, what it sends and to whom. It never signs in, clicks or submits anything.
+
+The page starts as one ball of yarn. While Himay takes it apart, every outside service gets a ball of its own, and red yarn marks what carries something out. Hover, press and throw them, or switch to the list.
 
 ## What you get
 
