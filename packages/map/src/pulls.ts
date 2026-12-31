@@ -14,10 +14,12 @@ export type Now = {
   front: Front | null;
   /** How far the site has rolled on its round while nobody has come in. */
   around: number;
+  /** How far a hand has rolled the whole ball out of its place. */
+  lean: [number, number];
 };
 
 /** Where every ball wants to be, and how much it wants that. */
-export function pullsOf({ balls, area, sight, whole, front, around }: Now): Map<Ball, Pull> {
+export function pullsOf({ balls, area, sight, whole, front, around, lean }: Now): Map<Ball, Pull> {
   const all = new Map<Ball, Pull>();
   const site = balls[0] as Ball;
   const waits = sight.phase === 'scanning' && !balls.some(({ cord }) => cord);
@@ -27,10 +29,10 @@ export function pullsOf({ balls, area, sight, whole, front, around }: Now): Map<
       continue;
     }
     if (ball.self) {
-      let to: [number, number] = whole ? [0, 0] : middle(area);
+      let to: [number, number] = whole ? lean : middle(area);
       if (waits) to = [to[0] + Math.cos(around) * area.w * 0.24, to[1] + Math.sin(around) * area.h * 0.2];
       if (front) to = aside(ball, ...to, front.seen);
-      all.set(ball, { to, force: whole ? 12 : 5, brake: 4, free: whole || front !== null });
+      all.set(ball, { to, force: whole ? 12 : 5, brake: whole ? 7 : 4, free: whole || front !== null });
       continue;
     }
     if (!ball.cord) continue;

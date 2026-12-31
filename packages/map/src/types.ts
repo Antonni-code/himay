@@ -88,3 +88,11 @@ export function linear(colour: string): Rgb {
   const [r = 0, g = 0, b = 0] = parts.map((part) => part ** 2.2);
   return [r, g, b];
 }
+
+/** A dye as wool takes it. In the folds of a ball a dark one would turn black, so it is spun a little lighter. */
+export function spunIn(colour: string): Rgb {
+  const tone = linear(colour);
+  const much = tone[0] * 0.3 + tone[1] * 0.55 + tone[2] * 0.15;
+  const by = Math.max(1, (0.15 / much) ** 0.75);
+  return tone.map((v) => Math.min(1, v * by)) as Rgb;
+}

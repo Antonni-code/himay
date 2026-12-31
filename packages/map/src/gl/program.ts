@@ -32,7 +32,7 @@ export function program(gl: WebGL2RenderingContext, vertex: string, fragment: st
     whole: (name: string, value: number) => gl.uniform1i(at(name), value),
     /** A list with four numbers for each entry. */
     fours: (name: string, list: Float32Array) => gl.uniform4fv(at(name), list),
-    /** Numbers, points, colours, lists of colours, and the matrix of a camera. */
+    /** Numbers, points, colours, the matrix of a camera, and longer lists with four numbers for each entry. */
     set(values: Values) {
       for (const [name, value] of Object.entries(values)) {
         const place = at(name);
@@ -40,7 +40,7 @@ export function program(gl: WebGL2RenderingContext, vertex: string, fragment: st
         if (typeof value === 'number') gl.uniform1f(place, value);
         else if (value.length === 16) gl.uniformMatrix4fv(place, false, value);
         else if (value.length === 2) gl.uniform2fv(place, value);
-        else if (value.length === 4) gl.uniform4fv(place, value);
+        else if (value.length === 4 || value.length > 16) gl.uniform4fv(place, value);
         else gl.uniform3fv(place, value);
       }
     },

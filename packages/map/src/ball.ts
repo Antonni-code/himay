@@ -47,6 +47,10 @@ export type Ball = {
   plain: number;
   /** How far each pin is stuck in, by the id of its mark. */
   pins: Map<string, number>;
+  /** Where a finger is on it, how far that parts its yarn, and how deep it is pressed in. */
+  tip: V3;
+  parted: number;
+  sunk: number;
 };
 
 /** Pins sit evenly on a ball: a few where they are all seen at once, many all around it. */
@@ -98,6 +102,9 @@ export function createBall(owner: string, self: boolean): Ball {
     dim: 0,
     plain: 0,
     pins: new Map(),
+    tip: [0, 0, 1],
+    parted: 0,
+    sunk: 0,
   };
 }
 

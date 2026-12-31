@@ -2,11 +2,13 @@ import type { Glass } from '../glass.ts';
 import type { Ink } from '../ink.ts';
 import type { View } from '../look.ts';
 import type { Pin } from '../pins.ts';
+import { skinOf } from '../skin.ts';
 import { strandsOf } from '../strands.ts';
 import type { Table } from '../table.ts';
-import { type Colours, linear, type Rgb } from '../types.ts';
+import type { Loose } from '../tail.ts';
+import { type Colours, linear, type Rgb, spunIn } from '../types.ts';
 import { clamp, mix, norm, type V3 } from '../vec.ts';
-import { goneAt, STEP, shown, YARN } from '../wind.ts';
+import { YARN } from '../wind.ts';
 import { createEngine } from './engine.ts';
 import type { Picture, Thing } from './scene.ts';
 import { createPins, createThreads, createWool, PIECES } from './wool.ts';
@@ -26,7 +28,7 @@ export type Scene = {
   tone: number;
   pins: Pin[];
   /** The loose end of the big ball. */
-  tail: V3[] | null;
+  tail: Loose | null;
   faced: string | null;
   /** Somebody looks at leaks, so those that are only possible show too. */
   leaks: boolean;
@@ -35,14 +37,13 @@ export type Scene = {
 };
 
 /** Everything a colour turns into for the shaders, once for each set of colours. */
-const mixed = new WeakMap<Colours, { dyes: Rgb[]; all: Float32Array; wool: Rgb; leak: Rgb }>();
+const mixed = new WeakMap<Colours, { dyes: Rgb[]; wool: Rgb; leak: Rgb }>();
 function paintsOf(colours: Colours) {
   const old = mixed.get(colours);
   if (old) return old;
-  const dyes = colours.dyes.map(linear);
-  const all = new Float32Array(dyes.flat());
+  const dyes = colours.dyes.map(spunIn);
   const [wool, leak] = [linear(colours.wool), linear(colours.leak)];
-  const made = { dyes, all, wool, leak };
+  const made = { dyes, wool, leak };
   mixed.set(colours, made);
   return made;
 }
@@ -79,70 +80,62 @@ export function createPainter(canvas: HTMLCanvasElement, any = false) {
     /** Only the glass has moved: the table under it is still the last one. */
     glaze: (glass: Glass, tone: number) => engine.glaze(glass, tone, density),
     paint(scene: Scene, glass: Glass | null) {
-      const { table, view, ink, colours, paper, tone, pins, faced, leaks, clock } = scene;
+      const { table, view, ink, colours, paper, tone, pins, faced, leaks, clock, tail } = scene;
       const { eye } = view;
-      const { dyes, all, wool: raw, leak: red } = paintsOf(colours);
+      const { dyes, wool: raw, leak: red } = paintsOf(colours);
       print(ink);
       const things: Thing[] = [];
       const balls = table.balls();
-      const front = table.open()?.ball;
       const pixels = (at: V3) => YARN * eye.see(at)[2] * density;
-      const fine = (size: number): 0 | 1 | 2 => (size > 7 ? 0 : size > 2.6 ? 1 : 2);
       const dyeOf = (dye: number) => (dye < 0 ? raw : (dyes[dye % dyes.length] as Rgb));
 
-      for (const ball of balls) {
-        if (!ball.self && !ball.cord) continue;
-        const { winding, r, axes } = ball;
-        const gone = goneAt(winding, r);
-        const [from, count] = shown(winding, r, gone);
-        const middle: V3 = [ball.x, ball.y, r + ball.up * 1.1];
-        const size = pixels(middle);
-        const leaking = ball.leak === 'confirmed' ? 1 : ball.leak && leaks ? 0.5 : 0;
-        things.push({
-          kind: wool(winding),
-          from,
-          count,
-          size: ball === front || ball.self ? fine(size) : fine(size * 0.6),
-          hair: size > 2,
-          values: {
-            uC: middle,
-            uX: axes[0],
-            uY: axes[1],
-            uZ: axes[2],
-            uDye: dyeOf(ball.dye),
-            uDyes: ball.plain ? all.map((v, n) => mix(v, raw[n % 3] as number, ball.plain)) : all,
-            uRed: red,
-            uMost: winding.most,
-            uThreads: winding.threads,
-            uYarn: YARN,
-            uStep: STEP,
-            uGone: gone,
-            uShow: count,
-            uLeak: leaking,
-            uPlain: ball.plain,
-            uDim: ball.dim,
-            uPly: 0,
-          },
-        });
-      }
-      const strands = strandsOf(table, scene.tail).slice(0, ROWS);
-      for (const [row, { points, dye, leak, dim, at }] of strands.entries()) {
+      const strands = strandsOf(table, tail).slice(0, ROWS);
+      for (const [row, { points, dye, leak, dim, at, slide }] of strands.entries()) {
         threads.lay(row, points);
         const size = pixels(at);
         things.push({
           kind: threads.kind,
           count: PIECES,
-          size: fine(size),
-          hair: size > 2,
+          size: size > 5 ? 0 : 1,
+          hair: true,
           textures: [['uPath', threads.texture]],
           values: {
             uRow: row,
-            uYarn: YARN * 0.95,
+            uYarn: YARN,
             uDye: leak === 'confirmed' ? red : dyeOf(dye),
             uRed: red,
             uPly: leak === 'possible' && leaks ? 1 : 0,
             uPulse: leak === 'confirmed' && clock !== null ? (clock * 46) % 64 : -1,
+            uSlide: slide,
             uDim: dim,
+          },
+        });
+      }
+      for (const ball of balls) {
+        if (!ball.self && !ball.cord) continue;
+        const { r, tip, parted, sunk } = ball;
+        const middle: V3 = [ball.x, ball.y, r + ball.up * 1.1];
+        const leaking = ball.leak === 'confirmed' ? 1 : ball.leak && leaks ? 0.5 : 0;
+        const top = ball.self ? (tail?.ring ?? null) : null;
+        const { bands, off } = skinOf(ball, { own: dyeOf(ball.dye), dyes, red, leaking }, top);
+        things.push({
+          kind: wool,
+          count: 1,
+          size: 0,
+          hair: true,
+          values: {
+            uC: middle,
+            uR: r,
+            uWide: (2 * YARN) / r,
+            uBand: bands,
+            uOff: off,
+            uRise: off / ball.winding.threads + (top ? 1 : 0),
+            uPixel: 1 / (eye.see(middle)[2] * density * r),
+            uTip: [...tip, parted],
+            uSunk: sunk,
+            uRing: top ? 1 : 0,
+            uRan: top?.ran ?? 0,
+            uRed: red,
           },
         });
       }

@@ -1,6 +1,7 @@
 import type { Ball } from './ball.ts';
 import { face, stick } from './pins.ts';
 import type { Sight } from './table.ts';
+import { touch } from './touch.ts';
 import { ease, mix } from './vec.ts';
 
 type Now = { sight: Sight; open: Ball | null; main: Ball | undefined; held: Ball | null; turns: boolean };
@@ -27,6 +28,8 @@ export function lift(balls: Ball[], { sight, open, main, held, turns }: Now, dt:
       if (Math.abs(ball[key] - goal) > 0.003) moves = true;
       else ball[key] = goal;
     }
+    const tip = under && held !== ball ? (sight.tip ?? null) : null;
+    if (touch(ball, tip, sight.pressed, dt)) moves = true;
     if (stick(ball, sight, open === ball, dt)) moves = true;
     if (turns && face(ball, sight, open === ball, dt)) moves = true;
   }

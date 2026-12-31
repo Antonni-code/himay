@@ -18,9 +18,9 @@ export type View = {
 
 /** The first picture: the ball fills its part of the screen. */
 const first = (ratio: number): Place => ({
-  aim: [0, -0.6, 7.4],
+  aim: [0, -0.1, 8.6],
   lean: 0.5,
-  far: 50 * Math.max(1, 0.98 / ratio),
+  far: 45 * Math.max(1, 0.98 / ratio),
 });
 /** The part of the table that lies under a part of the screen. */
 const under = (eye: Eye, { l, r, t, b }: NonNullable<Box['words']>): Rows => {

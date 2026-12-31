@@ -2,30 +2,28 @@ import { smooth } from '../course.ts';
 import type { Pin } from '../pins.ts';
 import type { Rgb } from '../types.ts';
 import type { V3 } from '../vec.ts';
-import { COMPANY, SITE, type Winding } from '../wind.ts';
+import { BALL_CAST, BALL_FRAGMENT, BALL_VERTEX } from './ball.ts';
 import type { Engine } from './engine.ts';
+import { globe, patch } from './mesh.ts';
+import { program } from './program.ts';
 import type { Kind } from './scene.ts';
-import { BALL, THREAD } from './yarn.ts';
+import { STRAND_FRAGMENT, STRAND_VERTEX } from './strand.ts';
+import { NOTHING, THREAD_CAST } from './yarn.ts';
 
 /** Points of one loose yarn, and how many pieces of it are drawn. */
 const FINE = 256;
 export const PIECES = 64;
 
-/** The two ways a ball is wound. Every ball on the table is a copy of one of them. */
-export function createWool(engine: Engine) {
-  const { gl } = engine;
-  const made = [SITE, COMPANY].map((winding) => {
-    const rounds = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, rounds);
-    gl.bufferData(gl.ARRAY_BUFFER, winding.rounds, gl.STATIC_DRAW);
-    return [winding, rounds] as const;
-  });
-  const kind = engine.yarn(BALL, 60, 9, 150);
-  // The programs are the same, so only what they are copies of has to be bound anew.
-  const kinds = new Map<Winding, Kind>(
-    made.map(([winding, rounds]) => [winding, { ...kind, bind: (from) => engine.each(rounds, 2, from) }]),
-  );
-  return (winding: Winding) => kinds.get(winding) as Kind;
+/** A ball of yarn is a flat square: everything on it is worked out where it is seen. */
+export function createWool({ gl }: Engine): Kind {
+  const square = patch(gl, 1, 1);
+  return {
+    lit: program(gl, BALL_VERTEX, BALL_FRAGMENT),
+    dark: program(gl, BALL_CAST, NOTHING),
+    down: program(gl, BALL_VERTEX, BALL_FRAGMENT, '#define LOOSE\n'),
+    hairs: square,
+    meshes: [square, square, globe(gl, 32, 20)],
+  };
 }
 
 /** Holds the course of every loose yarn, one in each row. */
@@ -37,10 +35,18 @@ export function createThreads(engine: Engine, rows: number) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, FINE, rows, 0, gl.RGBA, gl.FLOAT, null);
   for (const key of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
     gl.texParameteri(gl.TEXTURE_2D, key, gl.NEAREST);
+  const [band, tube] = [patch(gl, 6, 1), patch(gl, 3, 5)];
+  const kind: Kind = {
+    lit: program(gl, STRAND_VERTEX, STRAND_FRAGMENT),
+    dark: program(gl, THREAD_CAST, NOTHING),
+    down: program(gl, STRAND_VERTEX, STRAND_FRAGMENT, '#define LOOSE\n'),
+    hairs: band,
+    meshes: [band, patch(gl, 3, 1), tube],
+  };
   return {
     texture,
     rows,
-    kind: engine.yarn(THREAD, 6, 12, 22),
+    kind,
     lay(row: number, points: V3[]) {
       const way = smooth(points, FINE);
       for (let i = 0; i < FINE; i++) data.set(way[i] as number[], (row * FINE + i) * 4);

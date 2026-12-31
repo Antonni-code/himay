@@ -5,6 +5,7 @@ import { handsOn } from './hands.ts';
 import type { Pane } from './panes.ts';
 import type { Pin } from './pins.ts';
 import { createPull } from './pull.ts';
+import { STROKED } from './roll.ts';
 import { createShow } from './show.ts';
 import { createSpace } from './space.ts';
 import { type Options, START, sightOf, type ViewState } from './state.ts';
@@ -90,7 +91,7 @@ export function createView(canvas: HTMLCanvasElement, options: Options) {
     grip.step(dt * steps, whole());
     const [held, over] = [grip.held(), grip.over()];
     const moment = {
-      sight: sightOf(state, reach, marks, held?.ball ?? over.ball, grip.pressing()),
+      sight: sightOf(state, reach, marks, held?.ball ?? over.ball, grip.pressing(), grip.tip()),
       box,
       hand: grip.hand(),
       held,
@@ -170,12 +171,16 @@ export function createView(canvas: HTMLCanvasElement, options: Options) {
     light(at: { x: number; y: number } | null, press = false) {
       if (at) glass.point(at.x, at.y);
       else glass.leave();
+      if (at && !state.still && whole()) {
+        show.table.stay();
+        kick();
+      }
       if (at && press && !state.still) glass.press(at.x, at.y);
       if (depth()) ask();
     },
     /** Somebody types an address: the ball feels it. */
     tug(much: number) {
-      show.table.roll(much * 0.3, much);
+      show.table.roll(much * 0.1, much * 0.3, STROKED);
       show.tug(much);
       kick();
     },
