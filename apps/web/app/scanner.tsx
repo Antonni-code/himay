@@ -93,8 +93,9 @@ export function Scanner() {
       data-open={open}
       data-flat={flat}
       data-printed={printed}
-      // The browser's own glass, until the view has drawn its own. It changes this itself, and `data-pale` too.
+      // The browser's own glass, until the view has drawn its own. It changes both of these itself.
       data-soft="true"
+      data-pale="false"
     >
       <header className={live ? 'glass' : undefined} data-glass={live ? 'header' : undefined}>
         <button type="button" className="logo" onClick={clear} aria-label="Himay, start again">
@@ -104,25 +105,27 @@ export function Scanner() {
       </header>
       <Mode />
       {phase === 'empty' && <Ways onOpen={visit} />}
-      <form ref={form} className="glass" data-glass="form" onSubmit={submit}>
-        <input
-          ref={field}
-          name="address"
-          aria-label="Web address"
-          autoCapitalize="none"
-          autoComplete="url"
-          autoCorrect="off"
-          inputMode="url"
-          placeholder="shop.example"
-          spellCheck={false}
-          value={url}
-          onChange={(event) => {
-            setUrl(event.target.value);
-            tug.current(1.1);
-          }}
-        />
-        <button type="submit" className="go" disabled={phase === 'scanning'}>
-          {phase === 'scanning' ? 'Scanning' : 'Scan'}
+      <form ref={form} onSubmit={submit}>
+        <div className="field glass" data-glass="field">
+          <input
+            ref={field}
+            name="address"
+            aria-label="Web address"
+            autoCapitalize="none"
+            autoComplete="url"
+            autoCorrect="off"
+            inputMode="url"
+            placeholder="shop.example"
+            spellCheck={false}
+            value={url}
+            onChange={(event) => {
+              setUrl(event.target.value);
+              tug.current(1.1);
+            }}
+          />
+        </div>
+        <button type="submit" className="go glass" data-glass="go" disabled={phase === 'scanning'}>
+          <span>{phase === 'scanning' ? 'Scanning' : 'Scan'}</span>
         </button>
       </form>
       <main>

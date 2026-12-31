@@ -12,11 +12,11 @@
     left: var(--gap);
     width: calc(100vw - var(--gap) * 2);
   }
-  form input {
-    padding-left: 16px;
+  .field input {
+    padding: 0 20px;
   }
   .go {
-    min-width: 80px;
+    min-width: 88px;
     padding: 0 18px;
   }
   .app[data-live="true"] {

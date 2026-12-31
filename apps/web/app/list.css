@@ -2,7 +2,7 @@
 .list {
   position: absolute;
   z-index: 2;
-  top: calc(var(--gap) + 56px + 14px);
+  top: calc(var(--gap) + 56px + 22px);
   right: var(--gap);
   bottom: calc(var(--gap) + 76px + 14px);
   left: var(--gap);

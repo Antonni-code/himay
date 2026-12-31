@@ -2,10 +2,10 @@
 .sheet {
   position: absolute;
   z-index: 2;
-  top: calc(var(--gap) + 56px + 14px);
+  top: calc(var(--gap) + 56px + 22px);
   right: var(--gap);
   width: 404px;
-  max-height: calc(100% - var(--gap) * 2 - 56px - 14px - 76px - 14px);
+  max-height: calc(100% - var(--gap) * 2 - 56px - 22px - 76px - 22px);
 }
 .sheet .roll {
   padding: 20px 28px 28px;

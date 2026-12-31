@@ -13,6 +13,9 @@
   --leak: #ffb4a8;
   --strand: #f2b53a;
   --sheet: light-dark(#1c2f9a, #111c5a);
+  /* The next step, always: a drop of honey. */
+  --go: #ffc34d;
+  --on-go: #1d1638;
   --sans: "Mona Sans Variable", system-ui, sans-serif;
   --mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --gap: 16px;
@@ -119,9 +122,24 @@ ul {
   min-height: 48px;
   padding: 0 24px;
   border-radius: 24px;
-  background: var(--ink);
-  color: var(--sheet);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--go) 82%, #fff), var(--go) 46%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 60%),
+    0 6px 18px -8px rgb(8 10 60 / 60%);
+  color: var(--on-go);
   font-weight: 750;
+}
+.go.glass {
+  color: var(--on-go);
+}
+.go:disabled {
+  background: none;
+  box-shadow: none;
+  color: var(--mute);
+}
+[data-soft="false"] .go {
+  background: none;
+  box-shadow: none;
 }
 /* The other things to press on a card. */
 .act {
@@ -146,6 +164,6 @@ ul {
   }
   .main:hover,
   .go:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--ink) 86%, var(--strand));
+    filter: brightness(1.06);
   }
 }

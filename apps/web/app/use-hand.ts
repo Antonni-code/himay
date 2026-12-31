@@ -38,6 +38,7 @@ export function useHand(
     onPointerDown(event: Event) {
       if (hand.current || event.button) return;
       event.currentTarget.setPointerCapture(event.pointerId);
+      event.currentTarget.dataset.hand = 'true';
       const [x, y] = place(event);
       view.current?.press(x, y);
       hand.current = { id: event.pointerId, x, y, far: 0 };

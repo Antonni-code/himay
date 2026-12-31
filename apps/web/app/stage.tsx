@@ -161,6 +161,8 @@ export function Stage(props: Props) {
             ? (event) => press(event, { marks, items, time, focused, onFocus, onPick, onPlay, onLens })
             : undefined
         }
+        // Whoever closes a card with Escape after using the mouse gets no frame around the page. The first other key brings it.
+        onKeyUp={({ key, currentTarget }) => key !== 'Escape' && delete currentTarget.dataset.hand}
         onBlur={() => setFocused(null)}
         {...hand}
       />

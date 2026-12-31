@@ -44,17 +44,16 @@ export function roomFor(w: number, h: number, phase: Phase, open: boolean): Box 
       t: GAP + BAR + 34,
       b: h - between(64, h * 0.11, 120) - 236,
     };
-    // Under the address field, which lies below the words.
-    const field = { l: edge, r: edge + Math.min(600, w * 0.44), y: words.b + 200 };
-    const long = field.r - field.l;
+    // Under the address field and what hangs from it, and then up to the ball.
+    const y = words.b + 200;
     const tail: Box['tail'] = [
-      [-90, field.y - 60],
-      [field.l + long * 0.04, field.y + 12],
-      [field.l + long * 0.3, field.y + 15],
-      [field.l + long * 0.56, field.y - 15],
-      [field.l + long * 0.82, field.y - 6],
-      [field.r + 40, field.y + 26],
-      [w * 0.62, h * 0.8],
+      [-90, y - 70],
+      [edge + w * 0.03, y - 6],
+      [edge + w * 0.1, y + 62],
+      [w * 0.27, y + 72],
+      [w * 0.4, y + 58],
+      [w * 0.52, y + 68],
+      [w * 0.64, y + 76],
       [w * 0.75, h * 0.5],
     ];
     return { w, h, l: w * 0.5, r: 0, t: 0, b: 0, words, ...(phase === 'empty' && { tail }) };
@@ -115,8 +114,8 @@ export function colours(near: Element): Colours {
       style.colorScheme === 'dark' ||
       (style.colorScheme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches),
   };
-  // These are only for shared pictures, which have milky glass in the dark too, because words about leaks are red.
-  around.dataset.pale = 'true';
+  // These are only for shared pictures: light letters on the deep glass that lies over their table, by day and by night.
+  around.dataset.pale = 'false';
   probe.className = 'glass';
   const words = { ink: read('ink'), mute: read('mute'), warn: read('leak') };
   around.remove();
