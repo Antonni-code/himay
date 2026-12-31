@@ -123,7 +123,7 @@ export const tokenInAddress: Rule = ({ outside }) => {
       impact: 0.35 + 0.15 * clamp(carriers.length / 20),
       lens: 'leaks',
       title: `Long secret-looking values travel in addresses to ${names(carriers.map(({ owner }) => owner.name))}.`,
-      detail: `${count(carriers.length, 'call')} carry one, under names such as ${names(fields.map(([, field]) => field.replace('sent.query.', '')))}. Himay cannot tell a visitor's session from a harmless code, but servers write addresses down.`,
+      detail: `${count(carriers.length, 'call')} ${carriers.length === 1 ? 'carries' : 'carry'} one, under names such as ${names(fields.map(([, field]) => field.replace('sent.query.', '')))}. Himay cannot tell a visitor's session from a harmless code, but servers write addresses down.`,
       why: 'If one of them stands for a signed-in visitor, whoever reads it there may be able to act as that person.',
       requests: carriers.map(({ id }) => id),
       evidence: fields,

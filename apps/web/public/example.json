@@ -1379,7 +1379,7 @@
       "impact": 0.358,
       "lens": "leaks",
       "title": "Long secret-looking values travel in addresses to metrics.example.",
-      "detail": "1 call carry one, under names such as sid. Himay cannot tell a visitor's session from a harmless code, but servers write addresses down.",
+      "detail": "1 call carries one, under names such as sid. Himay cannot tell a visitor's session from a harmless code, but servers write addresses down.",
       "why": "If one of them stands for a signed-in visitor, whoever reads it there may be able to act as that person.",
       "requests": ["r36"],
       "evidence": [{ "request": "r36", "field": "sent.query.sid", "value": "token" }],
