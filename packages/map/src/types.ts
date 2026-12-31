@@ -60,7 +60,7 @@ export type Colours = {
   /** The site's own yarn. */
   wool: string;
   leak: string;
-  /** What is written on glass. */
+  /** What is written on the milky glass of shared pictures. */
   ink: string;
   mute: string;
   /** Red that can be read on glass. The one of the yarn is too light for small words. */

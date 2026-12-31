@@ -91,11 +91,11 @@ export function roomFor(w: number, h: number, phase: Phase, open: boolean): Box 
 
 /** Canvas knows nothing of CSS variables, so read the tokens once and again when the theme changes. */
 export function colours(near: Element): Colours {
-  const probe = document.createElement('i');
-  // What is written on glass has an ink of its own. Not inside the page: there it changes with the table.
-  probe.className = 'glass';
+  const [around, probe] = [document.createElement('i'), document.createElement('i')];
   probe.style.transition = 'none';
-  (near.ownerDocument ?? document).body.append(probe);
+  around.append(probe);
+  // Not inside the page: there the ink changes with the table.
+  (near.ownerDocument ?? document).body.append(around);
   const style = getComputedStyle(probe);
   const read = (name: string) => {
     probe.style.color = `var(--${name})`;
@@ -115,7 +115,10 @@ export function colours(near: Element): Colours {
       style.colorScheme === 'dark' ||
       (style.colorScheme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches),
   };
+  // These are only for shared pictures, which have milky glass in the dark too, because words about leaks are red.
+  around.dataset.pale = 'true';
+  probe.className = 'glass';
   const words = { ink: read('ink'), mute: read('mute'), warn: read('leak') };
-  probe.remove();
+  around.remove();
   return { ...found, ...words };
 }

@@ -1,4 +1,4 @@
-import { createPanes, type Edges, type Pane } from './panes.ts';
+import { createPanes, type Edges } from './panes.ts';
 
 /** Everything that the drawing has to know about the glass over the table. */
 export type Glass = {

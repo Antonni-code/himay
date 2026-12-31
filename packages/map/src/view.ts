@@ -80,7 +80,7 @@ export function createView(canvas: HTMLCanvasElement, options: Options) {
     fresh = false;
     const { phase, time, lens, hot, selected, owner, host, still } = state;
     // A slow computer shows fewer pictures of it, not slower yarn.
-    const steps = Math.max(1, Math.min(4, Math.round(gap / STEP)));
+    const steps = Math.max(1, Math.min(8, Math.round(gap / STEP)));
     const dt = Math.min(STEP, Math.max(0.001, gap / steps));
     const more = phase === 'scanning';
     // Whoever looks for something should not have to wait for it.
