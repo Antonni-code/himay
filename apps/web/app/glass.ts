@@ -30,7 +30,8 @@ export function watchGlass(app: HTMLElement, tell: (panes: Pane[]) => void): () 
       const round = Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
       const give = element === held ? 2.5 : 0;
       const place = { x: x + give, y: y + give, w: w - give * 2, h: h - give * 2 };
-      panes.push({ id, ...place, round, frost: FROST[id] ?? 0.36, from });
+      // The name of Himay was already there. Glass forms around it, instead of coming from somewhere else.
+      panes.push({ id, ...place, round, frost: FROST[id] ?? 0.36, from: id === 'header' ? undefined : from });
     }
     tell(panes);
   };
@@ -103,6 +104,7 @@ const RIDES: [pane: string, part: string, across: 0 | 2, down: 'top' | 'middle']
   ['form', '.go', 2, 'middle'],
   ['panel', '.roll', 0, 'top'],
   ['sheet', '.roll', 0, 'top'],
+  ['list', '.roll', 0, 'top'],
 ];
 
 /** A card's words cannot be read before it is nearer than this to its place, or they would lie over other words. */

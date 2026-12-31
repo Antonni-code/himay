@@ -4,6 +4,7 @@ import { forSharing } from '@himay/rules';
 import type { Report } from '@himay/schema';
 import { type RefObject, useEffect, useMemo, useState } from 'react';
 import { colours, wish } from './canvas.ts';
+import { toPng } from './save.ts';
 
 /** One drawing surface for every film: browsers allow only a few, and the map on the page needs its own. */
 let surface: HTMLCanvasElement | undefined;
@@ -64,7 +65,7 @@ export function useFilm(
         return makeVideo({ canvas, film, told, signal });
       }
       film().end();
-      return new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+      return toPng(canvas);
     };
     const make = async () => {
       await document.fonts.ready;

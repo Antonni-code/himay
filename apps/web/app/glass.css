@@ -69,8 +69,15 @@
     10px 24px 44px -12px rgb(8 10 60 / 46%);
   backdrop-filter: blur(24px) saturate(1.8);
 }
-[data-soft="true"][data-pale="false"] .glass {
+[data-soft="true"]:where([data-pale="false"]) .glass {
   backdrop-filter: blur(24px) saturate(1.9) contrast(0.56) brightness(0.62);
+}
+/* Without a graphics card every further filter costs a blur of its own, so there the colour of the glass keeps the light in bounds. */
+[data-soft="true"]:where([data-flat="true"]) .glass {
+  backdrop-filter: blur(24px);
+}
+[data-soft="true"]:where([data-flat="true"][data-pale="false"]) .glass {
+  background: linear-gradient(140deg, rgb(40 58 176 / 62%), rgb(15 25 112 / 66%) 42%, rgb(26 40 142 / 62%));
 }
 [data-soft="true"] .glass[aria-pressed="true"] {
   background: var(--ink);

@@ -30,14 +30,14 @@ vec3 body(vec2 p){
   }
   return vec3(near,kind/max(all,1e-6));
 }
-/** From -1 to 1: how far towards the lamp a point lies on its own pane. */
+/** From -1 to 1: how far towards the lamp a point lies on its pane. Where panes overlap, something in between. */
 float turned(vec2 p){
-  float best=1e4, at=0.;
+  float at=0., all=1e-6;
   for(int i=0;i<uMany;i++){
-    float d=pane(p,uPane[i],uKind[i]);
-    if(d<best){ best=d; at=dot(clamp((p-uPane[i].xy)/uPane[i].zw,-1.,1.),LAMP)*.72; }
+    float w=exp(-max(pane(p,uPane[i],uKind[i]),-60.)*.12);
+    at+=dot(clamp((p-uPane[i].xy)/uPane[i].zw,-1.,1.),LAMP)*.72*w; all+=w;
   }
-  return at;
+  return at/all;
 }
 vec3 look(vec2 p,float level){ return textureLod(uTex,vec2(p.x,uRoom.y-p.y)/uRoom,level).rgb; }
 vec2 bend(vec3 n,float glass,float high){ vec3 r=refract(vec3(0,0,-1),n,1./glass); return r.xy/-r.z*(HIGH*high+LIFT); }
@@ -98,6 +98,6 @@ void main(){
   float hand=uHand.z*exp(-distance(p,uHand.xy)/120.);
   float line=smoothstep(-1.9,-.7,d)*(.1+1.1*lit*lit*smoothstep(-.7,.9,to)+.8*back*back*smoothstep(-.7,.9,-to)+.75*hand);
   float gloss=pow(max(dot(n,normalize(vec3(LAMP*.9,1.))),0.),60.)*.3+pow(max(dot(n,normalize(vec3(-LAMP*1.3,1.))),0.),70.)*.16;
-  seen+=(line+gloss+hand*mix(.17,.26,uTone)+.34*crest+.055*smoothstep(-.2,1.,to))*(1.-uSolid*.6);
+  seen+=(line+gloss+hand*mix(.16,.2,uTone)+.34*crest+.055*smoothstep(-.2,1.,to))*(1.-uSolid*.6);
   o=vec4(mix(ground,seen,smoothstep(.7,-.7,d)*on),1.);
 }`;
