@@ -1,11 +1,11 @@
 # Handoff
 
-- Active task: none. The first release is v0.1.0 (2026-12-25), see Releases on GitHub. Ideas for a next round: the end of `PLAN/archive/15-flow.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
+- Active task: none. The latest release is v0.2.0 (2026-12-31), see Releases on GitHub. Ideas for a next round: the end of `PLAN/archive/15-flow.md`. Himay is online: https://himay.wbgkf9bxkm.workers.dev
 - Branch: `main`. Every merge to `main` goes online. Its commit ids changed on 2026-12-25, so never merge an older branch into it
 - Last completed: phase 36, the soft ball and the melting glass of phase 32 are back, on the table of phase 33 (`PLAN/archive/36-soft-yarn.md`)
 - Verification (2026-12-31): `pnpm check` passes, 306 tests. `pnpm e2e`, run in groups: 37 of 38 pass. "Three hundred requests stay smooth" (limit 8 ms, flat drawing) fails on the computer used that day, which has no graphics card, before and after this phase: scan p95 7.4 to 10.2 before, 11.6 after. In a page of its own a picture takes 5.5 ms instead of 4.3 (median), 9.7 instead of 6.2 (p95), because loose yarn is wool there too. No attack tests: worker, egress and masking did not change
-- Broken / mocked / uncommitted: the README film (`docs/himay.gif`) still shows the look before phase 22. Two unit tests can fail on a busy computer and pass alone: the 5 second one in `apps/worker/test/recorder.test.ts`, and "exits with 2" in `apps/cli/test/run.test.ts`, which expects the first of two missing files to be named first
-- Next step: hear what the owner says about ball and glass on their own computer. Once they like the look, a new README film
+- Broken / mocked / uncommitted: two unit tests can fail on a busy computer and pass alone: the 5 second one in `apps/worker/test/recorder.test.ts`, and "exits with 2" in `apps/cli/test/run.test.ts`, which expects the first of two missing files to be named first
+- Next step: hear what the owner says about ball and glass on their own computer. The README film is `docs/himay.webp`, filmed again with each new look
 - Read first: `PLAN/CONTEXT.md`, `PLAN/CLOUDFLARE.md`, then the critique below
 
 ## Not proven yet

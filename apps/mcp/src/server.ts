@@ -14,7 +14,7 @@ Himay only looks. It never signs in, sends forms or clicks. It cannot open local
 ${NOTE}`;
 
 export function createServer(client: Client): McpServer {
-  const server = new McpServer({ name: 'himay', version: '0.1.0' }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'himay', version: '0.2.0' }, { instructions: INSTRUCTIONS });
   const looks = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 
   server.registerTool(
