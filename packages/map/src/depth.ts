@@ -1,4 +1,5 @@
 import { createPainter, type Scene } from './gl/painter.ts';
+import type { Glass } from './glass.ts';
 import { createPace } from './pace.ts';
 
 /** Milliseconds for one picture that nobody would call moving. */
@@ -45,10 +46,11 @@ export function createDepth(canvas: HTMLCanvasElement, { onLost, fixed, any = fi
       size = [w, h, ratio];
       fit();
     },
+    glaze: painter.glaze,
     /** `gap` is how long ago the last picture was, in seconds. */
-    paint(scene: Scene, gap: number) {
+    paint(scene: Scene, gap: number, glass: Glass | null = null) {
       const start = performance.now();
-      painter.paint(scene);
+      painter.paint(scene, glass);
       if (fixed) return;
       if (drawn < 2) {
         painter.done();

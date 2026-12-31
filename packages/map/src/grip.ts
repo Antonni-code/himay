@@ -88,3 +88,4 @@ export function createGrip({ table, view }: Show) {
     },
   };
 }
+export type Grip = ReturnType<typeof createGrip>;

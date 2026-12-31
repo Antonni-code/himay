@@ -16,6 +16,8 @@ const GAP = 16;
 const BAR = 56;
 const TIME = 76;
 const RIBBON = 92;
+/** How far balls may lie under the glass, which shows them. The words stay where they can be read. */
+const [SIDE, BARS] = [70, 40];
 
 const between = (least: number, v: number, most: number) => Math.max(least, Math.min(most, v));
 
@@ -42,7 +44,20 @@ export function roomFor(w: number, h: number, phase: Phase, open: boolean): Box 
       t: GAP + BAR + 34,
       b: h - between(64, h * 0.11, 120) - 236,
     };
-    return { w, h, l: w * 0.5, r: 0, t: 0, b: 0, words };
+    // Under the address field, which lies below the words.
+    const field = { l: edge, r: edge + Math.min(600, w * 0.44), y: words.b + 200 };
+    const long = field.r - field.l;
+    const tail: Box['tail'] = [
+      [-90, field.y - 60],
+      [field.l + long * 0.04, field.y + 12],
+      [field.l + long * 0.3, field.y + 15],
+      [field.l + long * 0.56, field.y - 15],
+      [field.l + long * 0.82, field.y - 6],
+      [field.r + 40, field.y + 26],
+      [w * 0.62, h * 0.8],
+      [w * 0.75, h * 0.5],
+    ];
+    return { w, h, l: w * 0.5, r: 0, t: 0, b: 0, words, ...(phase === 'empty' && { tail }) };
   }
   if (phase === 'scanning')
     return wide
@@ -51,9 +66,22 @@ export function roomFor(w: number, h: number, phase: Phase, open: boolean): Box 
   if (!wide) return { w, h, l: 6, r: 6, t: 66, b: h * (open ? 0.58 : 0.47) };
   // In a window of medium width there is no room for both: what is open takes the place of the result.
   const over = open && innerWidth < ROOMY;
+  const tail: Box['tail'] = [
+    [120, h + 80],
+    [170, h * 0.9],
+    [270, h * 0.79],
+    [120, h * 0.68],
+    [84, h * 0.5],
+    [230, h * 0.41],
+    [330, h * 0.55],
+    [480, h * 0.6],
+    [w * 0.62, h * 0.45],
+  ];
   return {
     w,
     h,
+    tail,
+    under: { l: SIDE, r: open && !over ? SIDE : 0, t: BARS, b: BARS },
     l: GAP * 2 + (over ? SHEET : PANEL),
     r: GAP + (open && !over ? SHEET + GAP : 0),
     t: GAP + BAR + 18,
@@ -64,9 +92,10 @@ export function roomFor(w: number, h: number, phase: Phase, open: boolean): Box 
 /** Canvas knows nothing of CSS variables, so read the tokens once and again when the theme changes. */
 export function colours(near: Element): Colours {
   const probe = document.createElement('i');
-  // The cards have an ink of their own.
-  probe.className = 'cloth';
-  near.parentElement?.append(probe);
+  // What is written on glass has an ink of its own. Not inside the page: there it changes with the table.
+  probe.className = 'glass';
+  probe.style.transition = 'none';
+  (near.ownerDocument ?? document).body.append(probe);
   const style = getComputedStyle(probe);
   const read = (name: string) => {
     probe.style.color = `var(--${name})`;
@@ -86,9 +115,7 @@ export function colours(near: Element): Colours {
       style.colorScheme === 'dark' ||
       (style.colorScheme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches),
   };
-  // What is shared goes to people with other settings: its cloth is always the light one.
-  probe.style.colorScheme = 'light';
-  const cloth = { cloth: read('sheet'), ink: read('ink'), mute: read('mute'), warn: read('leak') };
+  const words = { ink: read('ink'), mute: read('mute'), warn: read('leak') };
   probe.remove();
-  return { ...found, ...cloth };
+  return { ...found, ...words };
 }

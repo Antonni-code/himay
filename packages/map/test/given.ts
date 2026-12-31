@@ -26,7 +26,6 @@ export const colours: Colours = {
   type: 'rgb(246, 231, 196)',
   wool: 'rgb(243, 226, 189)',
   leak: 'rgb(232, 35, 26)',
-  cloth: 'rgb(251, 245, 232)',
   ink: 'rgb(35, 34, 43)',
   mute: 'rgb(92, 88, 102)',
   warn: 'rgb(194, 23, 15)',

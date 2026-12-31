@@ -1,5 +1,5 @@
 import type { Ball } from './ball.ts';
-import { type Area, aside, middle, type Rect } from './homes.ts';
+import { type Area, aside, middle, placeOf, type Rect } from './homes.ts';
 import type { Pull } from './push.ts';
 import type { Sight } from './table.ts';
 
@@ -39,7 +39,7 @@ export function pullsOf({ balls, area, sight, whole, front, around }: Now): Map<
       continue;
     }
     const inside = Math.hypot(ball.x - site.x, ball.y - site.y) < site.r + ball.r && ball.r < 1.8;
-    let to: [number, number] = [ball.home[0] * area.w, ball.home[1] * area.h];
+    let to: [number, number] = placeOf(ball.home, area);
     if (front) to = aside(ball, ...to, front.seen);
     all.set(ball, { to, force: 1.5, brake: 1.7, through: inside, free: front !== null });
   }

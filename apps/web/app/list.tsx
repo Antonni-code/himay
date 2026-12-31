@@ -14,7 +14,7 @@ export const List = memo(function List({
   onPick: (id: string) => void;
 }) {
   return (
-    <section className="list cloth" aria-label="Everything the page loaded, as a list">
+    <section className="list glass" data-glass="list" aria-label="Everything the page loaded, as a list">
       <div className="roll">
         {owners.map((owner) => (
           <table key={owner.name}>

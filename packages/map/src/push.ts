@@ -1,4 +1,5 @@
 import type { Ball } from './ball.ts';
+import type { Area } from './homes.ts';
 import { clamp, ease, turn } from './vec.ts';
 
 /** Where the pointer is on the table, and how fast it goes. */
@@ -17,10 +18,10 @@ export type Pull = {
   /** It comes out of another ball, or goes back into it. */
   through?: boolean;
 };
-type Way = { hand: Hand | null; held: Held | null; w: number; h: number };
+type Way = { hand: Hand | null; held: Held | null; area: Area };
 
 /** Balls roll home over the table, push each other away, and are taken along by a hand. Says how far they moved. */
-export function push(balls: Ball[], pulls: Map<Ball, Pull>, { hand, held, w, h }: Way, dt: number): number {
+export function push(balls: Ball[], pulls: Map<Ball, Pull>, { hand, held, area }: Way, dt: number): number {
   let most = 0;
   for (const ball of balls) {
     const pull = pulls.get(ball);
@@ -39,7 +40,7 @@ export function push(balls: Ball[], pulls: Map<Ball, Pull>, { hand, held, w, h }
     const [x, y] = [ball.x, ball.y];
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
-    if (!pull.free) fence(ball, w, h);
+    if (!pull.free) fence(ball, area);
     const [dx, dy] = [ball.x - x, ball.y - y];
     const far = Math.hypot(dx, dy);
     ball.axes = turn(ball.axes, [-dy, dx, 0], far / ball.r);
@@ -72,16 +73,12 @@ function sweep(ball: Ball, hand: Hand, dt: number) {
     ball.axes = turn(ball.axes, [-hand.vy, hand.vx, 0], ((speed * dt) / ball.r) * 0.6 * (1 - far));
 }
 
-function fence(ball: Ball, w: number, h: number) {
-  const [x, y] = [w / 2 - ball.r * 1.05, h / 2 - ball.r * 1.05];
-  if (Math.abs(ball.x) > x) {
-    ball.x = Math.sign(ball.x) * x;
-    ball.vx *= -0.35;
-  }
-  if (Math.abs(ball.y) > y) {
-    ball.y = Math.sign(ball.y) * y;
-    ball.vy *= -0.35;
-  }
+function fence(ball: Ball, { w, h, under }: Area) {
+  const { l = 0, r = 0, t = 0, b = 0 } = under ?? {};
+  const [wide, high] = [w / 2 - ball.r * 1.05, h / 2 - ball.r * 1.05];
+  const [x, y] = [clamp(ball.x, -wide - l, wide + r), clamp(ball.y, -high - b, high + t)];
+  if (x !== ball.x) [ball.x, ball.vx] = [x, ball.vx * -0.35];
+  if (y !== ball.y) [ball.y, ball.vy] = [y, ball.vy * -0.35];
 }
 
 /** Two balls on a table touch each other above it, so they come closer than their sizes say. */

@@ -17,7 +17,7 @@ type Props = {
 export function Timeline({ items, hot, length, time, playing, onSeek, onPlay }: Props) {
   const share = length ? Math.min(1, time / length) * 100 : 0;
   return (
-    <div className="time cloth">
+    <div className="time glass" data-glass="time">
       <button
         type="button"
         className="play"

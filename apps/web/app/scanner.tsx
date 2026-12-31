@@ -93,8 +93,10 @@ export function Scanner() {
       data-open={open}
       data-flat={flat}
       data-printed={printed}
+      // The browser's own glass, until the view has drawn its own. It changes this itself, and `data-pale` too.
+      data-soft="true"
     >
-      <header className={live ? 'cloth' : undefined}>
+      <header className={live ? 'glass' : undefined} data-glass={live ? 'header' : undefined}>
         <button type="button" className="logo" onClick={clear} aria-label="Himay, start again">
           <Mark />
           <span translate="no">himay</span>
@@ -102,7 +104,7 @@ export function Scanner() {
       </header>
       <Mode />
       {phase === 'empty' && <Ways onOpen={visit} />}
-      <form ref={form} className="cloth" onSubmit={submit}>
+      <form ref={form} className="glass" data-glass="form" onSubmit={submit}>
         <input
           ref={field}
           name="address"
@@ -151,7 +153,8 @@ export function Scanner() {
             <Lenses active={choice.lens} onLens={lens} />
             <button
               type="button"
-              className="switch cloth"
+              className="switch glass"
+              data-glass="switch"
               aria-pressed={asList}
               onClick={() => setAsList(!asList)}
             >

@@ -1,4 +1,6 @@
+import type { Glass } from '../glass.ts';
 import { fibreTexture } from './fibres.ts';
+import { createFinish } from './finish.ts';
 import { globe, hairs, type Mesh, patch } from './mesh.ts';
 import { type Program, program, type Values } from './program.ts';
 import { type Kind, lampOf, type Picture, type Textures, type Thing } from './scene.ts';
@@ -29,8 +31,6 @@ export function createEngine(canvas: HTMLCanvasElement, any = false) {
   gl.bindVertexArray(gl.createVertexArray());
   const square = patch(gl, 1, 1);
   const cloth = program(gl, table.TABLE_VERTEX, table.TABLE_FRAGMENT);
-  const glow = program(gl, table.WHOLE_VERTEX, table.GLOW_FRAGMENT);
-  const lens = program(gl, table.WHOLE_VERTEX, table.LENS_FRAGMENT, '#define TAPS 40\n');
   let [w, h] = [1, 1];
 
   /** Binds numbers that belong to one copy each. */
@@ -63,10 +63,12 @@ export function createEngine(canvas: HTMLCanvasElement, any = false) {
     if (thing) gl.drawArraysInstanced(gl.TRIANGLES, 0, mesh.count, thing.count);
     else gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
   };
+  const finish = createFinish(gl, sheets, square, draw);
 
   return {
     gl,
     each,
+    glaze: finish.glaze,
     /** A kind of yarn: `along` and `round` are the parts one copy of it is made of. */
     yarn(centre: string, along: number, round: number, hair: number, bind?: Kind['bind']): Kind {
       const vertex = yarnVertex(centre);
@@ -100,7 +102,8 @@ export function createEngine(canvas: HTMLCanvasElement, any = false) {
       canvas.height = h;
       sheets.size(w, h);
     },
-    paint({ eye, light, things, paper, ink, focus, blur, gain, corner }: Picture) {
+    paint(picture: Picture, glass: Glass | null, tone: number, density: number) {
+      const { eye, light, things, paper, ink, focus } = picture;
       const lamp = lampOf(light);
       const all: Values = {
         uEye: eye.at,
@@ -156,22 +159,7 @@ export function createEngine(canvas: HTMLCanvasElement, any = false) {
           draw(each.kind.down, each.kind.hairs, view, [...seen, ...(each.textures ?? [])], each);
       gl.disable(gl.BLEND);
       gl.depthMask(true);
-      gl.disable(gl.DEPTH_TEST);
-
-      const { picture, read, glow: shine, soft } = sheets.now();
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, sheets.smooth);
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, read);
-      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, soft);
-      gl.viewport(0, 0, Math.max(1, w >> 3), Math.max(1, h >> 3));
-      draw(glow, square, { uStep: [3 / w, 3 / h], uCut: 1.15 }, [['uTex', picture]]);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, w, h);
-      const last = { uStep: [1 / w, 1 / h], uBlur: blur, uCorner: corner, uGain: gain };
-      draw(lens, square, last, [
-        ['uTex', picture],
-        ['uGlow', shine],
-      ]);
+      finish.paint(picture, glass, tone, density);
     },
   };
 }

@@ -33,15 +33,31 @@ export function createSheets(gl: WebGL2RenderingContext) {
   let [w, h] = [0, 0];
   let buffers: WebGLRenderbuffer[] = [];
   let sheets: { picture: WebGLTexture; read: WebGLFramebuffer; glow: WebGLTexture; soft: WebGLFramebuffer };
+  /** The finished picture, for the glass to look through. Only there once there is glass. */
+  let over: { picture: WebGLTexture; frame: WebGLFramebuffer } | null = null;
+  const forget = () => {
+    if (!over) return;
+    gl.deleteTexture(over.picture);
+    gl.deleteFramebuffer(over.frame);
+    over = null;
+  };
 
   return {
     shadow,
     lamp,
     smooth,
-    now: () => sheets,
+    now: () => ({ ...sheets, w, h, over }),
+    over() {
+      if (over) return over;
+      const picture = made(gl, w, h, [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE]);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      over = { picture, frame: into(gl, picture, gl.COLOR_ATTACHMENT0) };
+      return over;
+    },
     size(width: number, height: number) {
       if (w === width && h === height) return;
       [w, h] = [width, height];
+      forget();
       for (const old of buffers) gl.deleteRenderbuffer(old);
       if (sheets) {
         gl.deleteTexture(sheets.picture);
@@ -68,3 +84,4 @@ export function createSheets(gl: WebGL2RenderingContext) {
     },
   };
 }
+export type Sheets = ReturnType<typeof createSheets>;

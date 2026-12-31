@@ -13,34 +13,14 @@
   --on: #23222b;
   --leak: #ffb4a8;
   --strand: #f2b53a;
-  --sheet: light-dark(#fbf5e8, #211f2c);
-  --shade: 0 2px 3px rgb(8 10 60 / 22%), 0 22px 44px -10px rgb(8 10 60 / 46%);
+  --sheet: light-dark(#1c2f9a, #111c5a);
   --sans: "Mona Sans Variable", system-ui, sans-serif;
   --mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --gap: 16px;
   --round: 28px;
   --out: cubic-bezier(0.23, 1, 0.32, 1);
-  /* A thing with weight that comes to rest: it goes a little too far once. */
-  --flow: linear(
-    0,
-    0.012,
-    0.05,
-    0.18,
-    0.36,
-    0.55,
-    0.71,
-    0.84,
-    0.93,
-    0.99,
-    1.02,
-    1.035,
-    1.036,
-    1.03,
-    1.02,
-    1.008,
-    1.002,
-    1
-  );
+  /* Something thick and liquid that comes to rest: quick at first, and never too far. */
+  --flow: cubic-bezier(0.22, 0.86, 0.24, 1);
 }
 /* What someone chose wins over what the device says. */
 :root[data-look="light"] {
