@@ -5,7 +5,7 @@ import { follow } from '../src/push.ts';
 import { createTable, type Sight, type Table } from '../src/table.ts';
 import type { Box } from '../src/types.ts';
 import { dot, mix } from '../src/vec.ts';
-import { BIG } from '../src/wind.ts';
+import { BIG, readyFor } from '../src/wind.ts';
 import { items } from './given.ts';
 
 const FRAME = 1 / 30;
@@ -124,7 +124,8 @@ describe('the table', () => {
     const start = sight({ phase: 'scanning', time: Number.NEGATIVE_INFINITY });
     for (let n = 0; n < 240; n++) table.step(FRAME, start, wide, null, null);
     expect(table.balls()).toHaveLength(1);
-    expect(table.balls()[0]?.r).toBeCloseTo(BIG, 1);
+    // Only the wool that held it together is off again, so the first company finds its yarn on top.
+    expect(table.balls()[0]?.r).toBeCloseTo(readyFor(0, BIG), 1);
   });
 
   it('lets yarn run from one company to another while somebody looks at contacts', () => {

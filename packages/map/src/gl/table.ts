@@ -14,9 +14,9 @@ void main(){
   float grain=texture(uFib,vP.xy*.013).r*.5+texture(uFib,vP.yx*.031+.3).r*.5;
   vec2 bump=(vec2(texture(uFib,vP.yx*.05).g,texture(uFib,vP.xy*.05).g)-.5)*.05;
   vec3 n=normalize(vec3(bump,1.)), alb=uPaper*mix(.97,1.03,grain);
-  vec2 q=(vP.xy-uInkArea.xy)/uInkArea.zw;
-  if(uInkOn>0.&&all(greaterThan(q,vec2(0)))&&all(lessThan(q,vec2(1))))
-    alb=mix(alb,uInkC,texture(uInk,vec2(q.x,1.-q.y)).a*uInkOn);
+  // Looked up everywhere: at the border of a branch some cards would guess how fine it has to be, and draw a frame.
+  vec2 q=(vP.xy-uInkArea.xy)/uInkArea.zw; float print=texture(uInk,vec2(q.x,1.-q.y)).a;
+  vec2 in_=step(vec2(.001),q)*step(q,vec2(.999)); alb=mix(alb,uInkC,print*uInkOn*in_.x*in_.y);
   o=vec4(alb*(uSunC*max(0.,dot(n,uSun))*near+uSky*mix(.45,1.,wide)),coc(vP)*.5+.5);
 }`;
 

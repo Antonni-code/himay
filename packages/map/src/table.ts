@@ -5,9 +5,10 @@ import { type Area, areaOf, closeUp, homeFor } from './homes.ts';
 import { lift } from './lift.ts';
 import { type Front, pullsOf, stonesOf } from './pulls.ts';
 import { type Hand, type Held, push } from './push.ts';
+import { createRoll } from './roll.ts';
 import { settle } from './settle.ts';
 import { type Box, isWhole, type Lens, type Mark, type Phase } from './types.ts';
-import { clamp, ease, mix, soft, turn, type V3 } from './vec.ts';
+import { clamp, ease, mix, soft, type V3 } from './vec.ts';
 import { BIG, readyFor } from './wind.ts';
 
 /** What somebody looks at right now. */
@@ -23,10 +24,10 @@ export type Sight = {
   /** The ball under the pointer, or the one that has the keyboard. */
   over: string | null;
   pressed: boolean;
+  /** Where on that ball the pointer is, as seen from its middle. */
+  tip?: V3 | null;
 };
 
-/** Seconds that the ball turns by itself after somebody has arrived. */
-const IDLE = 7;
 /** Movement for each picture that nobody can see, or hardly. */
 const [ROLLS, CRAWLS, DRIFTS] = [0.0015, 0.004, 0.004];
 
@@ -37,10 +38,10 @@ export function createTable() {
   /** What `area` is on its way to be. */
   let goal = area;
   let open: { ball: Ball; x: number; y: number } | null = null;
-  let [begun, near, around, idle, awake] = [0, 0, 0, 0, 1];
+  let [begun, near, around, awake] = [0, 0, 0, 1];
   /** Seconds since a ball has moved so that one could see it. */
   let quiet = 0;
-  let roll: V3 = [0, 0, 0];
+  const roll = createRoll();
   let [wished, turned] = ['', '-'];
   const site = () => balls[0] as Ball;
   const parent = (ball: Ball) => balls.find(({ owner, cord }) => cord && owner === ball.from) ?? site();
@@ -80,12 +81,13 @@ export function createTable() {
       balls = deal(balls, marks);
       stir();
     },
-    /** A hand rolls the ball that lies in front of somebody. */
-    roll(x: number, y: number) {
-      roll = [clamp(roll[0] - y, -6, 6), clamp(roll[1] + x, -6, 6), 0];
+    /** A hand turns the ball that lies in front of somebody, so many radians to the right and up. */
+    roll(x: number, y: number, stops: number) {
+      roll.by(x, y, stops);
       turned = wished;
       stir();
     },
+    stay: roll.stay,
     /** Lets `dt` seconds pass, or puts everything where it belongs when that is null. Says if anything moved. */
     step(dt: number | null, sight: Sight, box: Box, hand: Hand | null, held: Held | null): boolean {
       const { phase, time, lens } = sight;
@@ -127,28 +129,22 @@ export function createTable() {
 
       const main = whole ? site() : open?.ball;
       if (dt === null) {
-        settle({ balls, area, sight, whole, front: front(), around }, open, parent);
+        settle({ balls, area, sight, whole, front: front(), around, lean: [0, 0] }, open, parent);
         awake = 0;
       } else {
         around += dt * 0.85;
         if (phase === 'scanning' && !out) stir();
-        if (whole && idle < IDLE) {
-          idle += dt;
-          site().axes = turn(site().axes, [0.15, 0.3, 1], dt * 0.22 * soft(IDLE, IDLE - 2.5, idle));
+        // Rolling takes it out of its place a little, and it comes home by itself.
+        if (roll.step(main, dt, { alone: whole, pressed: sight.pressed })) {
           moves = true;
+          if (whole) awake = Math.max(awake, 0.25);
         }
-        const speed = Math.hypot(...roll);
-        if (main && speed > 0.01) {
-          main.axes = turn(main.axes, roll, speed * dt);
-          moves = true;
-        }
-        const left = Math.exp(-dt * 3.2);
-        roll = [roll[0] * left, roll[1] * left, 0];
         if (held || (hand && Math.hypot(hand.vx, hand.vy) > 1 && !whole)) stir();
         if (awake > 0) {
           awake -= dt;
           moves = true;
-          const pulls = pullsOf({ balls, area, sight, whole, front: front(), around });
+          const now = { balls, area, sight, whole, front: front(), around, lean: roll.lean() };
+          const pulls = pullsOf(now);
           const far = push(balls, pulls, { hand: whole ? null : hand, held, area }, dt);
           quiet = far > CRAWLS ? 0 : quiet + dt;
           if (far > ROLLS && quiet < 2.2) awake = Math.max(awake, 0.25);
@@ -156,8 +152,7 @@ export function createTable() {
           const give = 1 - soft(0.4, 2.2, quiet);
           const loose = balls.filter(({ cord }) => cord);
           const rounds = loose.length > 24 ? 4 : 9;
-          const now = front();
-          const stones = now ? stonesOf(now) : [];
+          const stones = now.front ? stonesOf(now.front) : [];
           for (const ball of loose) {
             const root = parent(ball);
             tie(ball, root, dt);

@@ -1,5 +1,5 @@
 /** Panes of glass at most. Each one costs something at every point of the picture. */
-export const PANES = 10;
+export const PANES = 14;
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Pane = Rect & {
@@ -7,13 +7,15 @@ export type Pane = Rect & {
   round: number;
   /** From 0 to 1: how strongly it blurs. Bars with one bold word on them need less than a card full of text. */
   frost: number;
+  /** It is the one for the next step, and has a colour of its own. */
+  dyed?: boolean;
   /** What it flows out of when it is new. */
   from?: Rect | undefined;
 };
 /** How far each edge of a pane that is on its way still is from its place. */
 export type Edges = [left: number, top: number, right: number, bottom: number];
 
-type Drop = { pane: Pane; now: Edges; speed: Edges; was: Edges; here: number; gone: boolean };
+type Drop = { pane: Pane; dye: number; now: Edges; speed: Edges; was: Edges; here: number; gone: boolean };
 
 /** Pixels that a pane gets longer at most on its way. More, and one that has far to go would cover everything. */
 const STRETCH = 60;
@@ -65,14 +67,11 @@ export function createPanes() {
   return {
     pack() {
       const seen = drops.slice(0, PANES);
-      for (const [i, { pane, now, here }] of seen.entries()) {
+      for (const [i, { pane, dye, now, here }] of seen.entries()) {
         const [l, t, r, b] = now;
         const [hw, hh] = [Math.max(1, (r - l) / 2), Math.max(1, (b - t) / 2)];
-        const round = Math.min(pane.round, hw, hh);
-        // A corner that is less than half a circle is drawn a little fuller, as a hand would sand it.
-        const full = round < Math.min(hw, hh) - 2 ? 2.4 : 2;
         shape.set([(l + r) / 2, (t + b) / 2, hw, hh], i * 4);
-        kind.set([round, here, full, pane.frost], i * 4);
+        kind.set([Math.min(pane.round, hw, hh), here, dye, pane.frost], i * 4);
       }
       return { shape, kind, count: seen.length };
     },
@@ -97,13 +96,24 @@ export function createPanes() {
         }
         const now = pane.from ? piece(pane.from, pane) : small(pane);
         const here = pane.from ? 0.6 : 0;
-        drops.push({ pane, now, speed: [0, 0, 0, 0], was: [...now], here, gone: false });
+        drops.push({
+          pane,
+          dye: pane.dyed ? 1 : 0,
+          now,
+          speed: [0, 0, 0, 0],
+          was: [...now],
+          here,
+          gone: false,
+        });
       }
     },
     /** Everything is simply there. */
     settle() {
       drops = drops.filter(({ gone }) => !gone);
-      for (const drop of drops) Object.assign(drop, { now: edges(drop.pane), speed: [0, 0, 0, 0], here: 1 });
+      for (const drop of drops) {
+        const { pane } = drop;
+        Object.assign(drop, { now: edges(pane), speed: [0, 0, 0, 0], here: 1, dye: pane.dyed ? 1 : 0 });
+      }
     },
     /** False once every pane has come to rest. */
     step(dt: number): boolean {
@@ -120,7 +130,9 @@ export function createPanes() {
         }
         const wish = gone ? 0 : 1;
         drop.here += (wish - drop.here) * (1 - Math.exp(-dt * (gone ? 15 : 18)));
-        most = Math.max(most, Math.abs(wish - drop.here) * 40);
+        const dyed = pane.dyed ? 1 : 0;
+        drop.dye += (dyed - drop.dye) * (1 - Math.exp(-dt * 9));
+        most = Math.max(most, Math.abs(wish - drop.here) * 40, Math.abs(dyed - drop.dye) * 40);
       }
       drops = drops.filter(({ gone, here }) => !gone || here > 0.02);
       return most > 0.3;

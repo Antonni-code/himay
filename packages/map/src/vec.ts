@@ -20,6 +20,12 @@ export const cross = (a: V3, b: V3): V3 => [
   a[2] * b[0] - a[0] * b[2],
   a[0] * b[1] - a[1] * b[0],
 ];
+/** So much of one direction and so much of another. */
+export const blend = (a: V3, ka: number, b: V3, kb: number): V3 => [
+  a[0] * ka + b[0] * kb,
+  a[1] * ka + b[1] * kb,
+  a[2] * ka + b[2] * kb,
+];
 export const norm = (a: V3): V3 => {
   const long = Math.hypot(...a) || 1;
   return [a[0] / long, a[1] / long, a[2] / long];
@@ -48,6 +54,10 @@ export function turn(m: Axes, axis: V3, by: number): Axes {
   const straight = norm(add(b, a, -dot(a, b)));
   return [a, straight, cross(a, straight)];
 }
+
+/** How far something has turned around `axis` between two moments, in radians. For small turns. */
+export const turned = (was: Axes, now: Axes, axis: V3) =>
+  was.reduce((sum, v, n) => sum + dot(cross(v, now[n] as V3), axis), 0) / 2;
 
 /** A steady number from 0 to 1. */
 export const rnd = (n: number) => {

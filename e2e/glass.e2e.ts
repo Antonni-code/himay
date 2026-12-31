@@ -70,7 +70,10 @@ test('a hand lights the glass, and drawing stops again', async ({ page }) => {
 test('where the glass is not drawn, the browser blurs what is behind it', async ({ page }) => {
   await example(page, 'flat');
   await expect(app(page)).toHaveAttribute('data-soft', 'true');
-  for (const card of ['.panel', '.time', '.lens', 'form']) expect(await blur(page, card)).toContain('blur(');
+  for (const card of ['.panel', '.time', '.lens', '.field'])
+    expect(await blur(page, card)).toContain('blur(');
+  // The one for the next step is a drop of honey, never see-through.
+  await expect(page.locator('.go')).toHaveCSS('background-image', /^linear-gradient\(.*rgb\(255, 195, 77\)/);
   await page.goto('/connect');
   for (const step of await page.locator('.steps li').all())
     expect(await step.evaluate((element) => getComputedStyle(element).backdropFilter)).toContain('blur(');
@@ -79,7 +82,7 @@ test('where the glass is not drawn, the browser blurs what is behind it', async 
   await page.setViewportSize({ width: 390, height: 780 });
   await page.goto('/?draw=full');
   await expect(app(page)).toHaveAttribute('data-soft', 'true');
-  expect(await blur(page, 'form')).toContain('blur(');
+  expect(await blur(page, '.field')).toContain('blur(');
 });
 
 test('whoever does not want to look through things gets solid cards', async ({ page, context }) => {

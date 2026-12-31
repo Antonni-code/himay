@@ -1,75 +1,45 @@
 import type { Ball } from '../ball.ts';
 import type { Scene } from '../gl/painter.ts';
 import type { Pin } from '../pins.ts';
-import { strandsOf } from '../strands.ts';
-import { type Leak, linear, type Rgb } from '../types.ts';
+import { type Strand, strandsOf } from '../strands.ts';
+import { type Leak, linear, type Rgb, spunIn } from '../types.ts';
 import type { V3 } from '../vec.ts';
 import { YARN } from '../wind.ts';
-import { css, plies } from './line.ts';
+import { createCords } from './cord.ts';
 import { createSprites } from './sprites.ts';
 
 const TAU = Math.PI * 2;
+const css = ([r, g, b]: Rgb, by = 1) =>
+  `rgb(${[r, g, b].map((v) => Math.round(255 * Math.min(1, v * by) ** (1 / 2.2))).join(' ')})`;
 /** Milliseconds for one picture, and the least and the most of it that goes into the balls. */
 const [PICTURE, LEAST, MOST] = [3.6, 0.8, 2];
 
 /** The same table on Canvas 2D, seen from straight above, for computers whose graphics card cannot be used. A film is `exact`. */
 export function createFlat(g: CanvasRenderingContext2D, exact = false) {
-  const sprites = createSprites(exact);
+  const [sprites, cords] = [createSprites(exact), createCords(g, exact ? Number.POSITIVE_INFINITY : 6)];
   /** What everything but the balls has been taking. */
   let rest = PICTURE - MOST;
 
-  /** A line of yarn, with its plies as light strokes and its shadow on the table. */
-  const thread = (
-    points: V3[],
-    see: (q: V3) => V3,
-    dye: Rgb,
-    look: { red: Rgb | null; dim: number },
-    shadow: boolean,
-  ) => {
+  /** The shadow of a loose yarn on the table. */
+  const fall = ({ points }: Strand, see: (q: V3) => V3) => {
     const on = points.map(see);
     const thick = 2 * YARN * (on[on.length >> 1]?.[2] ?? 1);
-    const sides = on.map(([x, y], n) => {
-      const [before, after] = [on[n - 1] ?? [x, y, 1], on[n + 1] ?? [x, y, 1]] as [V3, V3];
-      const [dx, dy] = [after[0] - before[0], after[1] - before[1]];
-      const long = Math.hypot(dx, dy) || 1;
-      return [-dy / long, dx / long] as const;
-    });
-    const way = (out: number, dx = 0, dy = 0) => {
-      const at = on.map(([x, y], n) => {
-        const [sx, sy] = sides[n] as readonly [number, number];
-        return [x + sx * out + dx, y + sy * out + dy] as const;
-      });
-      g.beginPath();
-      for (const [n, [x, y]] of at.entries()) {
-        const next = at[n + 1];
-        if (!n) g.moveTo(x, y);
-        else if (next) g.quadraticCurveTo(x, y, (x + next[0]) / 2, (y + next[1]) / 2);
-        else g.lineTo(x, y);
-      }
-    };
-    const line = (colour: string, width: number, dash: number[] = [], shift = 0) => {
-      g.strokeStyle = colour;
-      g.lineWidth = width;
-      g.setLineDash(dash);
-      g.lineDashOffset = shift;
-      g.stroke();
-    };
-    if (shadow) {
-      way(0, thick * 0.4, thick * 0.45);
-      line('rgb(5 5 40 / 22%)', thick * 1.7);
-      return line('rgb(5 5 40 / 30%)', thick * 1.1);
+    g.beginPath();
+    for (const [n, [x, y]] of on.entries()) {
+      const [at, next] = [[x + thick * 0.4, y + thick * 0.45] as const, on[n + 1]];
+      if (!n) g.moveTo(...at);
+      else if (next)
+        g.quadraticCurveTo(...at, (at[0] + next[0] + thick * 0.4) / 2, (at[1] + next[1] + thick * 0.45) / 2);
+      else g.lineTo(...at);
     }
-    way(0);
-    const light = 1 - look.dim * 0.5;
-    line(css(dye, 0.24 * light), thick);
-    line(css(dye, light), thick * 0.86);
-    if (look.red) line(css(look.red, light), thick * 0.84, [thick * 0.45, thick * 1.2]);
-    const ply = (colour: string, width: number, out: number, dash: number[], shift: number) => {
-      way(out * thick);
-      line(colour, width, dash, shift);
-    };
-    if (thick > 3) plies(ply, dye, light, thick, 0);
-    g.setLineDash([]);
+    for (const [colour, width] of [
+      ['rgb(5 5 40 / 22%)', 1.7],
+      ['rgb(5 5 40 / 30%)', 1.1],
+    ] as const) {
+      g.strokeStyle = colour;
+      g.lineWidth = thick * width;
+      g.stroke();
+    }
   };
   const pinned = ({ foot, head, r }: Pin, see: (q: V3) => V3, colour: Rgb) => {
     const [[fx, fy], [x, y, size]] = [see(foot), see(head)];
@@ -101,7 +71,7 @@ export function createFlat(g: CanvasRenderingContext2D, exact = false) {
       const began = performance.now();
       const { see } = view.eye;
       const [raw, red] = [linear(colours.wool), linear(colours.leak)];
-      const dyes = colours.dyes.map(linear);
+      const dyes = colours.dyes.map(spunIn);
       const { w, h } = box;
       const lamp = g.createRadialGradient(w * 0.42, h * 0.4, 0, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.62);
       lamp.addColorStop(0, css(paper, colours.dark ? 1.25 : 1.45));
@@ -120,13 +90,8 @@ export function createFlat(g: CanvasRenderingContext2D, exact = false) {
       const sure = ({ leak }: { leak: Leak }) => leak === 'confirmed';
       const possible = ({ leak }: { leak: Leak }) => leak === 'possible' && leaks;
       const strands = strandsOf(table, tail);
-      const run = (shadow: boolean) => {
-        for (const one of strands) {
-          const look = { red: possible(one) ? red : null, dim: one.dim };
-          thread(one.points, see, sure(one) ? red : dyeOf(one), look, shadow);
-        }
-      };
-      run(true);
+      cords.begin();
+      for (const one of strands) fall(one, see);
       for (const ball of balls) {
         const [x, y, size] = see(middle(ball));
         const [r, far] = [ball.r * size, (0.42 + ball.up * 0.08) * ball.r * size];
@@ -146,7 +111,12 @@ export function createFlat(g: CanvasRenderingContext2D, exact = false) {
         g.arc(x + far, y + far * 1.1, r * 1.35, 0, TAU);
         g.fill();
       }
-      run(false);
+      for (const one of strands)
+        cords.draw(one, see, {
+          tone: sure(one) ? red : dyeOf(one),
+          red: possible(one) ? red : null,
+          dim: one.dim,
+        });
       const paints = (ball: Ball) => ({
         own: dyeOf(ball),
         dyes,
@@ -156,7 +126,7 @@ export function createFlat(g: CanvasRenderingContext2D, exact = false) {
       const time = Math.max(LEAST, Math.min(MOST, PICTURE - rest));
       const scaleOf = (ball: Ball) => see(middle(ball))[2] * density;
       const before = performance.now();
-      const behind = sprites.draw(balls, scaleOf, paints, colours.table, time);
+      const behind = sprites.draw(balls, scaleOf, paints, colours.table, time, tail?.ring ?? null);
       const after = performance.now();
       for (const ball of [...balls].sort((a, b) => a.r + a.up - b.r - b.up)) {
         const [picture, [x, y, size]] = [sprites.get(ball), see(middle(ball))];
@@ -180,6 +150,9 @@ export function createFlat(g: CanvasRenderingContext2D, exact = false) {
       rest += (before - began + performance.now() - after - rest) * 0.15;
       return behind;
     },
-    clear: sprites.clear,
+    clear() {
+      sprites.clear();
+      cords.clear();
+    },
   };
 }

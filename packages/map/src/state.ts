@@ -1,6 +1,7 @@
 import type { Edges } from './panes.ts';
 import type { Sight } from './table.ts';
 import type { Lens, Mark, Phase } from './types.ts';
+import type { V3 } from './vec.ts';
 
 export type ViewState = {
   phase: Phase;
@@ -36,6 +37,7 @@ export function sightOf(
   marks: Mark[],
   under: { owner: string } | null | undefined,
   pressed: boolean,
+  tip: V3 | null,
 ): Sight {
   const ownerOf = (id: string | null) => marks.find((mark) => mark.id === id)?.owner ?? null;
   return {
@@ -47,6 +49,7 @@ export function sightOf(
     faced: focused ?? selected,
     over: under?.owner ?? ownerOf(focused),
     pressed,
+    tip,
   };
 }
 

@@ -22,76 +22,76 @@ header {
 /* On the table it is printed. Once other things lie there too, it gets glass of its own. */
 header.glass {
   left: var(--gap);
-  padding: 0 12px 0 20px;
+  width: 156px;
+  padding: 0 0 0 20px;
 }
 header .logo {
   z-index: 2;
 }
+/* The address and the drop beside it. They lie so close that the glass of both runs together. */
 form {
   position: fixed;
   z-index: 3;
   top: var(--gap);
-  left: calc(var(--gap) + 170px);
+  left: calc(var(--gap) + 156px + 8px);
   display: flex;
-  width: min(520px, calc(100vw - 628px));
+  gap: 8px;
+  width: min(540px, calc(100vw - 612px));
   height: 56px;
-  padding: 7px;
 }
-form input {
+.field {
+  position: relative;
+  display: flex;
   flex: 1;
-  padding: 0 8px 0 18px;
+}
+.field:has(input:focus-visible) {
+  outline: 3px solid var(--acc);
+  outline-offset: 3px;
+}
+.field input {
+  flex: 1;
+  padding: 0 24px;
   border: 0;
-  border-radius: 22px;
+  border-radius: inherit;
   outline: 0;
   background: none;
   font-weight: 600;
   text-overflow: ellipsis;
 }
-form input::placeholder {
+.field input::placeholder {
   color: inherit;
   opacity: 0.86;
 }
 .go {
   position: relative;
-  z-index: 2;
   flex: none;
-  min-height: 42px;
-  min-width: 92px;
-  border-radius: 21px;
+  min-width: 104px;
+  height: 100%;
 }
-.go:disabled {
-  background: none;
-  color: var(--mute);
+.go span {
+  display: block;
 }
 /* The words are printed on the table beside the ball. What to do with them follows below. */
 [data-phase="empty"] form {
   top: auto;
   bottom: clamp(64px, 11vh, 120px);
   left: clamp(24px, 5.5vw, 96px);
-  width: min(600px, 44vw);
+  width: min(1060px, 70vw);
   height: 72px;
+}
+[data-phase="empty"] :is(.field, .go) {
   border-radius: 36px;
 }
-/* The ring lies around the whole glass, and a dark one inside it, so it can be seen on every table. */
-form:has(input:focus-visible) {
-  outline: 3px solid var(--type);
+[data-phase="empty"] .field:has(input:focus-visible) {
+  outline: 3px solid var(--acc);
   outline-offset: 3px;
 }
-form:has(input:focus-visible)::after {
-  position: absolute;
-  inset: -3px;
-  border: 3px solid rgb(14 14 50 / 72%);
-  border-radius: 39px;
-  content: "";
-  pointer-events: none;
-}
-[data-phase="empty"] form input {
-  padding-left: 24px;
+.field input {
+  padding: 0 32px;
   font-size: 19px;
 }
 [data-phase="empty"] .go {
-  min-width: 124px;
-  border-radius: 29px;
+  min-width: 136px;
   font-size: 18px;
 }
 [data-phase="empty"] .panel {

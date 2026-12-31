@@ -13,7 +13,7 @@ Himay turns one page load into a map: what loads, what it calls, what it leaks, 
 
 ## Decisions
 
-- Visual direction: Balls (owner, 2026-12-30, picked from three prototypes). A cobalt table, giant letters, and a ball of yarn for each company. It replaced Strand (2026-12-24). The liquid glass stays in every look (owner, 2026-12-31).
+- Visual direction: Balls (owner, 2026-12-30, picked from three prototypes). A cobalt table, giant letters, and a ball of yarn for each company. It replaced Strand (2026-12-24). The liquid glass stays in every look, and ball and glass are to feel like commit `c6ec3a3` (owner, 2026-12-31).
 - Our own egress proxy, because it must pin the checked address, count bytes per scan and report the DNS alias of each host.
 - The proxy tunnels TLS and never opens it, so sites keep HTTP/2 and the timings stay fair.
 - WebGL2 with our own shaders since phase 6, no 3D library. Canvas 2D stays as the flat fallback, and draws the same balls.

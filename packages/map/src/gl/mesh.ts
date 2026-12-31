@@ -1,4 +1,4 @@
-import { rnd, TAU } from '../vec.ts';
+import { TAU } from '../vec.ts';
 
 export type Mesh = { buffer: WebGLBuffer; count: number; part: number };
 
@@ -23,16 +23,6 @@ export function patch(gl: WebGL2RenderingContext, a: number, b: number): Mesh {
   for (let i = 0; i < a; i++)
     for (let j = 0; j < b; j++) for (const [x, y] of corners) all.push((i + x) / a, (j + y) / b);
   return store(gl, all, 2);
-}
-
-/** Loose fibres: where along the yarn each one stands, on which side, how long, and its number. */
-export function hairs(gl: WebGL2RenderingContext, many: number): Mesh {
-  const all: number[] = [];
-  for (let n = 0; n < many; n++) {
-    const hair = [rnd(n * 3.7 + 1), rnd(n * 5.3 + 2), 0.5 + 1.7 * rnd(n * 1.9 + 3) ** 2, n + 1];
-    for (let i = 0; i < 4; i++) for (const [x, y] of corners) all.push((i + x) / 4, y * 2 - 1, ...hair);
-  }
-  return store(gl, all, 6);
 }
 
 /** The head of a pin. */

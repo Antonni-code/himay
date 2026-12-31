@@ -1,12 +1,13 @@
 import type { Glass } from '../glass.ts';
 import { fibreTexture } from './fibres.ts';
 import { createFinish } from './finish.ts';
-import { globe, hairs, type Mesh, patch } from './mesh.ts';
+import { globe, type Mesh, patch } from './mesh.ts';
 import { type Program, program, type Values } from './program.ts';
 import { type Kind, lampOf, type Picture, type Textures, type Thing } from './scene.ts';
 import { createSheets, SHADOW } from './sheets.ts';
+import { spunTexture } from './spun.ts';
 import * as table from './table.ts';
-import { NOTHING, YARN_FRAGMENT, yarnVertex } from './yarn.ts';
+import { NOTHING } from './yarn.ts';
 
 /** What calls itself a graphics card without being one. */
 const STAND_IN = /swiftshader|llvmpipe|softpipe|basic render|software/i;
@@ -27,7 +28,7 @@ export function createEngine(canvas: HTMLCanvasElement, any = false) {
   const info = any ? null : gl.getExtension('WEBGL_debug_renderer_info');
   if (info && STAND_IN.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))) return null;
   const sheets = createSheets(gl);
-  const fibre = fibreTexture(gl);
+  const [fibre, spun] = [fibreTexture(gl), spunTexture(gl)];
   gl.bindVertexArray(gl.createVertexArray());
   const square = patch(gl, 1, 1);
   const cloth = program(gl, table.TABLE_VERTEX, table.TABLE_FRAGMENT);
@@ -69,22 +70,6 @@ export function createEngine(canvas: HTMLCanvasElement, any = false) {
     gl,
     each,
     glaze: finish.glaze,
-    /** A kind of yarn: `along` and `round` are the parts one copy of it is made of. */
-    yarn(centre: string, along: number, round: number, hair: number, bind?: Kind['bind']): Kind {
-      const vertex = yarnVertex(centre);
-      return {
-        lit: program(gl, vertex, YARN_FRAGMENT),
-        dark: program(gl, vertex, NOTHING),
-        down: program(gl, vertex, YARN_FRAGMENT, '#define HAIR\n'),
-        hairs: hairs(gl, hair),
-        meshes: [
-          patch(gl, along, round),
-          patch(gl, Math.ceil(along * 0.6), Math.max(5, round - 2)),
-          patch(gl, Math.ceil(along * 0.4), 4),
-        ],
-        ...(bind && { bind }),
-      };
-    },
     /** Pins: their heads or their needles. */
     pin(head: boolean, bind: Kind['bind']): Kind {
       const define = head ? '#define HEAD\n' : '';
@@ -120,6 +105,7 @@ export function createEngine(canvas: HTMLCanvasElement, any = false) {
       const seen: Textures = [
         ['uShadow', sheets.shadow],
         ['uFib', fibre],
+        ['uSpun', spun],
       ];
       gl.enable(gl.DEPTH_TEST);
       gl.depthMask(true);

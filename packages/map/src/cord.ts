@@ -96,7 +96,7 @@ export function drift(
 
 type End = { x: number; y: number; r: number; z: number };
 
-/** Off the side of one ball, down to the table, and up into the side of the other. It never shows an end. */
+/** Out from under the side of one ball, over the table, and round the side of the other under that. It never shows an end. */
 export function route(cord: Point[], from: End | null, to: End, side: number, layer: number): V3[] {
   const lead = (ball: End, start: number, way: 1 | -1): { at: number; points: V3[] } => {
     let out = 0;
@@ -113,10 +113,10 @@ export function route(cord: Point[], from: End | null, to: End, side: number, la
       return [ball.x + Math.cos(angle) * ball.r * far, ball.y + Math.sin(angle) * ball.r * far, z];
     };
     const points = [
-      on(2.3, 0.84, ball.z + ball.r * 0.02),
-      on(1.8, 0.97, ball.z),
-      on(1.2, 1.03, ball.z - ball.r * 0.08),
-      on(0.62, 1.12, ball.z * 0.4),
+      on(2.1, 0.6, ball.z - ball.r * 0.6),
+      on(1.6, 0.78, ball.z - ball.r * 0.55),
+      on(1.1, 0.92, ball.z - ball.r * 0.5),
+      on(0.62, 1.08, ball.z - ball.r * 0.62),
       on(0.24, 1.36, 0.34),
     ];
     return { at, points };

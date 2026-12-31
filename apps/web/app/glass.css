@@ -28,7 +28,7 @@
   color-scheme: dark;
 }
 /* These two move with every picture of the glass that they lie on. */
-[data-soft="false"] [data-glass="form"] > :is(input, .go) {
+[data-soft="false"] form :is(input, span) {
   transition-property: color, background-color, opacity;
 }
 /* What is longer than its card scrolls inside it, and sinks into the edge instead of being cut by it. */
@@ -78,6 +78,11 @@
 }
 [data-soft="true"]:where([data-flat="true"][data-pale="false"]) .glass {
   background: linear-gradient(140deg, rgb(40 58 176 / 62%), rgb(15 25 112 / 66%) 42%, rgb(26 40 142 / 62%));
+}
+/* The one for the next step is a drop of honey. */
+[data-soft="true"] .go.glass:not(:disabled) {
+  background: linear-gradient(160deg, #f7ae3a, var(--go) 52%, #ffd673);
+  backdrop-filter: none;
 }
 [data-soft="true"] .glass[aria-pressed="true"] {
   background: var(--ink);

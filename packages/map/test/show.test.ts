@@ -60,14 +60,13 @@ it('lays out the loose end under the glass, winds it up for a scan, and comes to
   expect(steps).toBeLessThan(900);
   const back = show.step(FRAME, at('done')).scene.tail;
   // From out of sight at one end to the ball at the other.
-  expect(back?.[0]?.[0]).toBeLessThan(-10);
+  expect(back?.points[0]?.[0]).toBeLessThan(-10);
   const site = show.table.balls()[0];
-  expect(
-    Math.hypot((back?.at(-1)?.[0] ?? 99) - (site?.x ?? 0), (back?.at(-1)?.[1] ?? 99) - (site?.y ?? 0)),
-  ).toBeLessThan((site?.r ?? 0) * 1.3);
+  const [x, y] = back?.points.at(-1) ?? [99, 99];
+  expect(Math.hypot(x - (site?.x ?? 0), y - (site?.y ?? 0))).toBeLessThan(site?.r ?? 0);
 });
 
-it('asks for milky glass over a pale table, also in the dark', () => {
+it('asks for milky glass only over a pale table, by day and by night', () => {
   const marks = toMarks(items(20));
   const [first, second] = [...new Set(marks.filter(({ self }) => !self).map(({ owner }) => owner))];
   const pale = (dark: boolean, open: string | null) => {
@@ -77,7 +76,7 @@ it('asks for milky glass over a pale table, also in the dark', () => {
     expect(scene.tone).toBe(is ? 1 : 0);
     return is;
   };
-  expect(pale(false, null)).toBe(true);
+  expect(pale(false, null)).toBe(false);
   expect(pale(true, null)).toBe(false);
   expect(pale(true, first as string)).toBe(false);
   expect(pale(true, second as string)).toBe(true);

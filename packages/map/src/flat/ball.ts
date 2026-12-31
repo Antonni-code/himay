@@ -1,18 +1,18 @@
 import type { Ball } from '../ball.ts';
-import type { Rgb } from '../types.ts';
-import { cross, mix, norm, outward, rnd, TAU, type V3 } from '../vec.ts';
-import { goneAt, STEP, shown, YARN } from '../wind.ts';
+import type { Ring } from '../drape.ts';
+import { bandAt, type Paints } from '../skin.ts';
+import { apart } from '../touch.ts';
+import { cross, dot, norm, TAU, type V3 } from '../vec.ts';
+import { goneAt, shown, YARN } from '../wind.ts';
+import { seenFrom } from './sizes.ts';
 
-export type Paints = { own: Rgb; dyes: Rgb[]; red: Rgb; leaking: number };
-
-/** From one thread to the next, the length of one twist, and how far that leans across the thread. */
-const [NEXT, TWIST, LEAN] = [YARN * 2.02, YARN * 1.5, 0.62];
 /** The lamp is at the upper left. */
-const [LX, LY, LZ] = norm([-0.5, 0.55, 0.72]);
-const FIBRES = Float32Array.from({ length: 256 }, (_, n) => 0.86 + 0.28 * rnd(n * 3.1));
+const [LX, LY, LZ] = norm([-0.55, 0.62, 0.56]);
 /** From linear light to what a screen shows. */
 const SHOWN = Uint8Array.from({ length: 1025 }, (_, n) => Math.round(255 * (n / 1024) ** (1 / 2.2)));
 const bright = (v: number) => SHOWN[v >= 1 ? 1024 : (v * 1024) | 0] as number;
+/** Every thread is a little lighter or darker than the next. */
+const OWN = Float32Array.from({ length: 256 }, (_, n) => 0.88 + 0.24 * ((n * 0.754877) % 1));
 
 /** As a part of a whole turn. Quick, and right to a hundredth of a radian. */
 function angle(y: number, x: number): number {
@@ -25,56 +25,61 @@ function angle(y: number, x: number): number {
   return (y < 0 ? -c : c) / TAU;
 }
 
-/** Numbers for each band: its pole, two directions square to that, twists, size, lean, leak, colour and light. */
-const PART = 17;
-/** The bands that can be seen, the outer ones first. */
-function bandsOf({ winding, axes, r, plain }: Ball, { own, dyes, red, leaking }: Paints) {
-  const { rounds, threads, most, poles } = winding;
+/** Numbers for each band: its pole, two directions square to that, its lean, leak, colour, and how a finger is on it. */
+const PART = 18;
+/** The bands that can be seen, the outer ones first. The winding that the loose end goes on in lies over them all. */
+function bandsOf(ball: Ball, paints: Paints, ring: Ring | null) {
+  const { winding, r, tip } = ball;
+  const { threads } = winding;
   const gone = goneAt(winding, r);
   const [from, many] = shown(winding, r, gone);
-  const [first, count] = [from / threads, Math.ceil(many / threads)];
+  const [first, over] = [from / threads, ring ? 1 : 0];
+  const count = Math.ceil(many / threads) + over;
   const all = new Float32Array(count * PART);
+  const [to, own]: [number[], number[]] = [[], []];
   for (let i = 0; i < count; i++) {
-    const at = (first + i) * threads * 8;
-    const pole = outward(axes, poles[first + i] as V3);
-    // Taken from the ball and not from the room, or the plies would run along the thread as it turns.
-    const own1 = poles[first + i] as V3;
-    const side = outward(axes, norm(cross(Math.abs(own1[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], own1)));
-    const size = most - YARN - (first + i) * STEP;
-    const lean = rounds[at + 3] as number;
-    const dye = rounds[at + 4] as number;
-    const leaks = (dye < 0 || plain > 0.5) && (rounds[at + 6] as number) > 0 ? leaking : 0;
-    const dyed = (dyes[dye] as Rgb | undefined)?.map((v, n) => mix(v, own[n] as number, plain));
-    const colour = leaks === 1 ? red : (dyed ?? own);
-    const light = (rounds[at + 5] as number) * Math.max(0.5, 1 - (i / count) * 0.6);
-    const twists = Math.round((TAU * size) / TWIST);
-    all.set([...pole, ...side, ...cross(pole, side), twists, size, lean * size, leaks], i * PART);
-    all.set([...colour.map((v) => v * light), light], i * PART + 13);
+    const { pole, side, lean, colour, leaks } =
+      ring && !i
+        ? { pole: ring.pole, side: ring.foot, lean: 0, colour: paints.own, leaks: 0 }
+        : bandAt(ball, first + i - over, paints);
+    const light = Math.max(0.5, 1 - (i / count) * 0.6);
+    own.push(ring && !i ? 1 : threads);
+    to.push((dot(tip, pole) - lean) * (r / YARN / 2));
+    all.set([...pole, ...side, ...cross(pole, side), lean, leaks], i * PART);
+    all.set([...colour.map((v) => v * light)], i * PART + 12);
   }
+  for (const [i, wide] of apart(ball.parted, to, own).entries())
+    all.set([wide, (to[i] as number) + (own[i] as number) / 2], i * PART + 15);
   // Of the outermost band some threads may already be off.
-  return { all, count, threads, skip: Math.floor(gone) - from };
+  return { all, count, threads, over, skip: Math.floor(gone) - from };
 }
 
 /**
- * Draws a ball point by point: which thread is on top there, where on its round side, and how much light that gets. That
- * is far quicker than to draw every thread as a line, and looks rounder. Only the rows from `top` to `foot`, if asked.
+ * Draws a ball point by point: which thread is on top there, where on its round side, and how much light its fibres get.
+ * That is far quicker than to draw every thread as a line, and rounder. Only the rows from `top` to `foot`, if asked.
  */
 export function drawBall(
   picture: ImageData,
   ball: Ball,
   scale: number,
   paints: Paints,
+  ring: Ring | null = null,
   top = 0,
   foot = picture.height,
 ): void {
   const { width: side, data } = picture;
   const out = new Uint32Array(data.buffer);
-  const { all, count, threads, skip } = bandsOf(ball, paints);
+  const { all, count, threads, over, skip } = bandsOf(ball, paints, ring);
   const R = ball.r * scale;
-  const half = threads / 2;
-  const twisted = NEXT * scale > 3.4;
+  const { data: wool, find } = seenFrom(YARN * 2 * scale);
+  /** Threads that would fit side by side from the middle to the edge, and thicknesses once around. */
+  const row = ball.r / YARN / 2;
+  const round = Math.max(1, Math.round((TAU * row) / 16)) * 16;
   const [redR, redG, redB] = paints.red;
   const [ownR, ownG, ownB] = paints.own;
+  const { parted, sunk } = ball;
+  const ran = ring?.ran ?? 0;
+  const [tx, ty, tz] = ball.tip as V3;
   const get = (at: number) => all[at] as number;
   for (let py = top; py < Math.min(side, foot); py++) {
     const y = (side / 2 - py - 0.5) / R;
@@ -87,63 +92,72 @@ export function drawBall(
         continue;
       }
       const z = off < 1 ? Math.sqrt(1 - off) : 0;
-      let n = 0;
-      let k = 0;
-      let near = 9;
+      const far = (x - tx) ** 2 + (y - ty) ** 2 + (z - tz) ** 2;
+      const parts = parted > 0.01 && far < 210 / (row * row);
+      let [n, k, u, near, own] = [0, 0, 0, 9, threads];
       for (; n < count * PART; n += PART) {
-        const t = get(n) * x + get(n + 1) * y + get(n + 2) * z;
-        k = (t * get(n + 10) - get(n + 11)) / NEXT + half;
-        if (k >= 0 && k < threads && (n || k >= skip)) break;
+        const lies = n / PART;
+        own = lies < over ? 1 : threads;
+        k = (get(n) * x + get(n + 1) * y + get(n + 2) * z - get(n + 9)) * row + own / 2;
+        const from = lies === over ? skip : 0;
+        let wide = 0;
+        if (parts && get(n + 15) > 0.02) {
+          const along = (get(n + 6) * (x - tx) + get(n + 7) * (y - ty) + get(n + 8) * (z - tz)) * (row / 7);
+          wide = get(n + 15) * Math.exp(-along * along);
+        }
         // The nearer the edge of a band above, the darker it is under it.
-        const by = k < 0 ? -k : k - threads;
-        if (by < near && (n || !skip)) near = by;
+        let by = k < from ? from - k : k - own;
+        if (wide > 0.02) {
+          // A finger pushes them aside one by one, so none is ever cut.
+          const [first, to] = [Math.floor(k) - 3, get(n + 16)];
+          by = 9;
+          let here = 0;
+          for (let m = Math.max(from, first); m < Math.min(own, first + 7); m++) {
+            const at = m + 0.5 - to;
+            const s = Math.min(1, Math.abs(at) / 0.35);
+            const aside = wide * Math.sign(at) * s * s * (3 - 2 * s) * Math.exp(-at * at * 0.05);
+            const d = k - m - 0.5 - aside;
+            if (Math.abs(d) - 0.5 >= by) continue;
+            by = Math.abs(d) - 0.5;
+            [here, u] = [m, d * 2];
+          }
+          if (by < 0) {
+            k = here;
+            break;
+          }
+        } else if (by < 0) {
+          u = (k % 1) * 2 - 1;
+          k = Math.floor(k);
+          break;
+        }
+        if (by < near) near = by;
       }
-      let r = ownR * 0.05;
-      let g = ownG * 0.05;
-      let b = ownB * 0.05;
+      let [r, g, b] = [ownR * 0.05, ownG * 0.05, ownB * 0.05];
       if (n < count * PART) {
-        const thread = k | 0;
-        const u = (k - thread) * 2 - 1;
-        const ax = get(n);
-        const ay = get(n + 1);
-        const az = get(n + 2);
-        r = get(n + 13);
-        g = get(n + 14);
-        b = get(n + 15);
-        if (get(n + 12) === 0.5 && thread === 2) {
-          r = redR * get(n + 16);
-          g = redG * get(n + 16);
-          b = redB * get(n + 16);
-        }
-        const up = Math.sqrt(1 - u * u * 0.96);
-        let mx = x * up + ax * u * 0.9;
-        let my = y * up + ay * u * 0.9;
-        let mz = z * up + az * u * 0.9;
-        let light = 0.35 + 0.65 * up;
-        if (twisted) {
-          const here = x * get(n + 3) + y * get(n + 4) + z * get(n + 5);
-          const there = x * get(n + 6) + y * get(n + 7) + z * get(n + 8);
-          const turn = angle(there, here) * get(n + 9) + u * LEAN + thread * 0.37;
-          const ply = Math.floor(turn);
-          const v = (turn - ply) * 2 - 1;
-          mx += ((ay * z - az * y) * 0.8 + ax * 0.5) * v * 0.7;
-          my += ((az * x - ax * z) * 0.8 + ay * 0.5) * v * 0.7;
-          mz += ((ax * y - ay * x) * 0.8 + az * 0.5) * v * 0.7;
-          const long = Math.sqrt(mx * mx + my * my + mz * mz);
-          mx /= long;
-          my /= long;
-          mz /= long;
-          const fibre = FIBRES[((v * 7 + u * 3 + 40) * 5 + ply * 31 + thread * 57) & 255] as number;
-          light *= (1 - 0.72 * v * v * v * v) * fibre;
-        }
-        const lit = mx * LX + my * LY + mz * LZ;
-        light *= 0.34 + 1.16 * Math.max(0, lit);
-        if (near < 1.6) light *= 0.42 + 0.3625 * near;
+        const [ax, ay, az] = [get(n), get(n + 1), get(n + 2)];
+        [r, g, b] = [get(n + 12), get(n + 13), get(n + 14)];
+        if (get(n + 10) === 0.5 && k === own >> 1) [r, g, b] = [redR, redG, redB];
+        const here = x * get(n + 3) + y * get(n + 4) + z * get(n + 5);
+        const there = x * get(n + 6) + y * get(n + 7) + z * get(n + 8);
+        const number = (n * 7 + k * 57) & 255;
+        const at = find(angle(there, here) * round + (n < over * PART ? ran : number * 0.37), u);
+        // Which way the fibre there looks: across the thread, along it, and out of it.
+        const lx = (wool[at] as number) / 127.5 - 1;
+        const ly = (wool[at + 1] as number) / 127.5 - 1;
+        const up = Math.sqrt(Math.max(0.04, 1 - lx * lx - ly * ly));
+        const mx = x * up + ax * lx + (ay * z - az * y) * ly;
+        const my = y * up + ay * lx + (az * x - ax * z) * ly;
+        const mz = z * up + az * lx + (ax * y - ay * x) * ly;
+        let deep = near < 1.6 ? 0.36 + 0.4 * near : 1;
+        if (sunk > 0.01) deep *= 1 - sunk * 0.5 * Math.exp(-far * 9);
+        const shine = (wool[at + 2] as number) * 0.005 * (0.2 + 0.8 * deep);
+        const day = Math.max(0, (mx * LX + my * LY + mz * LZ + 0.34) / 1.34);
         // The side that is turned away from the lamp, and what is close to the table.
-        light *= 0.62 + 0.38 * (x * LX + y * LY + z * LZ);
-        r = r * light + 0.012;
-        g = g * light + 0.012;
-        b = b * light + 0.016;
+        const turned = Math.min(1, Math.max(0, (x * LX + y * LY + z * LZ + 0.42) / 0.64));
+        const much = shine * shine * (1.85 * day * Math.sqrt(day) * turned + 0.36) * (OWN[number] as number);
+        const cover = (wool[at + 3] as number) / 255;
+        const light = much * cover + 0.02 * (1 - cover);
+        [r, g, b] = [r * light + 0.006, g * light + 0.006, b * light + 0.01];
       }
       const alpha = edge >= 1 ? 255 : (edge * 255) | 0;
       out[py * side + px] = (alpha << 24) | (bright(b) << 16) | (bright(g) << 8) | bright(r);

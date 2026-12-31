@@ -20,6 +20,11 @@ export function watchGlass(app: HTMLElement, tell: (panes: Pane[]) => void): () 
   /** What lies under a finger gives way a little. */
   let held: Element | null = null;
   let queued = 0;
+  /** The name of Himay was already there: glass forms around it. What hangs from the address field runs out of that. */
+  const source = (id: string, panes: Pane[]) => {
+    if (id === 'header') return undefined;
+    return id.startsWith('way') ? panes.find((pane) => pane.id === 'field') : from;
+  };
   const collect = () => {
     queued = 0;
     const panes: Pane[] = [];
@@ -30,8 +35,8 @@ export function watchGlass(app: HTMLElement, tell: (panes: Pane[]) => void): () 
       const round = Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
       const give = element === held ? 2.5 : 0;
       const place = { x: x + give, y: y + give, w: w - give * 2, h: h - give * 2 };
-      // The name of Himay was already there. Glass forms around it, instead of coming from somewhere else.
-      panes.push({ id, ...place, round, frost: FROST[id] ?? 0.36, from: id === 'header' ? undefined : from });
+      const dyed = element.matches('.go:not(:disabled)');
+      panes.push({ id, ...place, round, dyed, frost: FROST[id] ?? 0.36, from: source(id, panes) });
     }
     tell(panes);
   };
@@ -55,7 +60,7 @@ export function watchGlass(app: HTMLElement, tell: (panes: Pane[]) => void): () 
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['data-phase', 'data-glass', 'data-list', 'data-open'],
+    attributeFilter: ['data-phase', 'data-glass', 'data-list', 'data-open', 'disabled'],
   });
   const press = ({ target }: PointerEvent) => {
     held = target instanceof Element ? target.closest('[data-glass]:is(button, a)') : null;
@@ -100,8 +105,8 @@ export function light(
 
 /** What moves along with which edges of its glass. */
 const RIDES: [pane: string, part: string, across: 0 | 2, down: 'top' | 'middle'][] = [
-  ['form', 'input', 0, 'middle'],
-  ['form', '.go', 2, 'middle'],
+  ['field', 'input', 0, 'middle'],
+  ['go', 'span', 2, 'middle'],
   ['panel', '.roll', 0, 'top'],
   ['sheet', '.roll', 0, 'top'],
   ['list', '.roll', 0, 'top'],

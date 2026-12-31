@@ -1,6 +1,8 @@
 import type { Ball } from '../ball.ts';
+import type { Ring } from '../drape.ts';
+import type { Paints } from '../skin.ts';
 import { type Axes, dot } from '../vec.ts';
-import { drawBall, type Paints } from './ball.ts';
+import { drawBall } from './ball.ts';
 
 type Sprite = {
   canvas: HTMLCanvasElement;
@@ -15,6 +17,8 @@ type Sprite = {
   fine: number;
   /** What one point of it costs, in milliseconds. */
   cost: number;
+  /** How a finger lay on it. */
+  felt: number;
 };
 /** A ball that lies still and gets sharp, some rows at a time. */
 type Job = { ball: Ball; key: string; axes: Axes; r: number; picture: ImageData; row: number };
@@ -26,6 +30,9 @@ const FIRST = 2e-4;
 /** A little room for the smooth edge. */
 const EDGE = 1.04;
 
+/** Another number for each place and depth of a finger. */
+const feltBy = ({ parted, sunk, tip: [x, y] }: Ball) =>
+  parted + sunk > 0.01 ? (parted + sunk) * (1 + x * 0.37 + y * 0.61) : 0;
 const sideOf = ({ r }: Ball, scale: number) => Math.max(4, Math.ceil(r * scale * EDGE) * 2);
 /** A ball that grows would need a new picture each time. It gets one with room, and one that fits once it lies still. */
 const roomy = (side: number) => Math.ceil(side / 24) * 24;
@@ -37,6 +44,9 @@ const roomy = (side: number) => Math.ceil(side / 24) * 24;
 export function createSprites(exact: boolean) {
   const sprites = new Map<string, Sprite>();
   let job: Job | null = null;
+  /** The winding that the loose end of the big ball goes on in. */
+  let top: Ring | null = null;
+  const ringOf = (ball: Ball) => (ball.self ? top : null);
   /** What balls are worked out on, one for each size and shared by all: to throw them away again takes longer than to draw. */
   const papers = new Map<number, ImageData>();
   const paperOf = (side: number) => {
@@ -52,7 +62,7 @@ export function createSprites(exact: boolean) {
     const { width } = picture;
     if (canvas.width !== width) canvas.width = canvas.height = width;
     (canvas.getContext('2d') as CanvasRenderingContext2D).putImageData(picture, 0, 0);
-    sprites.set(ball.owner, { ...look, canvas, axes: ball.axes, r: ball.r, age: 0 });
+    sprites.set(ball.owner, { ...look, canvas, axes: ball.axes, r: ball.r, felt: feltBy(ball), age: 0 });
   };
   /** Draws a ball at once. Says how long that took. */
   const draw = (ball: Ball, scale: number, fine: number, key: string, paints: Paints) => {
@@ -61,7 +71,7 @@ export function createSprites(exact: boolean) {
     const side = exact ? fits : roomy(fits);
     const picture = paperOf(side);
     const began = performance.now();
-    drawBall(picture, ball, side / 2 / ball.r / EDGE, paints);
+    drawBall(picture, ball, side / 2 / ball.r / EDGE, paints, ringOf(ball));
     const took = performance.now() - began;
     const was = old?.cost ?? FIRST;
     const cost = was + (took / (side * side) - was) * 0.3;
@@ -82,7 +92,7 @@ export function createSprites(exact: boolean) {
       job = { ball, key, axes, r, picture: new ImageData(side, side), row: 0 };
     const cost = sprites.get(ball.owner)?.cost ?? FIRST;
     const next = job.row + Math.max(6, Math.floor(time / (cost * side)));
-    drawBall(job.picture, ball, side / 2 / r / EDGE, paints, job.row, next);
+    drawBall(job.picture, ball, side / 2 / r / EDGE, paints, ringOf(ball), job.row, next);
     job.row = next;
     if (next < side) return;
     put(ball, job.picture, { key, scale, cost, fine: 1 });
@@ -97,17 +107,20 @@ export function createSprites(exact: boolean) {
       paints: (ball: Ball) => Paints,
       look: string,
       time: number,
+      ring: Ring | null,
     ): boolean {
+      top = ring;
       const all = balls.map((ball) => {
         const scale = scaleOf(ball);
         const old = sprites.get(ball.owner);
-        const key = `${look} ${ball.dye} ${paints(ball).leaking} ${Math.round(ball.plain * 12)}`;
+        const key = `${look} ${ball.dye} ${paints(ball).leaking} ${Math.round(ball.plain * 12)} ${ball.self && ring !== null}`;
         let off = 1e6;
         if (old?.key === key)
           off =
             (2 - dot(old.axes[2], ball.axes[2]) - dot(old.axes[0], ball.axes[0])) * 40 +
             Math.abs(old.r - ball.r) * 8 +
-            Math.abs(old.scale / scale - 1) * 2;
+            Math.abs(old.scale / scale - 1) * 2 +
+            Math.abs(old.felt - feltBy(ball)) * 6;
         return { ball, scale, key, off: off > 0.02 ? off * (1 + (old?.age ?? 0)) : 0, old };
       });
       const late = all.filter(({ off }) => off).sort((a, b) => b.off - a.off);

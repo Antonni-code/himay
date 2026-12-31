@@ -18,8 +18,8 @@ export function useGlide<Kind extends HTMLElement>(where: unknown) {
     if (Math.hypot(dx, dy) < 2) return;
     if (element.current.closest<HTMLElement>('.app')?.dataset.soft === 'false') {
       const by = before.at.right - now.right;
-      for (const part of element.current.children as HTMLCollectionOf<HTMLElement>)
-        part.style.transform = `translate(${part.matches('.go') ? by : dx}px, ${dy}px)`;
+      for (const part of element.current.querySelectorAll<HTMLElement>('input, span'))
+        part.style.transform = `translate(${part.matches('span') ? by : dx}px, ${dy}px)`;
       return;
     }
     const [easing, width] = [getComputedStyle(element.current).getPropertyValue('--flow'), before.at.width];

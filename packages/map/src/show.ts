@@ -12,7 +12,7 @@ import { ease, mix } from './vec.ts';
 
 /** Seconds that the name of a company stays on the table while others wait. */
 const STAYS = 0.95;
-/** How bright a table is over which the glass is milky, with dark letters. While the lamp is on it always is. */
+/** How bright a table is over which the glass is milky, with dark letters. Over any other it is clear. */
 const PALE = 0.3;
 
 export type Moment = {
@@ -98,7 +98,7 @@ export function createShow() {
       );
       const from: Rgb = paper ?? to;
       const much = dt === null ? 1 : ease(5, dt);
-      const pale = !colours.dark || to[0] * 0.2126 + to[1] * 0.7152 + to[2] * 0.0722 > PALE;
+      const pale = to[0] * 0.2126 + to[1] * 0.7152 + to[2] * 0.0722 > PALE;
       tone = mix(tone, pale ? 1 : 0, much);
       paper = [mix(from[0], to[0], much), mix(from[1], to[1], much), mix(from[2], to[2], much)];
       if (Math.abs(paper[0] - to[0]) + Math.abs(paper[1] - to[1]) + Math.abs(paper[2] - to[2]) > 0.002)
@@ -116,7 +116,7 @@ export function createShow() {
         paper,
         tone,
         pins,
-        tail: tail.points(),
+        tail: tail.now(),
         faced: sight.faced,
         leaks,
         clock: runs ? clock : null,

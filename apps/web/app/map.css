@@ -11,6 +11,9 @@
 .stage canvas {
   outline-offset: -6px;
 }
+.stage canvas[data-hand]:focus-visible {
+  outline: none;
+}
 .stage .flat {
   touch-action: pan-y;
   user-select: none;
@@ -52,10 +55,10 @@
 .panel {
   position: absolute;
   z-index: 2;
-  top: calc(var(--gap) + 56px + 14px);
+  top: calc(var(--gap) + 56px + 22px);
   left: var(--gap);
   width: 384px;
-  max-height: calc(100% - var(--gap) * 2 - 56px - 14px - 76px - 14px);
+  max-height: calc(100% - var(--gap) * 2 - 56px - 22px - 76px - 22px);
 }
 .panel .roll {
   padding: 26px 28px 18px;

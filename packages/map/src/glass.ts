@@ -4,7 +4,7 @@ import { createPanes, type Edges } from './panes.ts';
 export type Glass = {
   /** Middle and half the size of each pane. */
   shape: Float32Array;
-  /** How round it is, how much of it is there, how full its corners are, and how strongly it blurs. */
+  /** How round it is, how much of it is there, if it is dyed, and how strongly it blurs. */
   kind: Float32Array;
   count: number;
   /** The light under a hand: where, and how much of it. */

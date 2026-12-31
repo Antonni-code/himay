@@ -92,6 +92,12 @@ test('a ball that is pressed opens its company, and Escape or the table beside i
   await expect(company).toContainText(/\d+ files?, .+ in all/);
   await page.keyboard.press('Escape');
   await expect(company).toBeHidden();
+  // Whoever came with the mouse sees no frame around the page. A key that moves something brings it.
+  const table = page.locator('.stage canvas.flat');
+  await expect(table).toBeFocused();
+  await expect(table).toHaveCSS('outline-style', 'none');
+  await page.keyboard.press('ArrowRight');
+  await expect(table).toHaveCSS('outline-style', 'solid');
   // The names in the result do the same as the balls, for a keyboard.
   await page.getByText('Who the page talks to').click();
   await page.locator('.owners button').filter({ hasText: 'metrics.example' }).press('Enter');
