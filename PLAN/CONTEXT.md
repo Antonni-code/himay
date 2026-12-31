@@ -13,11 +13,11 @@ Himay turns one page load into a map: what loads, what it calls, what it leaks, 
 
 ## Decisions
 
-- Visual direction: Balls (owner, 2026-12-30, picked from three prototypes). A cobalt table, giant letters, and a ball of yarn for each company. It replaced Strand under liquid glass (2026-12-24).
+- Visual direction: Balls (owner, 2026-12-30, picked from three prototypes). A cobalt table, giant letters, and a ball of yarn for each company. It replaced Strand (2026-12-24). The liquid glass stays in every look (owner, 2026-12-31).
 - Our own egress proxy, because it must pin the checked address, count bytes per scan and report the DNS alias of each host.
 - The proxy tunnels TLS and never opens it, so sites keep HTTP/2 and the timings stay fair.
 - WebGL2 with our own shaders since phase 6, no 3D library. Canvas 2D stays as the flat fallback, and draws the same balls.
-- Cards are plain elements of the page since phase 33. Nothing in the picture has to know where they are, only how much room is left.
+- Cards are plain elements of the page. `apps/web/app/glass.ts` tells the view where they lie, and it draws the glass there as the last step of the picture. Where it cannot, the browser's own blur does it (`data-soft`).
 - Service owners come from `third-party-web` (MIT) plus our own list. DuckDuckGo's Tracker Radar is non-commercial, so we cannot ship it.
 - Node and pnpm, not Bun: the scanner is built on Playwright, which targets Node.
 

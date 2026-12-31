@@ -126,6 +126,8 @@ Every company is a ball on a table (`table.ts`). The site's ball holds everybody
 
 `show.ts` works out one moment, and two painters draw it: WebGL2 (`gl/`, measured by `depth.ts`, which gives up early on a computer without a graphics card) or Canvas 2D (`flat/`). The flat one has 3.6 ms for a picture. It draws balls point by point into pictures of their own, those that turned the most first, coarser when time is short. 300 requests take about 5 ms a picture there, 7 at the 95th percentile.
 
+The glass over the table is the last step of the picture in WebGL2 (`gl/finish.ts`, `gl/glass.ts`). `apps/web/app/glass.ts` measures every element with `data-glass` and hands the panes over, `packages/map/src/glass.ts` moves them, and tells the page how far each still is from its place, so that words go along. Without WebGL2, and on phones, the elements get the browser's own blur instead (`data-soft`). While only the light under the hand or a wave moves, the picture of the table is kept and only the glass is drawn again.
+
 The list view reads the same store as the map, so both always agree.
 
 ## Sharing
