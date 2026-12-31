@@ -14,7 +14,7 @@ export function Sheet({ label, back, onBack, children }: Props) {
   const sheet = useRef<HTMLElement>(null);
   useEffect(() => sheet.current?.focus({ preventScroll: true }), []);
   return (
-    <aside ref={sheet} className="sheet cloth" tabIndex={-1} aria-label={label}>
+    <aside ref={sheet} className="sheet glass" data-glass="sheet" tabIndex={-1} aria-label={label}>
       <div className="roll">
         <button
           type="button"

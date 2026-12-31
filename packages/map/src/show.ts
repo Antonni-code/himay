@@ -6,11 +6,14 @@ import { pinsOf } from './pins.ts';
 import type { Hand, Held } from './push.ts';
 import { saying } from './says.ts';
 import { createTable, type Sight } from './table.ts';
+import { createTail } from './tail.ts';
 import { type Box, type Colours, isWhole, linear, type Rgb } from './types.ts';
 import { ease, mix } from './vec.ts';
 
 /** Seconds that the name of a company stays on the table while others wait. */
 const STAYS = 0.95;
+/** How bright a table is over which the glass is milky, with dark letters. While the lamp is on it always is. */
+const PALE = 0.3;
 
 export type Moment = {
   sight: Sight;
@@ -29,8 +32,9 @@ export type Moment = {
 
 /** Balls, words, light and the place to look from, one moment after the other. The page and films use the same one. */
 export function createShow() {
-  const [table, ink] = [createTable(), createInk()];
+  const [table, ink, tail] = [createTable(), createInk(), createTail()];
   let paper: Rgb | null = null;
+  let tone = 0;
   let latest: { ball: Ball; since: number } | null = null;
   let [clock, box] = [0, null as Box | null];
   let view: View | null = null;
@@ -48,6 +52,7 @@ export function createShow() {
   return {
     table,
     ink,
+    tug: tail.tug,
     view: () => view,
     /** Other colours come at once. */
     recolour() {
@@ -55,7 +60,7 @@ export function createShow() {
       ink.again();
     },
     /** Lets `dt` seconds pass, or shows how it ends when that is null. */
-    step(dt: number | null, now: Moment): { scene: Scene; moves: boolean } {
+    step(dt: number | null, now: Moment): { scene: Scene; moves: boolean; pale: boolean } {
       const { sight, colours } = now;
       clock += dt ?? 0;
       const last = box;
@@ -66,6 +71,11 @@ export function createShow() {
       view = lookAt(table, box, now.straight);
 
       const balls = table.balls();
+      const begun = table.begun();
+      const still = begun === (isWhole(sight.phase) ? 0 : 1) && sight.phase !== 'scanning';
+      const calm = still && (now.box.tail === box.tail || JSON.stringify(now.box) === JSON.stringify(box));
+      const way = calm && !table.near() ? (now.box.tail ?? null) : null;
+      if (tail.step(dt, { way, eye: view.eye, ball: balls[0] as Ball, hand: now.hand })) moves = true;
       const out = balls.filter(({ self, cord, files }) => !self && cord && files);
       const newest = out.reduce<Ball | null>(
         (best, ball) => (best && best.dye > ball.dye ? best : ball),
@@ -88,6 +98,8 @@ export function createShow() {
       );
       const from: Rgb = paper ?? to;
       const much = dt === null ? 1 : ease(5, dt);
+      const pale = !colours.dark || to[0] * 0.2126 + to[1] * 0.7152 + to[2] * 0.0722 > PALE;
+      tone = mix(tone, pale ? 1 : 0, much);
       paper = [mix(from[0], to[0], much), mix(from[1], to[1], much), mix(from[2], to[2], much)];
       if (Math.abs(paper[0] - to[0]) + Math.abs(paper[1] - to[1]) + Math.abs(paper[2] - to[2]) > 0.002)
         moves = true;
@@ -102,12 +114,14 @@ export function createShow() {
         ink,
         colours,
         paper,
+        tone,
         pins,
+        tail: tail.points(),
         faced: sight.faced,
         leaks,
         clock: runs ? clock : null,
       };
-      return { scene, moves: moves || runs };
+      return { scene, moves: moves || runs, pale };
     },
   };
 }

@@ -1,8 +1,10 @@
 import { createDepth } from './depth.ts';
+import { createFrost } from './flat/frost.ts';
 import { createFlat } from './flat/painter.ts';
+import { createGlass } from './glass.ts';
 import { createPull } from './pull.ts';
 import { createShow } from './show.ts';
-import { createStory, SCALE, SHAPES, type Shape, type Story } from './story.ts';
+import { createStory, ROUND, SCALE, SHAPES, type Shape, type Story } from './story.ts';
 import type { Sight } from './table.ts';
 import type { Colours, Mark } from './types.ts';
 import { time as words } from './words.ts';
@@ -41,6 +43,7 @@ export function createFilm(
   g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   const text = createStory(g, shape, story, colours);
   const [show, flat, pull] = [createShow(), createFlat(g, true), createPull()];
+  const [glass, frost] = [createGlass(), createFrost(g)];
   pull.whole();
   const length = marks.reduce((far, { start, end }) => Math.max(far, end ?? start), 0);
   const others = new Set(marks.filter(({ self }) => !self).map(({ owner }) => owner)).size;
@@ -81,10 +84,17 @@ export function createFilm(
       over: null,
       still: false,
     });
+    const pane = begun ? text.pane(told) : null;
     if (depth && deep) {
-      depth.paint(scene, 0);
+      glass.set(pane ? [{ ...pane, id: 'told', round: ROUND, frost: 0.4 }] : []);
+      glass.step(null);
+      // Shared pictures have milky glass in the dark too, because words about leaks are red.
+      depth.paint({ ...scene, tone: 1 }, 0, glass.now());
       g.drawImage(deep, 0, 0, w, h);
-    } else flat.paint(scene, text.box, SCALE);
+    } else {
+      flat.paint(scene, text.box, SCALE);
+      if (pane) frost(pane, ROUND, SCALE);
+    }
     const seen = marks.reduce(
       (sum, mark) => sum + (begun && mark.start <= time ? mark.members.length : 0),
       0,

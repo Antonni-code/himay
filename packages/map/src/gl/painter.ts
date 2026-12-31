@@ -1,28 +1,32 @@
-import { route } from '../cord.ts';
+import type { Glass } from '../glass.ts';
 import type { Ink } from '../ink.ts';
 import type { View } from '../look.ts';
 import type { Pin } from '../pins.ts';
+import { strandsOf } from '../strands.ts';
 import type { Table } from '../table.ts';
 import { type Colours, linear, type Rgb } from '../types.ts';
 import { clamp, mix, norm, type V3 } from '../vec.ts';
 import { goneAt, STEP, shown, YARN } from '../wind.ts';
 import { createEngine } from './engine.ts';
-import type { Thing } from './scene.ts';
+import type { Picture, Thing } from './scene.ts';
 import { createPins, createThreads, createWool, PIECES } from './wool.ts';
 
 /** How many loose yarns there can be. Companies after that have balls without one. */
 const ROWS = 160;
 const SUN = norm([-0.55, 0.62, 0.56]);
-const GLASS: Rgb = [0.92, 0.9, 0.84];
+const HEAD: Rgb = [0.92, 0.9, 0.84];
 
 export type Scene = {
   table: Table;
   view: View;
   ink: Ink;
   colours: Colours;
-  /** The colour that the table has just now. */
+  /** The colour that the table has just now, and from 0 to 1 how pale that is. */
   paper: Rgb;
+  tone: number;
   pins: Pin[];
+  /** The loose end of the big ball. */
+  tail: V3[] | null;
   faced: string | null;
   /** Somebody looks at leaks, so those that are only possible show too. */
   leaks: boolean;
@@ -72,7 +76,10 @@ export function createPainter(canvas: HTMLCanvasElement, any = false) {
       [density, high] = [ratio, h * ratio];
       engine.size(w * ratio, h * ratio);
     },
-    paint({ table, view, ink, colours, paper, pins, faced, leaks, clock }: Scene) {
+    /** Only the glass has moved: the table under it is still the last one. */
+    glaze: (glass: Glass, tone: number) => engine.glaze(glass, tone, density),
+    paint(scene: Scene, glass: Glass | null) {
+      const { table, view, ink, colours, paper, tone, pins, faced, leaks, clock } = scene;
       const { eye } = view;
       const { dyes, all, wool: raw, leak: red } = paintsOf(colours);
       print(ink);
@@ -118,20 +125,10 @@ export function createPainter(canvas: HTMLCanvasElement, any = false) {
           },
         });
       }
-      let row = 0;
-      for (const ball of balls) {
-        if (!ball.cord || row >= ROWS) continue;
-        const from = table.parent(ball);
-        const end = (one: typeof ball) => ({ x: one.x, y: one.y, r: one.r, z: one.r + one.up * 1.1 });
-        const points = route(
-          ball.cord,
-          ball.root.fixed ? end(from) : null,
-          end(ball),
-          ball.dye % 2 ? 1 : -1,
-          ball.dye % 3,
-        );
+      const strands = strandsOf(table, scene.tail).slice(0, ROWS);
+      for (const [row, { points, dye, leak, dim, at }] of strands.entries()) {
         threads.lay(row, points);
-        const size = pixels([ball.x, ball.y, 0]);
+        const size = pixels(at);
         things.push({
           kind: threads.kind,
           count: PIECES,
@@ -141,19 +138,18 @@ export function createPainter(canvas: HTMLCanvasElement, any = false) {
           values: {
             uRow: row,
             uYarn: YARN * 0.95,
-            uDye: ball.leak === 'confirmed' ? red : dyeOf(ball.dye),
+            uDye: leak === 'confirmed' ? red : dyeOf(dye),
             uRed: red,
-            uPly: ball.leak === 'possible' && leaks ? 1 : 0,
-            uPulse: ball.leak === 'confirmed' && clock !== null ? (clock * 46) % 64 : -1,
-            uDim: ball.dim,
+            uPly: leak === 'possible' && leaks ? 1 : 0,
+            uPulse: leak === 'confirmed' && clock !== null ? (clock * 46) % 64 : -1,
+            uDim: dim,
           },
         });
-        row++;
       }
-      threads.send(row);
+      threads.send(strands.length);
       if (pins.length) {
         needles.send(pins, ({ mark, ball }) => ({
-          colour: mark.leak === 'confirmed' || (mark.leak && leaks) ? red : GLASS,
+          colour: mark.leak === 'confirmed' || (mark.leak && leaks) ? red : HEAD,
           dim: mark.id === faced ? 0 : ball.dim * 0.8,
         }));
         for (const kind of [needles.needles, needles.heads])
@@ -162,7 +158,7 @@ export function createPainter(canvas: HTMLCanvasElement, any = false) {
 
       const { on, area, colour } = ink.now();
       const lamp = colours.dark ? 0.8 : 1;
-      engine.paint({
+      const picture: Picture = {
         eye,
         things,
         paper,
@@ -180,7 +176,8 @@ export function createPainter(canvas: HTMLCanvasElement, any = false) {
         blur: (view.blur * high) / 1100,
         gain: 0.62,
         corner: colours.dark ? 0.75 : 0.5,
-      });
+      };
+      engine.paint(picture, glass, tone, density);
     },
     /** Waits until the graphics card is really done. */
     done() {

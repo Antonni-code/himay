@@ -1,0 +1,138 @@
+/*
+ * Liquid glass. Everything one reads or presses lies on it, over the table. Where the graphics card draws the table it draws
+ * the glass too, and elements only say where it is. Everywhere else, and for what scrolls with a phone's page, the
+ * browser's own blur stands in.
+ *
+ * There are two kinds: milky glass with dark letters in the light, and deep glass with light letters in the dark. Over a
+ * pale table it is milky in the dark too, so the view says which one it is, and all colours follow from that.
+ */
+.glass {
+  --ink: light-dark(#1b1a29, #fdf8ec);
+  --mute: light-dark(#403d4d, #dde3fb);
+  --line: light-dark(rgb(27 26 41 / 17%), rgb(253 248 236 / 20%));
+  --acc: light-dark(#1d2f9e, #ffd479);
+  --leak: light-dark(#940e07, #ffcabf);
+  --sheet: light-dark(#fffaf0, #111c5a);
+  border-radius: var(--round);
+  color: var(--ink);
+}
+.glass,
+.glass :is(button, a, p, span, h1, h2, h3, b, dt, dd, input) {
+  transition-property: color, background-color, opacity, transform;
+  transition-duration: 240ms;
+}
+[data-pale="true"] .glass {
+  color-scheme: light;
+}
+[data-pale="false"] .glass {
+  color-scheme: dark;
+}
+/* These two move with every picture of the glass that they lie on. */
+[data-soft="false"] [data-glass="form"] > :is(input, .go) {
+  transition-property: color, background-color, opacity;
+}
+/* What is longer than its card scrolls inside it, and sinks into the edge instead of being cut by it. */
+:is(.panel, .sheet, .list) {
+  display: flex;
+  flex-direction: column;
+}
+.roll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+:is(.panel, .sheet, .list) > .roll {
+  mask-image: linear-gradient(
+    transparent 5px,
+    #000 26px,
+    #000 calc(100% - 30px),
+    transparent calc(100% - 6px)
+  );
+}
+/* The browser's own glass: blurred, its light kept in bounds, with an edge that the lamp catches. */
+[data-soft="true"] .glass {
+  --lit: light-dark(#fff, rgb(255 255 255 / 78%));
+  --back: light-dark(rgb(255 255 255 / 80%), rgb(255 255 255 / 34%));
+  background: linear-gradient(
+    140deg,
+    light-dark(rgb(255 255 255 / 76%), rgb(120 150 255 / 20%)),
+    light-dark(rgb(255 255 255 / 66%), rgb(40 60 190 / 22%)) 42%,
+    light-dark(rgb(255 255 255 / 69%), rgb(70 95 230 / 20%))
+  );
+  box-shadow:
+    inset 9px 12px 22px -16px var(--lit),
+    inset -8px -10px 20px -16px var(--back),
+    0 2px 5px rgb(8 10 60 / 20%),
+    10px 24px 44px -12px rgb(8 10 60 / 46%);
+  backdrop-filter: blur(24px) saturate(1.8);
+}
+[data-soft="true"]:where([data-pale="false"]) .glass {
+  backdrop-filter: blur(24px) saturate(1.9) contrast(0.56) brightness(0.62);
+}
+/* Without a graphics card every further filter costs a blur of its own, so there the colour of the glass keeps the light in bounds. */
+[data-soft="true"]:where([data-flat="true"]) .glass {
+  backdrop-filter: blur(24px);
+}
+[data-soft="true"]:where([data-flat="true"][data-pale="false"]) .glass {
+  background: linear-gradient(140deg, rgb(40 58 176 / 62%), rgb(15 25 112 / 66%) 42%, rgb(26 40 142 / 62%));
+}
+[data-soft="true"] .glass[aria-pressed="true"] {
+  background: var(--ink);
+}
+[data-soft="true"] .glass::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  padding: 1.4px;
+  border-radius: inherit;
+  background: linear-gradient(
+    140deg,
+    var(--lit),
+    rgb(255 255 255 / 12%) 34%,
+    rgb(255 255 255 / 8%) 62%,
+    var(--back)
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  content: "";
+  pointer-events: none;
+}
+/* What lies on the glass comes up once the glass has arrived. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-soft="false"] :is(.sheet, .panel.glass, .list) > .roll {
+    animation: arrive 300ms var(--out) 150ms backwards;
+  }
+  [data-soft="false"] :is(.time, .lens, .switch) {
+    animation: arrive 260ms var(--out) 120ms backwards;
+  }
+  [data-soft="true"] .glass {
+    transition:
+      opacity 260ms var(--out),
+      transform 520ms var(--out);
+  }
+  @starting-style {
+    [data-soft="true"] .glass {
+      opacity: 0;
+      transform: translateY(22px) scale(0.97);
+    }
+    [data-soft="true"] .panel.glass {
+      transform: translateX(-40px) scale(0.96);
+    }
+    [data-soft="true"] .sheet.glass {
+      transform: translateX(46px) scale(0.96);
+    }
+    [data-soft="true"] :is(.lens, .switch).glass {
+      transform: translateY(-34px);
+    }
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-soft="true"] .glass {
+    background: light-dark(#f3f1fb, #121d62);
+    backdrop-filter: none;
+  }
+}

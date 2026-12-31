@@ -1,3 +1,4 @@
+import type { Rect } from './panes.ts';
 import type { Box, Colours } from './types.ts';
 
 /** Words of a shared picture or video. Everything in here has to be fit for anyone to read. */
@@ -13,6 +14,8 @@ export type Story = {
 };
 export type Shape = 'picture' | 'video';
 
+/** How round the glass is. */
+export const ROUND = 26;
 /** Drawn at this size and enlarged, so words stay as large as they are on a phone. */
 export const SCALE = 2.5;
 export const SHAPES = {
@@ -21,7 +24,7 @@ export const SHAPES = {
   video: { w: 432, h: 768, edge: 18, top: 84, foot: 122 },
 } as const;
 
-/** Between the edge of the cloth and its words. */
+/** Between the edge of the glass and its words. */
 const PAD = 22;
 
 type Line = { text: string; y: number };
@@ -52,7 +55,7 @@ function balance(g: CanvasRenderingContext2D, text: string, font: string, width:
   return lines;
 }
 
-/** A piece of cloth with a seam, which holds the findings, and what room that leaves for the table. */
+/** A pane of milky glass that holds the findings, and what room that leaves for the table. */
 export function createStory(g: CanvasRenderingContext2D, shape: Shape, story: Story, c: Colours) {
   const { w, h, edge, top, foot } = SHAPES[shape];
   const [left, width] = [edge + PAD, w - (edge + PAD) * 2];
@@ -93,7 +96,20 @@ export function createStory(g: CanvasRenderingContext2D, shape: Shape, story: St
     words: { l: edge, r: w - edge, t: ball + 8, b: ball + h * 0.19 },
   };
   const open: Box = { w, h, l: 8, r: 8, t: top + 12, b: foot + 26 };
-  const box: Box = { ...open, b: h - card.y - 6 };
+  // The loose end of the ball lies under the glass, so there is something to see through it.
+  const tail: Box['tail'] = [
+    [-60, card.y + high * 0.9],
+    [w * 0.2, card.y + high * 0.62],
+    [w * 0.5, card.y + high * 0.76],
+    [w * 0.86, card.y + high * 0.56],
+    [w * 0.8, card.y + high * 0.16],
+    [w * 0.62, card.y - 40],
+    [w * 0.5, card.y - 160],
+  ];
+  const box: Box = { ...open, b: h - card.y - 6, under: { l: 0, r: 0, t: 0, b: 44 }, tail };
+  /** How far the glass still has to rise, `told` seconds after the load has ended. */
+  const risen = (told: number) => ease((told + 0.1) / 0.6);
+  const slide = (told: number) => (1 - risen(told)) * (h - card.y + 10);
 
   const write = (text: string, x: number, at: number, font: string, colour: string, alpha = 1) => {
     if (alpha <= 0) return;
@@ -112,14 +128,16 @@ export function createStory(g: CanvasRenderingContext2D, shape: Shape, story: St
     start,
     open,
     box,
-    /** `since` counts seconds of the load, `told` those since it ended. The cloth comes up then. */
+    /** Where the glass is. Nothing before it comes up. */
+    pane: (told: number): Rect | null => (risen(told) > 0 ? { ...card, y: card.y + slide(told) } : null),
+    /** `since` counts seconds of the load, `told` those since it ended. The words come up with the glass. */
     draw(clock: string, seen: number, since: number, told: number) {
       g.textBaseline = 'alphabetic';
       g.textAlign = 'left';
       write('himay', edge + 8, top, `900 21px ${c.sans}`, c.type);
       g.textAlign = 'right';
       write(story.title, w - edge - 8, top, `650 14px ${c.sans}`, c.type);
-      const up = ease((told + 0.1) / 0.6);
+      const up = risen(told);
       const word = `${seen.toLocaleString('en')} ${seen === 1 ? 'file' : 'files'} · ${clock}`;
       g.textAlign = 'center';
       write(
@@ -132,26 +150,8 @@ export function createStory(g: CanvasRenderingContext2D, shape: Shape, story: St
       );
       g.textAlign = 'left';
       if (up <= 0) return;
-      const at = card.y + (1 - up) * (h - card.y + 10);
       g.save();
-      g.translate(0, at - card.y);
-      g.shadowColor = 'rgb(0 0 30 / 35%)';
-      g.shadowBlur = 60;
-      g.shadowOffsetY = 26;
-      g.fillStyle = c.cloth;
-      g.beginPath();
-      g.roundRect(card.x, card.y, card.w, card.h, 24);
-      g.fill();
-      g.shadowColor = 'transparent';
-      g.strokeStyle = c.ink;
-      g.globalAlpha = 0.26;
-      g.lineWidth = 1.8;
-      g.setLineDash([6, 4.5]);
-      g.beginPath();
-      g.roundRect(card.x + 7, card.y + 7, card.w - 14, card.h - 14, 18);
-      g.stroke();
-      g.setLineDash([]);
-      g.globalAlpha = 1;
+      g.translate(0, slide(told));
       tell(main, ease((told - 0.25) / 0.5));
       for (const [n, each] of rest.entries()) tell(each, ease((told - 0.8 - n * 0.3) / 0.5));
       for (const each of [facts, note]) tell(each, ease((told - 0.6) / 0.5), c.mute);

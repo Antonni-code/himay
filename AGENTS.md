@@ -14,7 +14,7 @@ One `docker compose up` starts everything. No paid service is required, and no A
 
 - `packages/schema`: the recording, finding and report shapes. JSON Schema is generated from here.
 - `packages/rules`: pure functions, recording in, findings out. No network, clock or randomness.
-- `packages/map`: the table, its balls of yarn, how they move, and drawing. No React. `src/gl` holds the shaders for yarn and table, `src/flat` the same picture for computers without a graphics card.
+- `packages/map`: the table, its balls of yarn, how they move, and drawing. No React. `src/gl` holds the shaders for yarn, table and the liquid glass over them, `src/flat` the same picture for computers without a graphics card.
 - `apps/web`: screens, API and live stream. Never opens a scanned URL itself.
 - `apps/worker`: drives the browser, records, masks, runs rules.
 - `apps/egress`: the only way out to the internet.

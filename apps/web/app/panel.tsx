@@ -50,7 +50,11 @@ export const Panel = memo(function Panel(props: Props) {
     refused: 'Himay did not open this',
   }[phase];
   return (
-    <section className={phase === 'empty' ? 'panel' : 'panel cloth'} aria-label="Result">
+    <section
+      className={phase === 'empty' ? 'panel' : 'panel glass'}
+      data-glass={phase === 'empty' ? undefined : 'panel'}
+      aria-label="Result"
+    >
       <div className="roll">
         <h1>{title}</h1>
         <p role="status">{sentence(scan, owners)}</p>

@@ -1,6 +1,6 @@
 import type { Ball } from './ball.ts';
 import { drift, laid } from './cord.ts';
-import { middle } from './homes.ts';
+import { middle, placeOf } from './homes.ts';
 import { type Now, pullsOf, stonesOf } from './pulls.ts';
 import { push } from './push.ts';
 
@@ -18,9 +18,10 @@ export function settle(
   for (const ball of balls.slice(1)) {
     if (!ball.files) ball.cord = null;
     if (!ball.cord || ball === open?.ball) continue;
-    Object.assign(ball, { x: ball.home[0] * area.w, y: ball.home[1] * area.h, vx: 0, vy: 0 });
+    const [x, y] = placeOf(ball.home, area);
+    Object.assign(ball, { x, y, vx: 0, vy: 0 });
   }
-  const way = { hand: null, held: null, w: area.w, h: area.h };
+  const way = { hand: null, held: null, area };
   for (let n = 0; n < 50; n++) push(balls, pullsOf(now), way, 1 / 30);
   const loose = balls.filter(({ cord }) => cord);
   const stones = front ? stonesOf(front) : [];

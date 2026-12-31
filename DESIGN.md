@@ -4,13 +4,15 @@ A page starts as one ball of yarn and comes apart into everybody who had a hand 
 
 `himay` is Filipino for separating something strand by strand, by hand.
 
-**Direction: Balls** (owner, 2026-12-30, chosen over Knit and Rope after playing with all three). A saturated table, letters as large as the table, and real yarn on it. The big ball is the page, wound by its site with everybody's yarn. Taking it apart draws one yarn after the other off it, and every company winds its own into a ball of its own. So the picture answers one question before anybody reads a sentence: who else is in here, and how much of it is theirs. It replaced one ball with drops of water under liquid glass.
+**Direction: Balls** (owner, 2026-12-30, chosen over Knit and Rope after playing with all three). A saturated table, letters as large as the table, and real yarn on it. The big ball is the page, wound by its site with everybody's yarn. Taking it apart draws one yarn after the other off it, and every company winds its own into a ball of its own. So the picture answers one question before anybody reads a sentence: who else is in here, and how much of it is theirs. It replaced one ball with drops of water. The liquid glass of that look stays, now over the table (owner, 2026-12-31: "the liquid blurry glass must not remove").
 
 ## The three materials
 
 - **Yarn.** It is spun, not painted: fibres are twisted into three plies and more stand loose around them (`gl/fibres.ts`), once, when the page opens. Every winding of a ball looks at that one picture of it, so it is the same wool from far away and up close. A ball is nothing but bands of windings over each other (`wind.ts`): what comes off shows the winding under it, and no hole ever shows the inside. Heavier companies have larger balls, on the same scale for every page. All yarn gets its light from one lamp at the upper left (`gl/wool.ts`) and throws its shadow on the table and on the letters.
 - **The table and its letters.** Cobalt, lit from the upper left. The letters are printed on it, so balls lie on them and throw shadows on them. They always say what the picture means right now: whose yarn is coming off, how many companies there are, what a lens found, who is under the pointer (`says.ts`). Each line takes the width of letters that fills its place best (`ink.ts`).
-- **Cloth.** Everything one reads or presses is a card cut from cream cloth, with a seam along its edge (`cloth.css`). It lies on the table under the same lamp. Glass is gone.
+- **Liquid glass.** Everything one reads or presses lies under it. It blurs what is behind it, more and more from the edge inwards. The edge is as round as that of a real lens and bends the yarn behind it by the law of real glass, red a little less than blue (`gl/glass.ts`). It is thick: the lamp catches its rim, and light that went through it lies in its shadow. All panes are one body of liquid, so two that come close swell towards each other.
+
+Glass with nothing behind it is only a blue plate. So the loose end of the big ball runs under it (`tail.ts`): under the address field on the first screen, under the words and the time bar in a result. Balls may lie partly under the glass at each side, and the letters on the table never do.
 
 Files are pins with round heads. They only stick in a ball while somebody looks at that company, a finding or a lens.
 
@@ -21,20 +23,20 @@ Files are pins with round heads. They only stick in a ball while somebody looks 
 | `--table` | `#2a45c8` | `#16246e` | the table                                |
 | `--type`  | `#f6e7c4` | the same  | letters on the table                     |
 | `--wool`  | `#f3e2bd` | the same  | the site's own yarn                      |
-| `--sheet` | `#fbf5e8` | `#211f2c` | cloth                                    |
-| `--ink`   | `#23222b` | `#f6efdf` | text on cloth, and the one filled button |
-| `--mute`  | `#5c5866` | `#bcb6c6` | second-level text on cloth               |
-| `--acc`   | `#2a45c8` | `#aab8ff` | selection and links on cloth             |
+| `--ink`   | `#1b1a29` | `#fdf8ec` | text on glass, and the one filled button |
+| `--sheet` | `#fffaf0` | `#111c5a` | text on that button                      |
+| `--mute`  | `#403d4d` | `#dde3fb` | second-level text on glass               |
+| `--acc`   | `#1d2f9e` | `#ffd479` | selection and links on glass             |
 | `--red`   | `#e8231a` | the same  | yarn that leaks                          |
-| `--leak`  | `#c2170f` | `#ff8c7c` | words about leaks, and nothing else      |
+| `--leak`  | `#940e07` | `#ffcabf` | words about leaks, and nothing else      |
 
-`.cloth` has its own ink, because around it everything is cobalt. Light and dark follow the device. The button in the upper right corner changes it, and is forgotten once it says the same as the device again.
+There are two kinds of glass. **Milky** glass has dark letters, **deep** glass has light ones. In the light it is always milky. In the dark it is deep, and turns milky over a pale table, which half the companies have. The view says which one it is (`data-pale`), and all colours on `.glass` follow from that. Both keep the light behind words within bounds, whatever lies there. Light and dark follow the device. The button in the upper right corner changes it, and is forgotten once it says the same as the device again.
 
-`--dye1` to `--dye12` (`yarn.css`) are what yarn is dyed in. A company gets its dye in the order in which it came. After twelve they start again, and the name always stands beside it: colour is a help, never the only sign. `--table1` to `--table12` is what the table turns into in front of the ball of each dye, with its name printed in the dye (3.8:1 or more, for letters this large). `--tone1` to `--tone12` are the same dyes on a card.
+`--dye1` to `--dye12` (`yarn.css`) are what yarn is dyed in. A company gets its dye in the order in which it came. After twelve they start again, and the name always stands beside it: colour is a help, never the only sign. `--table1` to `--table12` is what the table turns into in front of the ball of each dye, with its name printed in the dye (3.8:1 or more, for letters this large). `--tone1` to `--tone12` are the same dyes on glass.
 
 Red is never a dye. Never use it for errors, slow requests, missing protections or destructive buttons. The yarn of a confirmed leak is red through and through. A possible one has one red strand, shown while somebody looks at leaks, and words say it too.
 
-Text on cloth keeps 4.5:1.
+Text on glass keeps 4.5:1, measured on finished pictures, over yarn and letters too.
 
 ## Type
 
@@ -59,7 +61,9 @@ Findings are sentences a shop owner understands: "The main picture takes 2.8 s t
 - They are there to be played with (`grip.ts`, `push.ts`). A ball stays under the hand that reaches for it: it comes up, turns with the hand, and the table says its name. Nothing ever rolls away from somebody who wants to press it. A press sinks it. A hand that holds it takes it along with its yarn, and lets it go at the speed the hand had. Only a hand that swipes past takes balls along a little.
 - Opening a company takes the ball to the front, the table turns into its colour with its name printed on it, and its files stick in it as pins. Everybody else makes room.
 - "Contacts" hangs every ball on the company that asked for it first. "Leaks" lets a light run along the red yarn, in the direction the data goes.
-- Cards are laid down: they come from their own side, turned a little, and settle. In CSS only `transform` and `opacity` move: 160 ms for a press, 620 ms for a card.
+- Glass flows (`panes.ts`). A new pane comes out of whatever was pressed, a button or a ball, and goes back into it. The edge in front is pulled harder than the one behind, so it stretches on its way and draws itself together when it arrives. It never goes too far and swings back. Words travel with it and can be read once it is nearly there. When a scan starts, the address field flows into the bar at the top.
+- The light in the glass follows the hand, anywhere on the page. Where the hand presses, a wave runs through the glass (`glass.ts`). Then only the glass is drawn again, not the table.
+- In CSS only `transform` and `opacity` move: 160 ms for a press.
 - With reduced motion everything is simply there.
 - Drawing stops when nothing moves. A slow computer shows fewer pictures of the motion, never slower motion.
 
@@ -75,13 +79,15 @@ Keys on the table: left and right between files, up and down between companies, 
 
 It draws with WebGL2 on the graphics card. A slow one gets fewer pixels first (`pace.ts`). One that has no real graphics card, still cannot follow, or has no WebGL2 gets the flat table on Canvas 2D (`flat/`), seen from straight above. Its balls have the same bands, dyes and lamp, worked out point by point. While they move they are as fine as there is time for in a picture, and they get sharp once they lie still. When a graphics card drops the drawing, the flat one steps in and the real one comes back by itself (`space.ts`).
 
+The glass over the flat table is the browser's own blur, with the same two kinds, rim and bounds (`glass.css`, `data-soft`). So it is on a phone, where cards scroll with the page and have to keep up with the finger, and on `/connect`. Whoever asks the device for less transparency gets glass that is nearly solid.
+
 `?draw=full` and `?draw=flat` choose for you, for tests and films.
 
 ## Shared pictures and videos
 
 The panel shows the file itself, as large as the window allows, and the button for it never lies below the edge. A video is made as soon as somebody asks for one, then plays.
 
-Same table, same yarn, same letters. The video starts with the whole ball, takes it apart, and then the cloth card comes up with one headline, at most two more findings and the numbers. The card is cream in dark mode too, because red words need it. Nothing to read sits where apps lay their buttons.
+Same table, same yarn, same letters. The video starts with the whole ball, takes it apart, and then a pane of glass comes up with one headline, at most two more findings and the numbers. It is milky in dark mode too, because red words need it. Nothing to read sits where apps lay their buttons.
 
 ## Ways in and ways on
 
@@ -97,4 +103,4 @@ Empty, scanning, result, partial, refused, failed. In refused and failed the bal
 
 ## Never
 
-Beige on beige, purple gradients, grids of cards, emoji, generic hero sections, invented numbers, glass, yarn that ends in the air.
+Beige on beige, purple gradients, grids of cards, emoji, generic hero sections, invented numbers, glass with nothing behind it, yarn that ends in the air.

@@ -5,13 +5,15 @@ import {
   type Item,
   type Lens,
   type Mark,
+  type Pane,
   type Phase,
-  type Tag,
   type View,
 } from '@himay/map';
 import { type RefObject, useEffect, useRef, useState } from 'react';
-import { colours, roomFor, wish } from './canvas.ts';
-import { press, tell } from './keys.ts';
+import { colours, roomFor, WIDE, wish } from './canvas.ts';
+import { carry, light, watchGlass } from './glass.ts';
+import { press } from './keys.ts';
+import { nameTag } from './label.ts';
 import { useHand } from './use-hand.ts';
 
 type Props = {
@@ -53,11 +55,27 @@ export function Stage(props: Props) {
 
   useEffect(() => {
     const element = canvas.current as HTMLCanvasElement;
+    const app = element.closest('.app') as HTMLElement;
+    /** What scrolls with a phone's page is faster on the browser's own glass, which moves with the finger. */
+    const drawn = () => made.deep() && innerWidth >= WIDE;
+    let glass: Pane[] = [];
+    const lay = () => {
+      app.dataset.soft = String(!drawn());
+      made.setPanes(drawn() ? glass : []);
+      if (!drawn()) carry(app, new Map());
+    };
     const made = createView(element, {
       ...(wish !== 'flat' && { deep: deep.current as HTMLDivElement }),
       fixed: wish === 'full',
-      onSpace: (drawn) => onFlat(!drawn),
-      onTag: (tag) => name(label.current as HTMLDivElement, tag, known.current),
+      onSpace: (deep) => {
+        onFlat(!deep);
+        lay();
+      },
+      onPale: (pale) => {
+        app.dataset.pale = String(pale);
+      },
+      onFlow: (away) => carry(app, away),
+      onTag: (tag) => nameTag(label.current as HTMLDivElement, tag, known.current),
       onReady,
     });
     view.current = made;
@@ -67,7 +85,21 @@ export function Stage(props: Props) {
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     const paint = () => made.setColours(colours(element));
     const settle = () => made.setState({ still: calm.matches });
-    const observer = new ResizeObserver(() => fit(made, element, known.current));
+    const observer = new ResizeObserver(() => {
+      fit(made, element, known.current);
+      lay();
+    });
+    const unwatch = watchGlass(app, (panes) => {
+      glass = panes;
+      lay();
+    });
+    const clear = matchMedia('(prefers-reduced-transparency: reduce)');
+    const thicken = () => made.setSolid(clear.matches);
+    const stop = new AbortController();
+    const { signal } = stop;
+    light(app, signal, (at, pressed) => drawn() && made.light(at, pressed));
+    clear.addEventListener('change', thicken, { signal });
+    thicken();
     paint();
     settle();
     observer.observe(element);
@@ -83,6 +115,8 @@ export function Stage(props: Props) {
       removeEventListener('look', paint);
       calm.removeEventListener('change', settle);
       document.removeEventListener('visibilitychange', made.wake);
+      stop.abort();
+      unwatch();
       made.stop();
     };
   }, [onFlat, onReady, tug]);
@@ -139,28 +173,6 @@ export function Stage(props: Props) {
       </div>
     </div>
   );
-}
-
-/** The name of a file goes along with its pin. It changes with every picture, so React stays out of it. */
-function name(
-  label: HTMLElement,
-  tag: Tag | null,
-  { marks, items }: { marks: Mark[]; items: Map<string, Item> },
-) {
-  const mark = tag && marks.find(({ id }) => id === tag.id);
-  label.hidden = !mark;
-  if (!mark || !tag) return;
-  if (label.dataset.id !== mark.id) {
-    const { name, value } = tell(mark, items);
-    const [first, second] = label.children;
-    if (first) first.textContent = name;
-    if (second) second.textContent = value;
-    label.dataset.id = mark.id;
-  }
-  const half = label.offsetWidth / 2 + 8;
-  const x = Math.max(half, Math.min(innerWidth - half, tag.x));
-  const above = tag.y > label.offsetHeight + 24;
-  label.style.transform = `translate(${x.toFixed(1)}px, ${tag.y.toFixed(1)}px) translate(-50%, ${above ? 'calc(-100% - 12px)' : '34px'})`;
 }
 
 function fit(view: View, canvas: HTMLCanvasElement, state: { phase: Phase; open: boolean }): void {

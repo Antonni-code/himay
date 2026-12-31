@@ -99,7 +99,7 @@ export function createTable() {
       }
       const much = dt === null || whole ? 1 : ease(3, dt);
       const grows = Math.abs(area.w - goal.w) + Math.abs(area.h - goal.h) > 0.05;
-      area = grows ? { ...area, w: mix(area.w, goal.w, much), h: mix(area.h, goal.h, much) } : goal;
+      area = grows ? { ...goal, w: mix(area.w, goal.w, much), h: mix(area.h, goal.h, much) } : goal;
       const from = begun;
       begun = dt === null ? (whole ? 0 : 1.5) : clamp(begun + (whole ? -1.6 : 1) * dt, 0, 1.5);
       if (grows || begun !== from) stir();
@@ -148,9 +148,8 @@ export function createTable() {
         if (awake > 0) {
           awake -= dt;
           moves = true;
-          const { w, h } = area;
           const pulls = pullsOf({ balls, area, sight, whole, front: front(), around });
-          const far = push(balls, pulls, { hand: whole ? null : hand, held, w, h }, dt);
+          const far = push(balls, pulls, { hand: whole ? null : hand, held, area }, dt);
           quiet = far > CRAWLS ? 0 : quiet + dt;
           if (far > ROLLS && quiet < 2.2) awake = Math.max(awake, 0.25);
           // What is caught between two others would tremble for ever.

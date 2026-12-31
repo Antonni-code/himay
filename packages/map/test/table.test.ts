@@ -91,6 +91,22 @@ describe('the table', () => {
     expect(steps).toBeLessThan(600);
   });
 
+  it('lets balls lie partly under glass, but no further', () => {
+    const marks = toMarks(items(60));
+    const far = (table: Table) => {
+      const { w, h } = table.area();
+      return Math.max(
+        ...lying(table).map(({ x, y, r }) => Math.max(Math.abs(x) + r - w / 2, Math.abs(y) + r - h / 2)),
+      );
+    };
+    const under = { l: 70, r: 70, t: 40, b: 40 };
+    const [plain, wider] = [placed(marks), placed(marks, { ...wide, under })];
+    expect(far(plain)).toBeLessThan(0.1);
+    expect(far(wider)).toBeGreaterThan(0.5);
+    const { under: most } = wider.area();
+    expect(far(wider)).toBeLessThan(Math.max(most?.l ?? 0, most?.t ?? 0) + 0.1);
+  });
+
   it('looks the same every time', () => {
     const run = () => {
       const table = createTable();

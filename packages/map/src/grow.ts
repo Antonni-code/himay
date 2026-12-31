@@ -1,6 +1,6 @@
 import type { Ball } from './ball.ts';
 import { coiled } from './cord.ts';
-import { type Area, homeFor } from './homes.ts';
+import { type Area, homeFor, placeOf } from './homes.ts';
 import { add, clamp, ease, mix, norm, outward, turn } from './vec.ts';
 import { goneAt } from './wind.ts';
 
@@ -40,7 +40,8 @@ export function start(ball: Ball, balls: Ball[], area: Area) {
     balls.filter(({ cord }) => cord),
     area,
   );
-  const way = Math.atan2(ball.home[1] * area.h - y, ball.home[0] * area.w - x);
+  const [hx, hy] = placeOf(ball.home, area);
+  const way = Math.atan2(hy - y, hx - x);
   [ball.x, ball.y] = [x + Math.cos(way) * r * 0.8, y + Math.sin(way) * r * 0.8];
   [ball.vx, ball.vy, ball.r, ball.slack, ball.dim] = [Math.cos(way) * 42, Math.sin(way) * 42, 1, 0, 0];
   ball.cord = coiled(ball.x, ball.y);

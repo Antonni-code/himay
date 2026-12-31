@@ -173,9 +173,8 @@
 }
 @media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
   @starting-style {
-    .sheet.cloth,
-    .panel.cloth {
-      transform: translateY(80px) rotate(1.5deg);
+    [data-soft="true"] :is(.sheet, .panel).glass {
+      transform: translateY(70px);
     }
   }
 }

@@ -25,7 +25,10 @@
   --table10: #bfe0ea;
   --table11: #33225f;
   --table12: #f0cf4f;
-  /* The same dyes on a card, light enough to be seen on a dark one. */
+}
+/* The same dyes on glass, light enough to be seen on a deep one. */
+:root,
+.glass {
   --tone1: light-dark(var(--dye1), color-mix(in srgb, var(--dye1) 66%, #fff));
   --tone2: light-dark(var(--dye2), color-mix(in srgb, var(--dye2) 66%, #fff));
   --tone3: light-dark(var(--dye3), color-mix(in srgb, var(--dye3) 66%, #fff));

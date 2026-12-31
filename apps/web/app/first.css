@@ -19,8 +19,8 @@ header {
   font-weight: 850;
   letter-spacing: -0.045em;
 }
-/* On the table it is printed. Once other things lie there too, it gets a label. */
-header.cloth {
+/* On the table it is printed. Once other things lie there too, it gets glass of its own. */
+header.glass {
   left: var(--gap);
   padding: 0 12px 0 20px;
 }
@@ -42,14 +42,14 @@ form input {
   padding: 0 8px 0 18px;
   border: 0;
   border-radius: 22px;
-  outline-offset: -3px;
+  outline: 0;
   background: none;
   font-weight: 600;
   text-overflow: ellipsis;
 }
 form input::placeholder {
-  color: var(--mute);
-  opacity: 1;
+  color: inherit;
+  opacity: 0.86;
 }
 .go {
   position: relative;
@@ -72,8 +72,18 @@ form input::placeholder {
   height: 72px;
   border-radius: 36px;
 }
-[data-phase="empty"] form::after {
-  border-radius: 29px;
+/* The ring lies around the whole glass, and a dark one inside it, so it can be seen on every table. */
+form:has(input:focus-visible) {
+  outline: 3px solid var(--type);
+  outline-offset: 3px;
+}
+form:has(input:focus-visible)::after {
+  position: absolute;
+  inset: -3px;
+  border: 3px solid rgb(14 14 50 / 72%);
+  border-radius: 39px;
+  content: "";
+  pointer-events: none;
 }
 [data-phase="empty"] form input {
   padding-left: 24px;
@@ -110,7 +120,7 @@ form input::placeholder {
   text-transform: uppercase;
   transition: opacity 160ms ease;
 }
-[data-printed="true"] .panel h1:not(.cloth *) {
+[data-printed="true"] .panel h1:not(.glass *) {
   opacity: 0;
 }
 [data-phase="empty"] .panel [role="status"] {

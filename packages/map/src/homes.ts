@@ -3,7 +3,9 @@ import type { Box } from './types.ts';
 import { clamp, rnd } from './vec.ts';
 
 /** The part of the table that is free, in the measure of the yarn. `tall` is a phone held upright. */
-export type Area = { w: number; h: number; tall: boolean };
+export type Area = { w: number; h: number; tall: boolean; under?: Sides };
+/** How much further balls may lie on each side, where the table goes on under glass. */
+export type Sides = { l: number; r: number; t: number; b: number };
 export type Rect = { x: number; y: number; w: number; h: number };
 
 /** Square pixels of the screen for each square step of the table. */
@@ -25,7 +27,15 @@ export function areaOf(box: Box, balls: Ball[], was = false): Area {
   for (const { self, goal, cord } of balls)
     if (self || cord) covered += Math.PI * ((self ? 7 : goal) + 0.8) ** 2;
   const all = Math.max(room, covered / FULL);
-  return { w: Math.sqrt((all * w) / h), h: Math.sqrt((all * h) / w), tall };
+  const size = Math.sqrt(all / (w * h));
+  const { l = 0, r = 0, t = 0, b = 0 } = box.under ?? {};
+  return { w: w * size, h: h * size, tall, under: { l: l * size, r: r * size, t: t * size, b: b * size } };
+}
+
+/** Where a home is on the table: those at a side that goes on under glass lie partly under it. */
+export function placeOf([x, y]: [number, number], { w, h, under }: Area): [number, number] {
+  const { l = 0, r = 0, t = 0, b = 0 } = under ?? {};
+  return [x * (w + 2 * (x < 0 ? l : r)), y * (h + 2 * (y < 0 ? b : t))];
 }
 
 /** The site lies in the middle. On a phone the words need the lower half. */

@@ -1,10 +1,13 @@
 import { createFlat } from './flat/painter.ts';
+import { createGlass } from './glass.ts';
 import { createGrip } from './grip.ts';
+import { handsOn } from './hands.ts';
+import type { Pane } from './panes.ts';
 import type { Pin } from './pins.ts';
 import { createPull } from './pull.ts';
 import { createShow } from './show.ts';
 import { createSpace } from './space.ts';
-import { type Found, type Options, START, type ViewState } from './state.ts';
+import { type Options, START, sightOf, type ViewState } from './state.ts';
 import { type Box, type Colours, isWhole, type Mark } from './types.ts';
 
 /** Seconds that the yarn can go on in one go without jumping. */
@@ -12,21 +15,29 @@ const STEP = 0.034;
 
 /** Owns the canvases. Everything it needs comes in through the functions it returns. */
 export function createView(canvas: HTMLCanvasElement, options: Options) {
-  const { deep, fixed = false, onSpace, onTag, onReady } = options;
+  const { deep, fixed = false, onSpace, onTag, onReady, onPale, onFlow } = options;
   const g = canvas.getContext('2d') as CanvasRenderingContext2D;
   const [show, flat, pull] = [createShow(), createFlat(g), createPull()];
-  const grip = createGrip(show);
+  const [grip, glass] = [createGrip(show), createGlass()];
   const frames: number[] = [];
   let box: Box = { w: 1, h: 1, l: 0, r: 0, t: 0, b: 0 };
   let [state, colours]: [ViewState, Colours | null] = [START, null];
   let marks: Mark[] = [];
   let [last, frame, density, ready] = [0, 0, 1, false];
+  /** The table has to be drawn again, not only the glass over it. */
+  let fresh = true;
+  let [pale, tone]: [boolean | null, number] = [null, 0];
 
-  const kick = () => {
+  const ask = () => {
     if (frame) return;
     last = performance.now();
     frame = requestAnimationFrame(paint);
   };
+  const kick = () => {
+    fresh = true;
+    ask();
+  };
+  /** Balls may have somewhere to go, too. */
   const stir = () => {
     show.table.stir();
     kick();
@@ -43,8 +54,6 @@ export function createView(canvas: HTMLCanvasElement, options: Options) {
     : null;
   const depth = () => space?.now() ?? null;
   const whole = () => isWhole(state.phase);
-  const ownerOf = (id: string | null) =>
-    id === null ? null : (marks.find((mark) => mark.id === id)?.owner ?? null);
   /** Says where the pin is that wants its name shown. */
   const tell = (pins: Pin[]) => {
     const id = grip.over().pin?.mark.id ?? state.focused;
@@ -59,9 +68,20 @@ export function createView(canvas: HTMLCanvasElement, options: Options) {
     last = at;
     if (!colours || box.w < 2) return;
     const began = performance.now();
-    const { phase, time, lens, hot, selected, focused, owner, host, still } = state;
-    // A slow computer shows fewer pictures of it, not slower yarn.
-    const steps = Math.max(1, Math.min(4, Math.round(gap / STEP)));
+    const drawn = depth();
+    const flows = glass.step(state.still ? null : Math.min(0.1, gap || 0.001));
+    if (drawn) onFlow?.(glass.away());
+    if (!fresh && drawn) {
+      drawn.glaze(glass.now(), tone);
+      frames.push(performance.now() - began);
+      if (flows && !document.hidden) frame ||= requestAnimationFrame(paint);
+      return;
+    }
+    fresh = false;
+    const { phase, time, lens, hot, selected, owner, host, still } = state;
+    // A slow computer shows fewer pictures of it, not slower yarn. In space nearly all the time goes into the picture
+    // itself, so there is more of it left for steps.
+    const steps = Math.max(1, Math.min(drawn ? 8 : 4, Math.round(gap / STEP)));
     const dt = Math.min(STEP, Math.max(0.001, gap / steps));
     const more = phase === 'scanning';
     // Whoever looks for something should not have to wait for it.
@@ -69,18 +89,8 @@ export function createView(canvas: HTMLCanvasElement, options: Options) {
     const reach = pull.step(marks, time, hurry ? null : Math.min(0.25, gap), more);
     grip.step(dt * steps, whole());
     const [held, over] = [grip.held(), grip.over()];
-    const drawn = depth();
     const moment = {
-      sight: {
-        phase,
-        time: reach,
-        lens,
-        hot,
-        open: ownerOf(selected) ?? owner,
-        faced: focused ?? selected,
-        over: held?.ball.owner ?? over.ball?.owner ?? ownerOf(focused),
-        pressed: grip.pressing(),
-      },
+      sight: sightOf(state, reach, marks, held?.ball ?? over.ball, grip.pressing()),
       box,
       hand: grip.hand(),
       held,
@@ -90,11 +100,15 @@ export function createView(canvas: HTMLCanvasElement, options: Options) {
       over: over.pin?.mark.id ?? null,
       still,
     };
-    let { scene, moves } = show.step(still ? null : dt, moment);
-    for (let n = 1; n < steps && !still; n++) ({ scene, moves } = show.step(dt, moment));
+    let now = show.step(still ? null : dt, moment);
+    for (let n = 1; n < steps && !still; n++) now = show.step(dt, moment);
+    const { scene, moves } = now;
+    if (now.pale !== pale) onPale?.(now.pale);
+    pale = now.pale;
+    tone = scene.tone;
     grip.offer(scene.pins);
     let behind = false;
-    if (drawn) drawn.paint(scene, gap);
+    if (drawn) drawn.paint(scene, gap, glass.now());
     else {
       g.setTransform(density, 0, 0, density, 0, 0);
       behind = flat.paint(scene, box, density);
@@ -106,8 +120,9 @@ export function createView(canvas: HTMLCanvasElement, options: Options) {
     }
     frames.push(performance.now() - began);
     if (frames.length > 3000) frames.shift();
-    if (!document.hidden && (moves || behind || held || pull.busy() || (more && !still)))
-      frame ||= requestAnimationFrame(paint);
+    if (document.hidden) return;
+    fresh ||= moves || behind || held !== null || pull.busy() || (more && !still);
+    if (fresh || (flows && drawn)) frame ||= requestAnimationFrame(paint);
   }
 
   return {
@@ -141,31 +156,27 @@ export function createView(canvas: HTMLCanvasElement, options: Options) {
       [box, density] = [next, ratio];
       stir();
     },
-    near: (x: number, y: number, reach: number): Found => (whole() ? null : grip.near(x, y, reach)),
-    grabs: grip.grabs,
-    point(x: number, y: number) {
-      grip.point(x, y, whole());
+    ...handsOn(grip, whole, kick, stir),
+    /** Where the glass lies that has to be drawn. */
+    setPanes(panes: Pane[]) {
+      glass.set(panes);
       kick();
     },
-    leave() {
-      grip.leave();
+    setSolid(on: boolean) {
+      glass.solid(on);
       kick();
     },
-    press(x: number, y: number) {
-      grip.press(x, y);
-      stir();
-    },
-    drag(dx: number, dy: number, x: number, y: number) {
-      grip.drag(dx, dy, x, y, whole());
-      stir();
-    },
-    letGo() {
-      grip.letGo();
-      stir();
+    /** A hand anywhere over the page: the glass is lit under it, and waves where it presses. Null once it has left. */
+    light(at: { x: number; y: number } | null, press = false) {
+      if (at) glass.point(at.x, at.y);
+      else glass.leave();
+      if (at && press && !state.still) glass.press(at.x, at.y);
+      if (depth()) ask();
     },
     /** Somebody types an address: the ball feels it. */
     tug(much: number) {
       show.table.roll(much * 0.3, much);
+      show.tug(much);
       kick();
     },
     /** Letters have arrived. */

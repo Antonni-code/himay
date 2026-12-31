@@ -1,8 +1,8 @@
 import type { Ball } from '../ball.ts';
-import { route } from '../cord.ts';
 import type { Scene } from '../gl/painter.ts';
 import type { Pin } from '../pins.ts';
-import { linear, type Rgb } from '../types.ts';
+import { strandsOf } from '../strands.ts';
+import { type Leak, linear, type Rgb } from '../types.ts';
 import type { V3 } from '../vec.ts';
 import { YARN } from '../wind.ts';
 import { css, plies } from './line.ts';
@@ -94,7 +94,7 @@ export function createFlat(g: CanvasRenderingContext2D, exact = false) {
   return {
     /** Says if some pictures of balls still are behind. */
     paint(
-      { table, view, ink, colours, paper, pins, leaks }: Scene,
+      { table, view, ink, colours, paper, pins, tail, leaks }: Scene,
       box: { w: number; h: number },
       density: number,
     ) {
@@ -116,20 +116,14 @@ export function createFlat(g: CanvasRenderingContext2D, exact = false) {
 
       const balls = table.balls().filter(({ self, cord }) => self || cord);
       const middle = (ball: Ball): V3 => [ball.x, ball.y, ball.r + ball.up * 1.1];
-      const dyeOf = ({ dye }: Ball) => (dye < 0 ? raw : (dyes[dye % dyes.length] as Rgb));
-      const yarns = balls.flatMap((ball) => {
-        if (!ball.cord) return [];
-        const from = table.parent(ball);
-        const end = (one: Ball) => ({ x: one.x, y: one.y, r: one.r, z: one.r + one.up * 1.1 });
-        const root = ball.root.fixed ? end(from) : null;
-        return [{ ball, points: route(ball.cord, root, end(ball), ball.dye % 2 ? 1 : -1, ball.dye % 3) }];
-      });
-      const sure = (ball: Ball) => ball.leak === 'confirmed';
-      const possible = (ball: Ball) => ball.leak === 'possible' && leaks;
+      const dyeOf = ({ dye }: { dye: number }) => (dye < 0 ? raw : (dyes[dye % dyes.length] as Rgb));
+      const sure = ({ leak }: { leak: Leak }) => leak === 'confirmed';
+      const possible = ({ leak }: { leak: Leak }) => leak === 'possible' && leaks;
+      const strands = strandsOf(table, tail);
       const run = (shadow: boolean) => {
-        for (const { ball, points } of yarns) {
-          const look = { red: possible(ball) ? red : null, dim: ball.dim };
-          thread(points, see, sure(ball) ? red : dyeOf(ball), look, shadow);
+        for (const one of strands) {
+          const look = { red: possible(one) ? red : null, dim: one.dim };
+          thread(one.points, see, sure(one) ? red : dyeOf(one), look, shadow);
         }
       };
       run(true);

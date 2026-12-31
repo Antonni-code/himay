@@ -1,6 +1,7 @@
 export * from './film.ts';
 export * from './items.ts';
 export * from './marks.ts';
+export type { Edges, Pane, Rect } from './panes.ts';
 export type { Found, Tag, ViewState } from './state.ts';
 export { SCALE, SHAPES, type Shape, type Story } from './story.ts';
 export {

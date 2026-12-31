@@ -41,8 +41,12 @@ export type Box = {
   r: number;
   t: number;
   b: number;
+  /** How much further balls may lie on each side, because there the table can be seen through glass. */
+  under?: { l: number; r: number; t: number; b: number };
   /** Where the large words of the first picture stand, beside the ball. */
   words?: { l: number; r: number; t: number; b: number };
+  /** Where the loose end of the big ball runs, from out of sight to the ball. */
+  tail?: [x: number, y: number][];
 };
 
 export type Phase = 'empty' | 'scanning' | 'done' | 'partial' | 'failed' | 'refused';
@@ -56,11 +60,10 @@ export type Colours = {
   /** The site's own yarn. */
   wool: string;
   leak: string;
-  /** Cards and what is written on them. */
-  cloth: string;
+  /** What is written on the milky glass of shared pictures. */
   ink: string;
   mute: string;
-  /** Red that can be read on a card. The one of the yarn is too light for small words. */
+  /** Red that can be read on glass. The one of the yarn is too light for small words. */
   warn: string;
   sans: string;
   dyes: string[];

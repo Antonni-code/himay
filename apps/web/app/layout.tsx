@@ -4,7 +4,7 @@ import { EARLY } from './mode.tsx';
 import '@fontsource-variable/mona-sans/wdth.css';
 import '@fontsource-variable/jetbrains-mono/index.css';
 import './style.css';
-import './cloth.css';
+import './glass.css';
 import './first.css';
 import './ways.css';
 import './map.css';
