@@ -1,6 +1,7 @@
-/* The page that connects an AI: what it answers is printed on the table, and the way there lies on it as three cards. */
+/* The page that connects an AI: what it answers is printed on the table, and the way there lies on it under glass. */
 .connect {
   min-height: 100%;
+  overflow-x: clip;
   /* The same lamp as over the yarn. */
   background: radial-gradient(
       circle at 34% 26%,
@@ -65,7 +66,7 @@
 .connect dd {
   color: var(--mute);
 }
-/* Three cards on one thread of yarn, each with a ball of its own. */
+/* Three panes of glass over one thread of yarn, each with a ball of its own. */
 .steps li {
   position: relative;
   margin: 0 0 44px;
@@ -74,17 +75,29 @@
 .steps li:last-child {
   margin-bottom: 0;
 }
-.steps li:not(:last-child)::before {
+.under {
+  position: relative;
+  isolation: isolate;
+}
+.loose {
   position: absolute;
   z-index: -1;
-  bottom: -50px;
-  left: 40px;
-  width: 9px;
-  height: 56px;
-  border-radius: 4px;
-  background: repeating-linear-gradient(-52deg, rgb(10 8 40 / 36%) 0 1.4px, transparent 2.4px 6px)
-    var(--strand);
-  content: "";
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--strand);
+  stroke-width: 13px;
+  filter: drop-shadow(5px 9px 6px rgb(8 10 60 / 42%));
+  pointer-events: none;
+}
+.loose path {
+  vector-effect: non-scaling-stroke;
+}
+.loose .twist {
+  stroke: rgb(70 34 0 / 46%);
+  stroke-dasharray: 1.6 5.4;
 }
 .steps h2::before {
   position: absolute;

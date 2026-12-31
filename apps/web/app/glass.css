@@ -11,7 +11,7 @@
   --mute: light-dark(#403d4d, #dde3fb);
   --line: light-dark(rgb(27 26 41 / 17%), rgb(253 248 236 / 20%));
   --acc: light-dark(#1d2f9e, #ffd479);
-  --leak: light-dark(#9c0f08, #ffc4ba);
+  --leak: light-dark(#940e07, #ffcabf);
   --sheet: light-dark(#fffaf0, #111c5a);
   border-radius: var(--round);
   color: var(--ink);
@@ -58,9 +58,9 @@
   --back: light-dark(rgb(255 255 255 / 80%), rgb(255 255 255 / 34%));
   background: linear-gradient(
     140deg,
-    light-dark(rgb(255 255 255 / 72%), rgb(120 150 255 / 20%)),
-    light-dark(rgb(255 255 255 / 58%), rgb(40 60 190 / 22%)) 42%,
-    light-dark(rgb(255 255 255 / 64%), rgb(70 95 230 / 20%))
+    light-dark(rgb(255 255 255 / 76%), rgb(120 150 255 / 20%)),
+    light-dark(rgb(255 255 255 / 66%), rgb(40 60 190 / 22%)) 42%,
+    light-dark(rgb(255 255 255 / 69%), rgb(70 95 230 / 20%))
   );
   box-shadow:
     inset 9px 12px 22px -16px var(--lit),
@@ -71,6 +71,9 @@
 }
 [data-soft="true"][data-pale="false"] .glass {
   backdrop-filter: blur(24px) saturate(1.9) contrast(0.56) brightness(0.62);
+}
+[data-soft="true"] .glass[aria-pressed="true"] {
+  background: var(--ink);
 }
 [data-soft="true"] .glass::before {
   position: absolute;

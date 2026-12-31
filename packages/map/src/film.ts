@@ -86,7 +86,7 @@ export function createFilm(
     });
     const pane = begun ? text.pane(told) : null;
     if (depth && deep) {
-      glass.set(pane ? [{ ...pane, id: 'told', round: ROUND, frost: 0.75 }] : []);
+      glass.set(pane ? [{ ...pane, id: 'told', round: ROUND, frost: 0.4 }] : []);
       glass.step(null);
       // Shared pictures have milky glass in the dark too, because words about leaks are red.
       depth.paint({ ...scene, tone: 1 }, 0, glass.now());

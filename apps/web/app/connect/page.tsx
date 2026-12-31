@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <div className="connect">
+    <div className="connect" data-soft="true">
       <header>
         <a className="logo" href="/" aria-label="Himay, to the start">
           <Mark />

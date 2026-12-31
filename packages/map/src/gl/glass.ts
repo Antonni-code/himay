@@ -41,7 +41,7 @@ vec3 look(vec2 p,float level){ return textureLod(uTex,vec2(p.x,uRoom.y-p.y)/uRoo
 vec2 bend(vec3 n,float glass,float high){ vec3 r=refract(vec3(0,0,-1),n,1./glass); return r.xy/-r.z*(HIGH*high+LIFT); }
 /** Keeps what is behind words in bounds, and its colour as it is. Milk in the glass lifts what is very dark. */
 vec3 tame(vec3 c,float much,float words){
-  vec3 l=pow(c,vec3(2.2)); float b=max(dot(l,EYE),1e-3), to=.012+mix(.185,.118,words)*b/(b+.075), least=mix(.42,.56,words);
+  vec3 l=pow(c,vec3(2.2)); float b=max(dot(l,EYE),1e-3), to=.012+mix(.185,.09,words)*b/(b+.075), least=mix(.42,.56,words);
   vec3 deep=b>to?l*to/b:l+vec3(.62,.98,2.3)*(to-b);
   vec3 pale=l+(1.-l)*clamp((mix(least,.97,b)-b)/max(1.-b,1e-3),0.,1.);
   return pow(mix(l,mix(deep,pale,uTone),much),vec3(1./2.2));
@@ -81,7 +81,7 @@ void main(){
   }
   frost/=18.;
   frost=mix(vec3(dot(frost,vec3(.3,.59,.11))),frost,1.+.4*deep);
-  vec3 seen=tame(clamp(mix(clear,frost,smoothstep(2.,16.,-d)),0.,1.),mix(.2,1.,smoothstep(0.,24.,-d)),smoothstep(.4,.7,here.z));
+  vec3 seen=tame(clamp(mix(clear,frost,smoothstep(2.,16.,-d)),0.,1.),mix(.2,1.,smoothstep(0.,24.,-d)),smoothstep(.36,.4,here.z));
   seen=mix(seen,mix(vec3(.07,.1,.36),vec3(.98,.97,.94),uTone),uSolid);
 
   float lit=max(dot(side,LAMP),0.), back=max(-dot(side,LAMP),0.), to=turned(p);
